@@ -3631,7 +3631,7 @@ tested through the gateway only.
 
 Warm-up had a second fault. It loaded the 4B first and the 14B second, and Ollama unloaded the 4B to make
 room. The log showed two successful loads, which was read as both being resident. With the 14B first, both
-stay (about 14.6 GB of 15.9 GB).
+stay (about 13.6 of 15.9 GiB).
 
 ### What was decided
 
@@ -3650,7 +3650,7 @@ A preset whose id equals its base (`code`) is compared as having no base, which 
 ### What it costs
 
 - A new or changed preset still needs no hand edit on an untouched host, but an edited host must merge by hand.
-- About 14.6 GB of video memory is held while idle. Another program that needs the GPU gets what is left, and
+- About 13.6 GiB of video memory is held while idle. Another program that needs the GPU gets what is left, and
   cannot make Ollama give any up.
 - The `code` and `deep` models are large enough that using them unloads the everyday pair, which then reloads
   on the next request.

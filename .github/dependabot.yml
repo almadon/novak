@@ -2,6 +2,12 @@
 # are frequent; its CI also fails on a high or critical one (console.yml).
 version: 2
 updates:
+  # The stack's own images. A person reads the release notes and merges; nothing
+  # updates a running host by itself (decision #83).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 5
   - package-ecosystem: npm
     directory: /console
     schedule: {interval: weekly}

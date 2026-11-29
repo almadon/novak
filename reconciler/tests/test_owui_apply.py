@@ -255,7 +255,7 @@ class OwuiApplyTests(unittest.TestCase):
         cfg = owui_apply.load_config(REPO / "registry" / "openwebui.yaml")
         for m in cfg["models"]:
             if not m.get("hidden"):
-                self.assertEqual(m["capabilities"], {"builtin_tools": False}, m["id"])
+                self.assertEqual(m["capabilities"], {"builtin_tools": False, "file_context": True}, m["id"])   # attachments still reach the model (#83)
 
     def test_a_preset_can_use_a_connection_without_the_gateway_tools(self):
         self.menu([{"id": "code", "name": "Code", "base": "deep", "system_files": ["prompts/tools.md"]}])

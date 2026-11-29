@@ -3618,3 +3618,22 @@ so calendars will come through Home Assistant's calendar integration instead.
 A model that reliably ignores injected instructions would not change the rule, since the rule costs little.
 A way to let a person approve a single task from mail, from their phone, would.
 
+
+## 83. Open WebUI 0.13.5, and image updates arrive as pull requests
+
+Date: 2026-11-28
+
+### What was decided
+
+Open WebUI moves from 0.12.3 to 0.13.5. Since 0.13.1, attached files are no longer added to a chat that uses
+native function calling unless the model has the file tools or the `file_context` feature ("Preload files").
+Novak's presets switch built-in tools off, so each now sets `file_context: true`. Dependabot also watches
+`docker-compose.yml` weekly, so a newer image shows up as a pull request. Merging it stays a person's decision.
+
+### What it costs
+
+- 0.13.5 converts the chat history to a new format, and 0.13.0 and 0.13.1 change the schema. Going back needs
+  the old image and a backup taken before the upgrade.
+- Preloaded files share the 8,192-token window, so a large attachment can crowd out the prompt.
+- Read from the release notes and source; the upgrade had not been run on a host when this was written. VERIFY.
+- VERIFY that Dependabot can propose updates for lines pinned by digest alone.

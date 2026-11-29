@@ -24,7 +24,7 @@ name: novak
 services:
   # ── Chat frontend ─────────────────────────────────────────────────────
   # Pinned to the digest the v0.13.5 release tag resolved to on 2026-11-28
-  # (decision #45, #83); was v0.12.3 (2026-10-19), v0.12.0 (2026-10-13), and the 2026-09-22 :main pin
+  # (decision #45, #84); was v0.12.3 (2026-10-19), v0.12.0 (2026-10-13), and the 2026-09-22 :main pin
   # (v0.11.4) before that. A release tag, not :main, so the version is nameable. Refresh: resolve the tag again,
   # confirm the persona capabilities fix (decision #38) still holds against the
   # new build through the real chat UI, then update this line in its own commit.
@@ -189,7 +189,7 @@ services:
     # any console/ change meant to actually ship (the workflow prints the digest). CONSOLE_IMAGE still
     # overrides it for local development or a deliberate rollback.
     profiles: ["console"]
-    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:abc99729a3af383b31c6251ed3f75f687bdda7f71771919f05da5291600a974d}"
+    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:4a725288122e13c13df19862f29e96698dc54b1a564d9d22b0bd0a4cf0faac93}"
     restart: unless-stopped
     ports:
       - "${CONSOLE_PORT:-13401}:3002"
@@ -627,11 +627,11 @@ services:
   # Point registry/engines.yaml's base_url_var at
   # http://ollama:11434/v1 (in-network) or http://<host>:${OLLAMA_PORT}/v1
   # (from outside) once this profile is enabled. See docs/ollama-settings.md.
-  # Pinned to the digest the 0.40.3 release tag resolved to on 2026-10-14
+  # Pinned to the digest the 0.40.19 release tag resolved to on 2026-11-28
   # (decision #45); was :latest of 2026-09-22.
   ollama:
     profiles: ["ollama"]
-    image: ollama/ollama@sha256:adca95a12c2b386a8f9a995e7fa0600e187e3323b5e5522f5a6c3b1ec73eff99
+    image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: unless-stopped
     ports:
       - "${OLLAMA_BIND:-0.0.0.0}:${OLLAMA_PORT:-11434}:11434"
@@ -672,7 +672,7 @@ services:
   # same by hand.
   warmup:
     profiles: ["ollama"]
-    image: ollama/ollama@sha256:adca95a12c2b386a8f9a995e7fa0600e187e3323b5e5522f5a6c3b1ec73eff99
+    image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: unless-stopped
     depends_on:
       - ollama

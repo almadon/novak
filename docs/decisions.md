@@ -3619,7 +3619,48 @@ A model that reliably ignores injected instructions would not change the rule, s
 A way to let a person approve a single task from mail, from their phone, would.
 
 
-## 83. Open WebUI 0.13.5, and image updates arrive as pull requests
+## 83. The live preset file follows the repository, and load order is fixed
+
+### What was wrong
+
+`$NOVAK_HOME/registry/openwebui.yaml` was copied from the repository on the first run and never again. On
+2026-11-28 the reference host's copy lacked the task summary and profile tools, still ran Home on the 14B and
+Code on the deep model, and had no code memory or mail preset. `novak owui drift` reported a match
+throughout, because it compares Open WebUI with the live copy. Features were reported as live after being
+tested through the gateway only.
+
+Warm-up had a second fault. It loaded the 4B first and the 14B second, and Ollama unloaded the 4B to make
+room. The log showed two successful loads, which was read as both being resident. With the 14B first, both
+stay (about 13.6 of 15.9 GiB).
+
+### What was decided
+
+Each live copy now records the repository version it came from. `novak up` takes a new version when the live
+file was never edited, keeping a backup, and warns without touching it when it was. `novak owui drift` says
+when the file is behind and fails. `novak owui reset` and `novak owui keep` settle an edited file. This covers
+only `openwebui.yaml`, which is mostly product. The other registry files are private configuration and are
+still seeded once.
+
+Warm-up loads `chat` before `ha-voice`. The reference host sets `OLLAMA_KEEP_ALIVE=8760h` so the two stay
+loaded when idle. `-1` was not used: ingest works out when a model was last used by subtracting the keep-alive
+from its expiry, so "forever" would make the models look permanently busy and its work would never run.
+
+A preset whose id equals its base (`code`) is compared as having no base, which is how Open WebUI stores it.
+
+### What it costs
+
+- A new or changed preset still needs no hand edit on an untouched host, but an edited host must merge by hand.
+- About 13.6 GiB of video memory is held while idle. Another program that needs the GPU gets what is left, and
+  cannot make Ollama give any up.
+- The `code` and `deep` models are large enough that using them unloads the everyday pair, which then reloads
+  on the next request.
+
+### What would make it worth revisiting
+
+Another service on the same card needing more memory than is left, or one everyday model replacing the pair.
+
+
+## 84. Open WebUI 0.13.5, and image updates arrive as pull requests
 
 Date: 2026-11-28
 

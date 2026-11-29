@@ -29,7 +29,7 @@ services:
   # confirm the persona capabilities fix (decision #38) still holds against the
   # new build through the real chat UI, then update this line in its own commit.
   open-webui:
-    image: ghcr.io/open-webui/open-webui@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
+    image: ghcr.io/open-webui/open-webui@sha256:ff7f7cbb4545aacec2c22d085b2bc406b299c119bd98747421124a1a6c03795f
     restart: unless-stopped
     ports:
       - "${OPENWEBUI_PORT:-13400}:8080"

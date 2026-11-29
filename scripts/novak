@@ -57,7 +57,7 @@
 #                             its credential to the new variable name
 #   novak omlx apply          apply registry/omlx.yaml (models, profiles, TTLs)
 #   novak router apply        apply registry/engines.yaml -> router/config.yaml
-#   novak owui [drift|apply]  check, or make, Open WebUI match registry/openwebui.yaml
+#   novak owui [drift|apply|reset|keep]  check, or make, Open WebUI match registry/openwebui.yaml
 #   novak pi [config|hint]    models.json for the Pi coding agent, and its editing rules
 #   novak warm                load the voice and chat models into the GPU now, so the first request does not wait
 #   novak bench [options]     time to first token and speed through the router, per role and prompt size
@@ -403,15 +403,19 @@ cmd_omlx() {
 cmd_owui() {
   need_env
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
-  local flag=""
+  local flag="" stale=0
   case "${1:-drift}" in
     apply) flag="--apply" ;;
     drift|check|"") ;;
-    *) red "unknown: novak owui $1"; dim "  novak owui drift | apply"; exit 1 ;;
+    reset|keep) NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/registry_sync.py" "$1"; return ;;
+    *) red "unknown: novak owui $1"; dim "  novak owui drift | apply | reset | keep"; exit 1 ;;
   esac
+  # Open WebUI can match the live file while that file is behind the repository (decision #83).
+  NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/registry_sync.py" status || stale=1
   OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY)" OWUI_GATEWAY_KEY="$(secret_get OWUI_GATEWAY_KEY)" \
     OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
-    "$py" "$REPO_DIR/reconciler/owui_apply.py" $flag
+    "$py" "$REPO_DIR/reconciler/owui_apply.py" $flag || return $?
+  return $stale
 }
 
 # Pi (https://pi.dev), a terminal coding agent, pointed at the router (decision #73).

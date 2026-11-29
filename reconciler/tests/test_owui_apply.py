@@ -220,6 +220,14 @@ class OwuiApplyTests(unittest.TestCase):
         self.assertEqual(made["access_grants"], [{"principal_type": "group", "principal_id": "family", "permission": "read"}])
         self.assertEqual(made["meta"]["toolIds"], ["server:mcp:novak-gateway"])
 
+    def test_a_preset_named_like_its_base_does_not_differ_for_ever(self):
+        FakeOwui.state["models"]["code"] = self.existing_chat(id="code", base_model_id=None, name="Code")
+        self.menu([{"id": "code", "name": "Code", "base": "code"}])
+        self.run_main("--apply")
+        FakeOwui.state["posts"].clear()
+        code, out = self.run_main()
+        self.assertEqual((code, FakeOwui.state["posts"]), (0, []), out)
+
     def test_hiding_a_model_keeps_everything_else_and_skips_one_with_no_entry(self):
         FakeOwui.state["models"]["chat"] = self.existing_chat()
         self.menu([{"id": "chat", "hidden": True}, {"id": "task", "hidden": True}])

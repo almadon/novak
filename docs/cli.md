@@ -82,7 +82,8 @@ works identically on both platforms.
 | `novak drift` | where this deployment differs from the repo (aliases: `verify`, `check`) |
 | `novak drift --live` | also greps router logs for persona injection silently skipped (decision #38) |
 | `novak omlx apply` | apply `registry/omlx.yaml` (models, profiles, TTLs) |
-| `novak owui drift` / `apply` | check, or make, Open WebUI's tool connections and model presets match `registry/openwebui.yaml` (decision #66); needs `OWUI_ADMIN_API_KEY` |
+| `novak owui drift` / `apply` | check, or make, Open WebUI's tool connections and model presets match `registry/openwebui.yaml` (decision #66); needs `OWUI_ADMIN_API_KEY`. `drift` also fails when the live file is behind the repository |
+| `novak owui reset` / `keep` | for a live `registry/openwebui.yaml` that was edited: take the repository's version (yours is backed up), or keep yours until the repository changes again (decision #83) |
 | `novak warm` | load the voice and chat models into the GPU now, so the first request after a restart doesn't wait (decision #81) |
 | `novak bench [options]` | time to first token and speed through the router, per role and prompt size, with GPU and CPU use on the host (decision #81) |
 | `novak backup [--dest DIR]` | write one consistent copy of settings, secrets, the registry and every database into a single directory (default `$NOVAK_HOME/backup/staging`) for a backup tool to pick up (decision #80) |
@@ -657,9 +658,10 @@ off disk: about 7 seconds for the 4B and 30 to 40 for a 14B on the reference hos
 that in two ways. A small `warmup` container starts with the stack, waits for Ollama, loads each model in
 `warm-models.txt` with an empty request, and then sits idle, so it runs again after every reboot of the host.
 And `novak up` itself loads them at the end (and skips any already loaded), because recreating Ollama
-empties it. The models are the `ha-voice` and `chat` roles from `registry/engines.yaml`, the pair that fits in
+empties it. The models are the `chat` and `ha-voice` roles from `registry/engines.yaml`, loaded in that order (larger first), the pair that fits in
 video memory together. To choose others, set `OLLAMA_WARM_MODELS` in `.env` to a space-separated list of
-Ollama tags, or set it empty to turn warming off. `novak warm` runs the same step by hand.
+Ollama tags, or set it empty to turn warming off. `novak warm` runs the same step by hand. Warm-up only loads the models. To keep them
+loaded while idle, set a long `OLLAMA_KEEP_ALIVE` such as `8760h` (not `-1`, which stalls ingest, decision #83).
 
 `novak bench` measures what a person feels in Open WebUI. It sends a realistic request (the persona and tool
 rules as a system prompt, then a short question) through the router and prints, for each role and prompt

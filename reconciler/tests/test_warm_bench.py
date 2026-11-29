@@ -46,7 +46,7 @@ class WarmTests(unittest.TestCase):
         return f"http://127.0.0.1:{srv.server_port}"
 
     def test_the_voice_and_chat_models_of_an_ollama_engine_are_chosen_once_each(self):
-        self.assertEqual(warm.models_to_warm({}, ENGINES), ["qwen3:4b-ctx8k", "qwen3:14b"])
+        self.assertEqual(warm.models_to_warm({}, ENGINES), ["qwen3:14b", "qwen3:4b-ctx8k"])  # larger first
 
     def test_other_engines_are_not_warmed(self):
         self.assertEqual(warm.models_to_warm({}, [{"name": "omlx", "models": ENGINES[0]["models"]}]), [])

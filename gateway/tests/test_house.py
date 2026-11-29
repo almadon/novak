@@ -187,7 +187,7 @@ class HouseTests(unittest.TestCase):
         self.ha.down = True
         text, err = self.call("house_state")
         self.assertTrue(err)
-        self.assertIn("could not reach", text)
+        self.assertIn("UNAVAILABLE: Home Assistant", text)
 
     # parsing ------------------------------------------------------------------------------------------
     def test_colors_in_each_accepted_spelling(self):

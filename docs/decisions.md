@@ -3678,3 +3678,40 @@ Novak's presets switch built-in tools off, so each now sets `file_context: true`
 - Preloaded files share the 8,192-token window, so a large attachment can crowd out the prompt.
 - Read from the release notes and source; the upgrade had not been run on a host when this was written. VERIFY.
 - VERIFY that Dependabot can propose updates for lines pinned by digest alone.
+
+## 85. A narrow web search, and a plain word when a service is down
+
+### What was wrong
+
+Novak could not look anything up. Open WebUI's own web search was off, the presets turn its built-in tools
+off, and the gateway offered nothing for the web.
+
+On 2026-11-28 the reference host's task server answered 502. Its tools dropped out of the list without a
+word, so no model was told. In a test the same night, with no tool offered for adding to the task inbox,
+one candidate model said it had added the item.
+
+### What was decided
+
+The gateway gets one search tool on the Brave Search API, in place of connecting Brave's MCP server or
+turning on Open WebUI's search: one short definition for a small context, and the access rules sit in the
+gateway rather than in a prompt. A connection has to name `web__` to get it. Only Novak and Novak Deep do.
+Mail never does, because a search is a way out for what a message asks to have sent. Code stays offline. It
+returns excerpts only.
+
+A connection missing a service it would have used gets `novak__services_down`. A tool's description was
+chosen because it reaches the model on any client that lists tools, with no change to the client.
+
+### What it costs
+
+- Search words go to a third party. The gateway blocks only email addresses and long numbers.
+- Search results reach a connection that can change lights, add and complete tasks and save memories. This
+  is accepted for now: none of those removes anything, and a gateway with no view of the conversation cannot
+  tell which call a result caused.
+- The audit does not keep search words, in line with its rule on arguments. There is no history of what was
+  searched.
+- Two more tool definitions at most, and a few seconds on the first chat after a service starts hanging.
+
+### What would make it worth revisiting
+
+A result causing an action, a search carrying something it should not have, or excerpts proving too thin to
+answer with.

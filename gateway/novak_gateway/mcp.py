@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 PROTOCOL = "2025-03-26"
+LIST_TIMEOUT_S = 8
 
 
 class MCPError(RuntimeError):
@@ -27,7 +28,9 @@ class Upstream:
         if self.session:
             headers["Mcp-Session-Id"] = self.session
         req = urllib.request.Request(self.url, data=json.dumps(payload).encode(), headers=headers)
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        # Connecting and listing happen while a person waits for a chat to start, so they give up sooner.
+        quick = payload.get("method") in ("initialize", "notifications/initialized", "tools/list")
+        with urllib.request.urlopen(req, timeout=min(self.timeout, LIST_TIMEOUT_S) if quick else self.timeout) as resp:
             sid = resp.headers.get("Mcp-Session-Id")
             if sid:
                 self.session = sid

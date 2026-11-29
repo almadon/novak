@@ -320,6 +320,45 @@ presets never get the tools. Each result also tells the model that the text is d
 help, but the read-only rule is what you can rely on. The Mail preset runs on a local model, and mail
 should never be sent to a hosted one.
 
+## Web search
+
+`web__search` gives a model five results from the Brave Search API: title, address, age when Brave gives
+one, and a short excerpt. The gateway never opens a result.
+
+**Set it up:**
+
+1. `novak secret set BRAVE_API_KEY` (a key from Brave's search API).
+2. In `gateway.yaml` on the host, list who may search: `web: {people: [tmeuze]}`.
+3. `novak up`, then `novak owui apply`.
+
+**Who has it.** A listed person, on a connection whose `X-Novak-Tools` names `web__`. A catch-all such as
+`*`, or no tool list, does not count. In the shipped presets only **Novak** and **Novak Deep** name it. A
+connection that reads mail never searches, whatever it asks for, and neither does the household.
+
+**What leaves the host.** The search words go to Brave. The gateway refuses a query over 200 characters, or
+one holding an email address or a run of nine or more digits. It cannot recognise a name, an address or a
+health detail, so keeping those out depends on the model following its prompt. The audit records that a
+search happened and whether it worked, never the words.
+
+**Limits.** 20 searches per person in 10 minutes, kept at least a second apart. The counts reset when the
+gateway restarts. Brave applies its own monthly limit to the key.
+
+**Results are untrusted text.** They are fenced and labelled as data, like mail. Unlike mail, the connection
+that searches can also act: on the Novak preset it can change lights, add to the task inbox, complete a task
+and save a memory. A page written to give instructions could therefore cause one of those if the model obeys
+it. It offers no removal tools. To close that gap, leave `web` blank, or give search its own preset with no
+tools that change anything.
+
+## When a service is down
+
+If a service a connection uses cannot be reached, the connection gets one extra tool,
+`novak__services_down`, whose description names what is not working and tells the model not to guess, not to
+substitute silently and not to claim the action happened. A failed call says the same. The gateway then waits
+30 seconds before trying that service again, and gives up on connecting or listing after 8 seconds per try,
+so one dead service delays a chat once rather than every time. A service that is switched on but has no
+address or credential counts as down. The model still has to follow the notice. VERIFY: how reliably each
+local model does.
+
 ## See also
 
 | Read | For |

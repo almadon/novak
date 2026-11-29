@@ -32,6 +32,11 @@ gateway:
   # X-Novak-Scope includes `mail`, and such a connection cannot change anything. Blank turns it off.
   mail: {}
 
+  # Web search (web__search) through the Brave Search API, with the secret BRAVE_API_KEY. Only the people
+  # listed get it, and only on a connection whose X-Novak-Tools names `web__` (the Novak and Novak Deep
+  # presets). A connection that reads mail never searches. Blank turns it off. See docs/gateway.md.
+  web: {}
+
   # Names for several Home Assistant notify services, so one confirmation reaches every
   # phone in a group: `notify: {kind: ha, service: mgmt}` below sends to each of these.
   notify_groups: {}

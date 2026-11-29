@@ -103,7 +103,7 @@ class TasksTests(unittest.TestCase):
         self.td.call = boom
         text, err = self.call()
         self.assertTrue(err)
-        self.assertIn("could not reach", text)
+        self.assertIn("UNAVAILABLE: tasks", text)
 
     def test_a_tool_allowlist_and_scope_narrow_it(self):
         self.me.tools = ("house__*",)

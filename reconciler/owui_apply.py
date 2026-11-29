@@ -217,7 +217,9 @@ def model_changes(spec: dict, have: dict | None, servers: list[dict], repo: Path
     if spec.get("name") and spec["name"] != name:
         what.append(f"name: {name!r} -> {spec['name']!r}")
         name = spec["name"]
-    if spec.get("base") and spec["base"] != have.get("base_model_id"):
+    # A preset with the same id as its base is an override of that model: Open WebUI stores no base for it.
+    base = spec.get("base") if spec.get("base") != spec["id"] else None
+    if base and base != have.get("base_model_id"):
         what.append(f"based on {spec['base']}")
     if spec.get("description") is not None and spec["description"] != meta.get("description"):
         meta["description"] = spec["description"]
@@ -241,7 +243,7 @@ def model_changes(spec: dict, have: dict | None, servers: list[dict], repo: Path
         params["system"] = system
     if not what:
         return None, []
-    return ({"id": have["id"], "name": name, "base_model_id": spec.get("base") or have.get("base_model_id"),
+    return ({"id": have["id"], "name": name, "base_model_id": base or have.get("base_model_id"),
              "meta": meta, "params": params, "is_active": have.get("is_active", True)}, what)
 
 

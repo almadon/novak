@@ -5,8 +5,8 @@ After a restart nothing is loaded, so the first voice or chat request waits for 
 (7 seconds for the 4B, 30 to 40 for a 14B on the reference host). This sends each model an empty request,
 which loads it and keeps it for the server's usual keep-alive, and skips any that are already loaded.
 
-The models are the engine's `ha-voice` and `chat` roles from registry/engines.yaml, which are the pair that
-fit together in video memory. `OLLAMA_WARM_MODELS` (space or comma separated Ollama tags) overrides that, and
+The models are the engine's `chat` and `ha-voice` roles from registry/engines.yaml, which are the pair that
+fit together in video memory, loaded in that order (the larger one first). `OLLAMA_WARM_MODELS` (space or comma separated Ollama tags) overrides that, and
 an empty-but-set value turns warming off. Only Ollama engines are warmed.
 
   warm.py            load them now (what `novak warm` runs)
@@ -21,7 +21,9 @@ import time
 import urllib.request
 from pathlib import Path
 
-ROLES = ("ha-voice", "chat")
+# Largest first, and the order matters: on the reference host Ollama unloads the 4B to make room when the 14B
+# is loaded second, but keeps both when the 14B goes first (checked 2026-11-28).
+ROLES = ("chat", "ha-voice")
 
 
 def home(env) -> Path:

@@ -378,6 +378,10 @@ fi
 # Open WebUI forgets its tool connections whenever it restarts (OWUI_PERSISTENT_CONFIG=false makes
 # the environment authoritative, decision #66), so re-apply registry/openwebui.yaml once it is
 # healthy. Idempotent and quiet when nothing differs; skipped when no admin key is set yet.
+if ! _sync_out="$(NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/registry_sync.py" sync 2>&1)"; then
+  ui_warn "the Open WebUI preset file is out of date"
+  printf '%s\n' "$_sync_out" | while IFS= read -r _l; do ui_dim "$_l"; done
+elif [ -n "$_sync_out" ]; then ui_ok "$_sync_out"; fi
 if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ] && [ -n "${OWUI_ADMIN_API_KEY:-}" ] \
    && [ "$OWUI_ADMIN_API_KEY" != "set-in-keychain" ] && docker ps --format '{{.Names}}' | grep -q 'open-webui'; then
   ui_section "🪟" "Open WebUI"

@@ -77,7 +77,7 @@ openwebui:
       name: Novak
       description: Your everyday assistant, with the house, tasks, notes and memory.
       base: chat
-      capabilities: {builtin_tools: false}   # no ask_user and friends: the persona and gateway tools do the work
+      capabilities: {builtin_tools: false, file_context: true}   # no ask_user and friends: the persona and gateway tools do the work
       tools: [novak-gateway]
       system_files: [prompts/novak-chat.md, prompts/novak-tools.md, prompts/novak-house.md]
 
@@ -85,7 +85,7 @@ openwebui:
       name: Novak Deep
       description: Slower and more careful, for hard questions and long reasoning. Same tools.
       base: deep
-      capabilities: {builtin_tools: false}   # no ask_user and friends: the persona and gateway tools do the work
+      capabilities: {builtin_tools: false, file_context: true}   # no ask_user and friends: the persona and gateway tools do the work
       tools: [novak-gateway]
       system_files: [prompts/novak-chat.md, prompts/novak-tools.md, prompts/novak-house.md]
 
@@ -93,7 +93,7 @@ openwebui:
       name: Home
       description: Lights, devices and the house. Quick, short answers.
       base: task                       # the 4B: chose the right tool and arguments on four lighting requests, 0.3 to 1.9 s, and it is always loaded (decision #74)
-      capabilities: {builtin_tools: false}   # no ask_user and friends: the persona and gateway tools do the work
+      capabilities: {builtin_tools: false, file_context: true}   # no ask_user and friends: the persona and gateway tools do the work
       tools: [novak-home]
       system_files: [prompts/novak-tools.md, prompts/novak-house.md, prompts/novak-home.md]
 
@@ -101,7 +101,7 @@ openwebui:
       name: Code
       description: Coding sessions, offline. No house or account tools, a separate memory for code projects.
       base: code                       # Qwen2.5-Coder 14B, local (decision #76)
-      capabilities: {builtin_tools: false}   # no ask_user and friends: the persona and gateway tools do the work
+      capabilities: {builtin_tools: false, file_context: true}   # no ask_user and friends: the persona and gateway tools do the work
       tools: [novak-code]
       system_files: [prompts/novak-code.md]
 
@@ -109,7 +109,7 @@ openwebui:
       name: Mail
       description: What in your mail needs you. Read only, local model, nothing else can be changed.
       base: chat                       # local only: mail never goes to a hosted model
-      capabilities: {builtin_tools: false}
+      capabilities: {builtin_tools: false, file_context: true}
       tools: [novak-mail]
       system_files: [prompts/novak-chat.md, prompts/novak-tools.md, prompts/novak-mail.md]
 

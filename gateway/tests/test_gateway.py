@@ -440,7 +440,7 @@ class UrlEnvTests(unittest.TestCase):
         w = World(self)
         self.world_with_secret_url(w)
         code, t = w.tools(token=w.keys["ushy"])
-        self.assertEqual((code, t), (200, []))                       # the entry is skipped, nothing crashes
+        self.assertEqual((code, t), (200, ["novak__services_down"]))  # skipped and said so, nothing crashes
         self.assertTrue(any("address of hs-ushy (HS_USHY_URL) is not set" in r["outcome"] for r in w.audit.recent()))
 
 

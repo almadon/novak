@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import directory, notify as notify_mod
+from . import directory, notify as notify_mod, status
 from .changes import Changes
 from .house import ALIAS as HOUSE_ALIAS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
@@ -16,9 +16,11 @@ from .homeassistant import HAClient
 from .mail import ALIAS as MAIL_ALIAS, Mail, MailFlowClient
 from .mcp import MCPError, Upstream
 from .policy import classify, relaxed
+from .web import ALIAS as WEB_ALIAS, Web
 
 SEP = "__"
 TOOLS_TTL_S = 60
+DOWN_TTL_S = 30          # a service that just failed is not tried again on every chat
 PROTOCOL = "2025-03-26"
 
 
@@ -41,7 +43,9 @@ class Gateway:
         self._tools: dict[str, tuple[float, list]] = {}
         self.ha_factory = ha_factory
         self.mail_factory = mail_factory
+        self._down: dict[str, tuple[float, str]] = {}
         self.mail = Mail(self)
+        self.web = Web(self)
         self.house = House(self)
         self.tasks = Tasks(self)
         self.profile = Profile(self)
@@ -55,6 +59,7 @@ class Gateway:
                 self._dir = directory.load(self.registry_dir)
                 self._upstreams.clear()
                 self._tools.clear()
+                self._down.clear()
             except Exception:
                 pass          # keep serving the last good configuration
         return self._dir
@@ -78,7 +83,15 @@ class Gateway:
         cached = self._tools.get(entry.name)
         if cached and self.clock() - cached[0] < TOOLS_TTL_S:
             return cached[1]
-        tools = self._upstream(entry).call("tools/list")["tools"]
+        down = self._down.get(entry.name)
+        if down and self.clock() - down[0] < DOWN_TTL_S:
+            raise MCPError(down[1])
+        try:
+            tools = self._upstream(entry).call("tools/list")["tools"]
+        except Exception as exc:
+            self._down[entry.name] = (self.clock(), str(exc))
+            raise
+        self._down.pop(entry.name, None)
         self._tools[entry.name] = (self.clock(), tools)
         return tools
 
@@ -90,12 +103,14 @@ class Gateway:
         return kind
 
     def list_tools(self, identity) -> list[dict]:
-        out = []
+        out, down = [], []
         for entry in self._entries(identity):
             try:
                 tools = self._entry_tools(entry)
             except Exception as exc:
                 self.audit.record(identity, entry.name, "tools/list", "read", "error", exc)
+                if self._concerns(identity, entry):
+                    down.append(entry.name)
                 continue          # one dead backend must not hide the others
             for t in tools:
                 if not directory.tool_allowed(self.dir.settings.get("tool_filters"), entry.name, t["name"]):
@@ -116,9 +131,32 @@ class Gateway:
             out += self.profile.tools(identity)
         if self._mail_client(identity):
             out += self.mail.tools()
+        if self._web_key(identity):
+            out += self.web.tools()
         if identity.tools:
             out = [t for t in out if self._tool_wanted(identity, t["name"])]
+        if down:                                  # added after the filter: a narrowed connection must hear it too
+            out.append(status.notice_tool(down))
         return out
+
+    @staticmethod
+    def _concerns(identity, entry) -> bool:
+        """Whether this connection would have used the entry, so its being down matters here."""
+        if not identity.tools:
+            return True
+        wanted = [g.partition(SEP)[0] for g in identity.tools if SEP in g]
+        if entry.name.startswith("tududi") and TASKS_ALIAS in wanted:
+            return True
+        return any(a != "*" and fnmatch.fnmatchcase(entry.alias, a) for a in wanted)
+
+    def _web_key(self, identity) -> str:
+        """Web search is opt-in per connection: `X-Novak-Tools` must name `web__`. A catch-all or no list
+        does not count, and a connection that reads mail never searches (decision #85)."""
+        if self._reads_mail(identity) or not any(g.startswith(WEB_ALIAS + SEP) for g in identity.tools or ()):
+            return ""
+        if identity.scope and not any(fnmatch.fnmatchcase(WEB_ALIAS, g) for g in identity.scope):
+            return ""
+        return self.web.key_for(identity)
 
     @staticmethod
     def _tool_wanted(identity, namespaced: str) -> bool:
@@ -181,7 +219,7 @@ class Gateway:
             result, kind = self.house.call(entry, tool, args or {})
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
-            result, kind, outcome = text_result(f"The house tools could not reach Home Assistant: {exc}", True), "read", f"error: {exc}"
+            result, kind, outcome = text_result(status.unavailable("Home Assistant"), True), "read", f"error: {exc}"
         self.audit.record(identity, HOUSE_ALIAS, tool, kind, "allowed", outcome, (self.clock() - t0) * 1000, args)
         return result
 
@@ -196,7 +234,7 @@ class Gateway:
             result, kind = self.tasks.call(entry, tool, args or {})
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
-            result, kind, outcome = text_result(f"The tasks snapshot could not reach Tududi: {exc}", True), "read", f"error: {exc}"
+            result, kind, outcome = text_result(status.unavailable(status.label(entry.name)), True), "read", f"error: {exc}"
         self.audit.record(identity, TASKS_ALIAS, tool, kind, "allowed", outcome, (self.clock() - t0) * 1000, args)
         return result
 
@@ -224,12 +262,29 @@ class Gateway:
             result = self.mail.call(client, identity.name, tool, args)
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
-            result, outcome = text_result(f"The mail tools could not reach MailFlow: {exc}", True), f"error: {exc}"
+            result, outcome = text_result(f"{status.unavailable('mail')} ({exc})", True), f"error: {exc}"
         self.audit.record(identity, MAIL_ALIAS, tool, "read", "allowed", outcome, (self.clock() - t0) * 1000, args)
+        return result
+
+    def _call_web(self, identity, namespaced: str, args: dict) -> dict:
+        t0 = self.clock()
+        key = self._web_key(identity)
+        tool = namespaced.partition(SEP)[2]
+        if not key or not self._tool_wanted(identity, namespaced):
+            self.audit.record(identity, None, namespaced, None, "denied", "not one of this caller's tools", args=args)
+            return text_result(f"Unknown tool '{namespaced}'.", True)
+        result = self.web.call(key, identity.name, tool, args)
+        outcome = "error: " + result["content"][0]["text"] if result.get("isError") else "ok"
+        self.audit.record(identity, WEB_ALIAS, tool, "read", "allowed", outcome, (self.clock() - t0) * 1000, args)
         return result
 
     def call_tool(self, identity, namespaced: str, args: dict) -> dict:
         t0 = self.clock()
+        if namespaced == status.TOOL:                 # calling the notice just repeats it
+            down = [e.name for e in self._entries(identity) if e.name in self._down and self._concerns(identity, e)]
+            return text_result(status.notice_tool(down)["description"] if down else "Every service has recovered.")
+        if namespaced.startswith(WEB_ALIAS + SEP):
+            return self._call_web(identity, namespaced, args)
         if namespaced.startswith(MAIL_ALIAS + SEP):
             return self._call_mail(identity, namespaced, args)
         if self._reads_mail(identity) and namespaced == f"{HOUSE_ALIAS}{SEP}lights_set":
@@ -271,7 +326,7 @@ class Gateway:
             result = self._upstream(entry).call("tools/call", {"name": tool, "arguments": args or {}})
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
-            result, outcome = text_result(f"{entry.name} could not complete that: {exc}", True), f"error: {exc}"
+            result, outcome = text_result(f"{status.unavailable(status.label(entry.name))} ({exc})", True), f"error: {exc}"
         self.audit.record(identity, entry.name, tool, kind, decision, outcome,
                           (self.clock() - t0) * 1000, args)
         return result

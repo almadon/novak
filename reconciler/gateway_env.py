@@ -44,6 +44,8 @@ def needed_names(registry_dir: Path) -> list[str]:
     mail = ((load("gateway.yaml").get("gateway") or {}).get("mail") or {})
     if mail.get("instance"):
         names |= {mail_token_name(mail["instance"], p) for p in mail.get("people") or []}
+    if ((load("gateway.yaml").get("gateway") or {}).get("web") or {}).get("people"):
+        names.add("BRAVE_API_KEY")                       # the gateway's own web search tool
     return sorted(names | set(OWN))
 
 

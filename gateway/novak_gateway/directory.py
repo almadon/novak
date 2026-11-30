@@ -125,6 +125,7 @@ DEFAULT_SETTINGS = {
     "arg_rules": {},
     "house": {},
     "mail": {},
+    "web": {},
     "notify_groups": {},
     "approval_helper": "",
     "pending_helper": "",

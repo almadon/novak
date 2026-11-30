@@ -28,6 +28,14 @@ class HouseCredentialTests(unittest.TestCase):
         self.assertEqual(self.names({"house": {}}), ["GATEWAY_HA_TOKEN"])
 
 
+class WebCredentialTests(unittest.TestCase):
+    names = HouseCredentialTests.names
+
+    def test_the_gateway_is_given_the_search_key_only_when_someone_may_search(self):
+        self.assertIn("BRAVE_API_KEY", self.names({"web": {"people": ["tmeuze"]}}))
+        self.assertNotIn("BRAVE_API_KEY", self.names({"web": {"people": []}}))
+
+
 class MailCredentialTests(unittest.TestCase):
     names = HouseCredentialTests.names                  # the same helper, without running its tests twice
 

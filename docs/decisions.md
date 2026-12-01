@@ -3715,3 +3715,28 @@ chosen because it reaches the model on any client that lists tools, with no chan
 
 A result causing an action, a search carrying something it should not have, or excerpts proving too thin to
 answer with.
+
+## 86. A chat that has searched the web cannot use other tools
+
+2026-11-30. Replaces the risk that decision #85 accepted.
+
+### What was decided
+
+Once search results reach a chat, the gateway refuses every tool there except search, reads included, and
+returns results only once per message. Open WebUI sends the chat and message ids. A client without a chat id
+is held for 30 minutes. The owner asked that web search not be able to invoke commands or prompts.
+
+Refusing was chosen over asking for approval on the phone: an approval request written by a hostile page
+still reaches a person who may tap yes. Reads are refused too, so that a result cannot bring the person's
+data into a chat where it can search.
+
+### What it costs
+
+- "Search for this, then add it to my tasks" takes a second chat.
+- A request that needs both has to run the other tools before the search.
+- It controls tools, not words. A result can still mislead the reply.
+
+### What would make it worth revisiting
+
+A way to read results in a separate model call that has no tools and no personal context, returning only
+facts to the chat.

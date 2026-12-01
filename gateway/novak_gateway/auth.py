@@ -31,6 +31,8 @@ class Identity:
     person: object = None
     scope: tuple = ()        # entry globs this connection narrows itself to; empty = everything it may use
     tools: tuple = ()        # tool-name globs (<alias>__<tool>) it narrows itself to; empty = every tool
+    chat: str = ""           # which conversation this is, when the client says (decision #86)
+    message: str = ""        # which of the person's messages is being answered
 
 
 class OIDC:
@@ -74,7 +76,15 @@ def authenticate(d: Directory, headers, oidc: OIDC | None, path_key: str | None 
     ident = _authenticate(d, headers, oidc, path_key, household_path)
     ident.scope = tuple(p.strip() for p in (headers.get("X-Novak-Scope") or "").split(",") if p.strip())
     ident.tools = tuple(p.strip() for p in (headers.get("X-Novak-Tools") or "").split(",") if p.strip())
+    ident.chat = _conversation_id(headers.get("X-Novak-Chat"))
+    ident.message = _conversation_id(headers.get("X-Novak-Message"))
     return ident
+
+
+def _conversation_id(value) -> str:
+    """A placeholder the client did not fill in is no id at all: every chat would share it."""
+    value = (value or "").strip()
+    return "" if "{{" in value or len(value) > 200 else value
 
 
 def _authenticate(d: Directory, headers, oidc: OIDC | None, path_key: str | None = None,

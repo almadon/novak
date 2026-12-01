@@ -343,11 +343,21 @@ search happened and whether it worked, never the words.
 **Limits.** 20 searches per person in 10 minutes, kept at least a second apart. The counts reset when the
 gateway restarts. Brave applies its own monthly limit to the key.
 
-**Results are untrusted text.** They are fenced and labelled as data, like mail. Unlike mail, the connection
-that searches can also act: on the Novak preset it can change lights, add to the task inbox, complete a task
-and save a memory. A page written to give instructions could therefore cause one of those if the model obeys
-it. It offers no removal tools. To close that gap, leave `web` blank, or give search its own preset with no
-tools that change anything.
+**A chat that has searched can only search and talk (decision #86).** Results are fenced and labelled as
+data, but a label does not stop a model from obeying them, so the gateway does. Once results reach a chat,
+it refuses every other tool there, reads included: no lights, tasks, notes, memory or profile. It also
+returns results only once per message, so a result cannot start a second search in the same turn. Ask for
+anything else in a new chat. When one request needs both, the other tools have to run first.
+
+The gateway knows the chat from `X-Novak-Chat`, and the message from `X-Novak-Message`, which Open WebUI
+fills in. It remembers a searched chat for 90 days, across restarts. A client that sends no chat id is held
+for that person as a whole for 30 minutes after a search, and gets no one-per-message limit.
+
+**What this does not cover.** A result can still shape what the model says, including false statements and
+links, so check what matters. In a later message, a result could steer another search toward something
+already in the chat. Whether Open WebUI loads a remote image that a reply links to, which would send the
+address to another server, has not been checked (VERIFY). A copy or branch of a searched chat has a new id,
+so the gateway does not recognise it. Another client's own tools are outside the gateway's control.
 
 ## When a service is down
 

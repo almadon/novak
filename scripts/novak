@@ -418,6 +418,13 @@ cmd_owui() {
   OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY)" OWUI_GATEWAY_KEY="$(secret_get OWUI_GATEWAY_KEY)" \
     OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
     "$py" "$REPO_DIR/reconciler/owui_apply.py" $flag || return $?
+  if [ "$flag" = "--apply" ]; then
+    local changed
+    changed="$(OWUI_GATEWAY_KEY="$(secret_get OWUI_GATEWAY_KEY)" NOVAK_HOME="$NOVAK_HOME" \
+      "$py" "$REPO_DIR/reconciler/owui_apply.py" --startup-env "$NOVAK_HOME/owui.env")" || return $?
+    # A running container keeps the environment it was created with, so a restart would bring the old one back.
+    [ -z "$changed" ] || echo "The tool connections changed: run 'novak up' so they also survive a restart."
+  fi
   return $stale
 }
 

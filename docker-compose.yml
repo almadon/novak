@@ -155,6 +155,11 @@ services:
       # source string matches a key under top-level `volumes:` — no other
       # code path needed for one image to support both deployment shapes.
       - ${OWUI_DATA_DIR:-open-webui}:/app/backend/data
+    # The tool connections it loads when it starts, with the key they use: written by `novak up` from
+    # registry/openwebui.yaml (decision #88). Mode 600.
+    env_file:
+      - path: ./owui.env
+        required: false
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

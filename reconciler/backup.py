@@ -27,7 +27,7 @@ from pathlib import Path
 PROJECT = "novak"
 GATEWAY_VOLUME = "novak_gateway-data"
 # Plain files at the top of NOVAK_HOME that matter and are small.
-TOP_FILES = [".env", "secrets.env", "router-config.yaml", "gateway.env", "autostart", "name", "project_name"]
+TOP_FILES = [".env", "secrets.env", "router-config.yaml", "gateway.env", "owui.env", "autostart", "name", "project_name"]
 # What is left out of data/ directories: the databases (taken separately), SQLite sidecars and caches.
 SKIP_SUFFIXES = (".db-wal", ".db-shm", ".db-journal")
 

@@ -19,6 +19,8 @@ Deliberately dumb, same invariants as the other appliers:
 Usage:
     owui_apply.py            show what would change, change nothing (same as `drift`)
     owui_apply.py --apply    make Open WebUI match
+    owui_apply.py --startup-env PATH
+                             write the tool connections Open WebUI loads when it starts (decision #88)
 Exit status of the default mode is 1 when Open WebUI differs from the file.
 
 Environment: OWUI_ADMIN_API_KEY (an admin API key), the keys named by `key_env`,
@@ -247,6 +249,36 @@ def model_changes(spec: dict, have: dict | None, servers: list[dict], repo: Path
              "meta": meta, "params": params, "is_active": have.get("is_active", True)}, what)
 
 
+# --- what Open WebUI reads when it starts ---------------------------------------------------
+def startup_env(cfg: dict, env) -> str:
+    """The tool connections as Open WebUI's own environment variable (decision #88).
+
+    Open WebUI is told not to keep its settings (the environment is authoritative, decision #66), so a
+    connection added through its API is gone at the next restart. From this variable it has them again
+    without anyone running anything. A connection whose key has no value yet is left out."""
+    ready = [s for s in cfg["tool_servers"]
+             if not s.get("key_env") or (env.get(s["key_env"]) or "") not in PLACEHOLDERS]
+    if not ready:
+        return ""
+    value = json.dumps([want_connection(s, None, env) for s in ready], separators=(",", ":"))
+    # Single quotes make compose take the value literally ($ and all), so the value may hold none of its own.
+    return "TOOL_SERVER_CONNECTIONS='" + value.replace("'", "\\u0027") + "'\n"
+
+
+def write_startup_env(cfg: dict, env, target: Path) -> bool:
+    """Writes the file, readable by its owner only (it holds a key). True when it changed."""
+    text = startup_env(cfg, env)
+    if target.is_file() and target.read_text() == text:
+        target.chmod(0o600)
+        return False
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        f.write(text)
+    os.replace(tmp, target)
+    return True
+
+
 # --- run ----------------------------------------------------------------------------------
 def run(cfg: dict, api, env, repo: Path, apply: bool, out=print) -> int:
     """Prints what differs (and, with apply, fixes it). Returns how many things differed."""
@@ -294,12 +326,18 @@ def main(argv=None, env=None, api_factory=Api, out=print) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true", help="make Open WebUI match (default only reports)")
     ap.add_argument("--file", help="registry file (default $NOVAK_HOME/registry/openwebui.yaml)")
+    ap.add_argument("--startup-env", metavar="PATH",
+                    help="only write the tool connections Open WebUI loads at start; no network, no admin key")
     args = ap.parse_args(argv)
     env = os.environ if env is None else env
     home = Path(env.get("NOVAK_HOME") or Path.home() / ".novak")
     path = Path(args.file) if args.file else home / "registry" / "openwebui.yaml"
     try:
         cfg = load_config(path)
+        if args.startup_env:
+            if write_startup_env(cfg, env, Path(args.startup_env)):
+                out("changed")
+            return 0
         key = env.get("OWUI_ADMIN_API_KEY", "")
         if key in PLACEHOLDERS:
             raise ConfigError("OWUI_ADMIN_API_KEY is not set: make an admin API key in Open WebUI "

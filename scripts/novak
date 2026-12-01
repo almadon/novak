@@ -58,6 +58,12 @@
 #   novak omlx apply          apply registry/omlx.yaml (models, profiles, TTLs)
 #   novak router apply        apply registry/engines.yaml -> router/config.yaml
 #   novak owui [drift|apply|reset|keep]  check, or make, Open WebUI match registry/openwebui.yaml
+#   novak key [list]          keys made for apps, with their role, expiry and when each was last used
+#   novak key create PERSON --role ROLE --label "Cursor on laptop" [--expires 90d|YYYY-MM-DD]
+#   novak key rotate ID       a new secret for the same key; the old one stops at once
+#   novak key revoke ID       turn a key off
+#   novak role [list]         the roles a key can have
+#   novak role show NAME      what one allows
 #   novak pi [config|hint]    models.json for the Pi coding agent, and its editing rules
 #   novak warm                load the voice and chat models into the GPU now, so the first request does not wait
 #   novak bench [options]     time to first token and speed through the router, per role and prompt size
@@ -913,6 +919,17 @@ cmd_person() {
   esac
 }
 
+# Keys for apps, each with a role that limits it (decision #89). `novak role` shows what the roles allow.
+cmd_key() {
+  need_env
+  local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
+  local used=""
+  # Best effort: with the gateway down, the list says it does not know.
+  [ "${1:-list}" = "list" ] && used="$(compose exec -T gateway python -m novak_gateway key-use 2>/dev/null || true)"
+  NOVAK_KEY_USE="$used" GATEWAY_BIND="$(envval GATEWAY_BIND)" GATEWAY_PORT="$(envval GATEWAY_PORT)" \
+    NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/keys.py" "${@:-list}"
+}
+
 cmd_gateway() {
   need_env
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
@@ -1625,6 +1642,8 @@ case "${1:-menu}" in
   instances) cmd_instances ;;
   person)   shift; cmd_person "$@" ;;
   gateway)  shift; cmd_gateway "$@" ;;
+  key)      shift; cmd_key "$@" ;;
+  role)     shift; cmd_key role "$@" ;;
   -h|--help|help) usage ;;
   *) red "unknown command: $1"; echo; usage; exit 1 ;;
 esac

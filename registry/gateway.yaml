@@ -19,6 +19,9 @@ gateway:
   # person.<ha person>}` for a person (`novak person set NAME --supernotify person.x`), or a list of
   # people for notify_default. Supernotify finds that person's phones from Home Assistant itself, so
   # a new phone needs no change here. See docs/gateway.md.
+  # Keys for apps get a role (`novak role list` shows the built-in ones; docs/gateway.md). Your own, e.g.:
+  #   roles: {notes-reader: {entries: ["outline-*"], actions: [read]}}
+
   # The lean house tools (lights, thermostats, fans, media, scenes) run on one Home Assistant instance,
   # named by id, with that instance's service admin token (secret HA_<id>_ADMIN_API_TOKEN; address
   # GATEWAY_HA_URL). Only the people listed get them. Blank turns them off.

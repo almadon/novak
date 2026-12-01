@@ -16,6 +16,8 @@ from pathlib import Path
 
 import yaml
 
+from . import roles as roles_mod
+
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -56,6 +58,21 @@ class Person:
 
 
 @dataclass
+class IssuedKey:
+    """A key made for one app: whose it is and what its role lets it do (decision #89)."""
+    id: str
+    person: str
+    role: str
+    key_sha256: str
+    label: str = ""
+    expires: str = ""          # YYYY-MM-DD, valid through that day; empty = no expiry
+    revoked: str = ""
+
+    def live(self, today: str) -> bool:
+        return not self.revoked and (not self.expires or today <= self.expires)
+
+
+@dataclass
 class Directory:
     people: dict[str, Person]
     household_entries: list[str]
@@ -63,6 +80,9 @@ class Directory:
     entries: dict[str, Entry]
     settings: dict
     loaded_mtimes: tuple = ()
+    keys: list = field(default_factory=list)
+    roles: dict = field(default_factory=lambda: dict(roles_mod.BUILT_IN))
+    problems: list = field(default_factory=list)      # what was left out while loading
 
     def find_person(self, who: str) -> Person | None:
         who = who.strip().lower()
@@ -70,6 +90,9 @@ class Directory:
             if who == p.name or who in (n.lower() for n in p.names) or who in (e.lower() for e in p.emails):
                 return p
         return None
+
+    def issued_by_key(self, key: str) -> IssuedKey | None:
+        return next((k for k in self.keys if key_matches(key, k.key_sha256)), None)
 
     def person_by_key(self, key: str) -> Person | None:
         return next((p for p in self.people.values() if key_matches(key, p.key_sha256)), None)
@@ -138,6 +161,30 @@ DEFAULT_SETTINGS = {
 }
 
 
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def load_keys(path: Path) -> tuple[list, list[str]]:
+    """(keys, problems). Whatever cannot be read is left out, so it opens nothing. A file that cannot be
+    read at all must not leave the last good list in force: a key revoked in it would go on working."""
+    try:
+        raw = _load_yaml(path).get("keys") or {}
+        items = list(raw.items())
+    except (yaml.YAMLError, AttributeError, OSError, UnicodeError):
+        return [], [f"{path.name} cannot be read: every issued key is refused until it is fixed"]
+    keys, problems = [], []
+    for kid, k in items:
+        k = k if isinstance(k, dict) else {}
+        expires, revoked = str(k.get("expires") or ""), str(k.get("revoked") or "")
+        if not all(isinstance(k.get(f), str) and k[f] for f in ("person", "role", "key_sha256")) \
+                or (expires and not DATE_RE.match(expires)):
+            problems.append(f"key '{kid}': incomplete or has a bad expiry date, so it is refused")
+            continue
+        keys.append(IssuedKey(str(kid), k["person"], k["role"], k["key_sha256"], str(k.get("label") or ""),
+                              expires, revoked))
+    return keys, problems
+
+
 def load(registry_dir: Path) -> Directory:
     p = registry_dir
     people_raw = _load_yaml(p / "people.yaml")
@@ -162,20 +209,26 @@ def load(registry_dir: Path) -> Directory:
             if seen.setdefault(ident.lower(), person.name) != person.name:
                 raise ConfigError(f"'{ident}' belongs to both {seen[ident.lower()]} and {person.name}")
     hh = people_raw.get("household") or {}
+    roles, role_problems = roles_mod.build(gw_raw.get("roles"))
+    keys, key_problems = load_keys(p / "keys.yaml")
     # Two people must never share an entry that is personal to one of them.
     return Directory(people=people, household_entries=list(hh.get("entries") or []),
                      household_key_sha256=hh.get("key_sha256"), entries=entries,
-                     settings=settings, loaded_mtimes=mtimes(p))
+                     settings=settings, loaded_mtimes=mtimes(p), keys=keys, roles=roles,
+                     problems=role_problems + key_problems)
 
 
 def mtimes(registry_dir: Path) -> tuple:
     return tuple((registry_dir / f).stat().st_mtime if (registry_dir / f).exists() else 0
-                 for f in ("people.yaml", "gateway.yaml", "mcp-servers.yaml"))
+                 for f in ("people.yaml", "gateway.yaml", "mcp-servers.yaml", "keys.yaml"))
 
 
 def validate(d: Directory) -> list[str]:
     """Problems worth reporting at startup and by `check`; not fatal."""
-    problems = []
+    problems = list(d.problems)
+    for k in d.keys:
+        if not k.revoked and (k.person not in d.people or k.role not in d.roles):
+            problems.append(f"key '{k.id}': unknown {'person' if k.person not in d.people else 'role'}, so it is refused")
     for person in d.people.values():
         for n in person.entries:
             if n not in d.entries:

@@ -1,9 +1,11 @@
+import json
 import os
+import sqlite3
 import sys
 import time
 from pathlib import Path
 
-from . import directory
+from . import directory, keyuse
 from .approvals import Approvals
 from .audit import Audit
 from .auth import OIDC
@@ -48,8 +50,12 @@ def main():
             when = time.strftime("%m-%d %H:%M:%S", time.localtime(r["ts"]))
             print(f"{when} {r['person']:10} {r['via']:16} {r['entry'] or '-':22} {r['tool'] or '-':28} "
                   f"{r['kind'] or '-':11} {r['decision']:9} {r['outcome'] or ''}")
+    elif cmd == "key-use":   # when each issued key was last used, for `novak key list`
+        path = Path(os.environ.get("GATEWAY_DATA", "/data")) / "approvals.db"
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        print(json.dumps(keyuse.read(db)))
     else:
-        sys.exit("usage: python -m novak_gateway serve | check [registry-dir] | audit [person]")
+        sys.exit("usage: python -m novak_gateway serve | check [registry-dir] | audit [person] | key-use")
 
 
 if __name__ == "__main__":

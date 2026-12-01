@@ -3740,3 +3740,31 @@ data into a chat where it can search.
 
 A way to read results in a separate model call that has no tools and no personal context, returning only
 facts to the chat.
+
+## 87. Thermostats, fans, media and scenes join the house tools
+
+2026-11-30. Extends decision #71.
+
+### What was decided
+
+Four small tools: `climate_set`, `fan_set`, `media_set` and `scene_run`, with `house_state` reading each
+kind. The owner asked for all four domains after finding that Novak could not change three thermostats.
+Limits live in the gateway: listed thermostats only, a temperature range that refuses and never rounds,
+approval to turn a thermostat off, all-or-nothing changes, a read-back before a change is called done, a
+volume ceiling, and approval for any scene that could touch something else or does not say what it touches.
+
+Listing thermostats was chosen over finding them, because the reference home has about twenty climate
+entries, among them room-controller overrides and one that is not part of the house.
+
+### What it costs
+
+- About 450 more tokens of tool definitions on every chat with the house tools (VERIFY), out of 8,192.
+  Whether the 4B model behind the Home preset still picks tools well with six is untested (VERIFY).
+- Thermostats need configuring before they work.
+- A thermostat in range mode needs two numbers or a "warmer by" request.
+- A thermostat that reports late is called not confirmed although the change may land.
+
+### What would make it worth revisiting
+
+Everyday requests that these four cannot express, wrong tool choices by a local model, or a room
+controller that keeps undoing changes made to the thermostats.

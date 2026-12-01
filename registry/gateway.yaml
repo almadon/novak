@@ -19,11 +19,14 @@ gateway:
   # person.<ha person>}` for a person (`novak person set NAME --supernotify person.x`), or a list of
   # people for notify_default. Supernotify finds that person's phones from Home Assistant itself, so
   # a new phone needs no change here. See docs/gateway.md.
-  # The lean house tools (house__house_state, house__lights_set) run on one Home Assistant instance,
+  # The lean house tools (lights, thermostats, fans, media, scenes) run on one Home Assistant instance,
   # named by id, with that instance's service admin token (secret HA_<id>_ADMIN_API_TOKEN; address
   # GATEWAY_HA_URL). Only the people listed get them. Blank turns them off.
   # Instance ids: 1 = your first Home Assistant. Keep that mapping in a comment here.
   # See docs/gateway.md.
+  # Thermostats must be listed to be seen or changed, e.g.
+  #   climate: {entities: [climate.downstairs, climate.upstairs], min: 60, max: 80}
+  # Optional: media: {max_volume_pct: 80}, exclude: [entity globs to hide]. See docs/gateway.md.
   house: {ha: 1, people: []}
 
   # Read-only mail through MailFlow (4.3.0 or later). `instance` numbers your MailFlow, `url` is its

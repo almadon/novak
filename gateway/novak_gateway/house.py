@@ -1,18 +1,21 @@
-"""Lean house tools: two small tools in place of Home Assistant's seventy-odd (decision #71).
+"""Lean house tools: a few small tools in place of Home Assistant's seventy-odd (decision #71).
 
 The generic Home Assistant tools are about 21,000 tokens of definitions for the house alone, against
 a model context of 8,192. A model given them loses the start of its prompt, invents arguments (floor
-ids, areas) and goes quiet after the first error. These tools are about 250 tokens in all and do the
+ids, areas) and goes quiet after the first error. These tools keep the definitions small and do the
 looking-up themselves: the model says "floor 2" and "vaporwave colours", and the gateway resolves the
 lights and makes the calls.
 
 They run on one Home Assistant instance, named by id in `gateway.yaml` (`house: {ha: 1, people: [...]}`),
-with that instance's service admin token (`HA_<id>_ADMIN_API_TOKEN`; address `GATEWAY_HA_URL`, or `HA_<id>_URL` to override), and only
-ever touch lights, so nothing here needs a person's confirmation.
+with that instance's service admin token (`HA_<id>_ADMIN_API_TOKEN`; address `GATEWAY_HA_URL`, or `HA_<id>_URL` to override). Lights
+are here and need no confirmation. Thermostats, fans, media players and scenes, with their limits, are in
+`devices.py` (decision #87).
 """
 import json
 import re
 import time
+
+from . import devices as devices_mod
 
 SEP = "__"
 ALIAS = "house"
@@ -32,10 +35,10 @@ COLOR_MODES = {"rgb", "rgbw", "rgbww", "hs", "xy"}
 
 TOOLS = [
     {"name": "house_state",
-     "description": "What the lights are doing: floors, areas, which lights are on and how. "
-                    "Call once to see the house; call again after changes or when asked.",
+     "description": "What the house is doing now. Lights by default; set what for thermostats, fans, media or scenes.",
      "inputSchema": {"type": "object", "properties": {
-         "where": {"type": "string", "description": "A floor or area name to look at. Omit for the whole house."}}}},
+         "what": {"type": "string", "enum": ["lights", "climate", "fans", "media", "scenes"]},
+         "where": {"type": "string", "description": "A floor, area or name. Omit for the whole house."}}}},
     {"name": "lights_set",
      "description": "Change lights by floor or area name; no ids needed. By default only lights that are "
                     "on. Give colors to color the lights individually (cycled across them).",
@@ -46,7 +49,9 @@ TOOLS = [
          "brightness_pct": {"type": "integer", "description": "1 to 100."},
          "colors": {"type": "array", "items": {"type": "string"},
                     "description": "Hex like '#ff71ce' or 'r,g,b'. Each light takes the next color in turn."}}}},
+    *devices_mod.TOOLS,
 ]
+READ_ONLY = {"house_state"}
 
 
 def _text(msg: str, error=False) -> dict:
@@ -94,8 +99,11 @@ class Light:
 
 
 class House:
-    def __init__(self, gateway):
-        self.gw = gateway
+    def __init__(self, gateway, sleep=time.sleep):
+        self.gw, self.sleep = gateway, sleep
+
+    def devices(self):
+        return devices_mod.Devices(self.gw.dir.settings.get("house"), self.sleep)
 
     # who may use it ------------------------------------------------------------------------
     def backend_for(self, identity):
@@ -234,10 +242,17 @@ class House:
             parts.append(f"No match for: {', '.join(unmatched)}.")
         return _text(" ".join(p for p in parts if p.strip(". ")), error=not done)
 
-    def call(self, ha, tool: str, args: dict) -> tuple[dict, str]:
+    def call(self, ha, tool: str, args: dict, confirm=lambda title, summary: "denied") -> tuple[dict, str]:
         """(result, kind) for one house tool; kind is what the audit records."""
         if tool == "house_state":
-            return self.house_state(ha, args), "read"
+            what = (args or {}).get("what") or "lights"
+            if what == "lights":
+                return self.house_state(ha, args), "read"
+            if what not in ("climate", "fans", "media", "scenes"):
+                return _text("what is lights, climate, fans, media or scenes.", True), "read"
+            return self.devices().state(ha, what, (args or {}).get("where")), "read"
+        if any(t["name"] == tool for t in devices_mod.TOOLS):
+            return self.devices().call(ha, tool, args, confirm), "modify"
         if tool == "lights_set":
             return self.lights_set(ha, args), "modify"
         return _text(f"Unknown tool 'house{SEP}{tool}'.", True), "read"

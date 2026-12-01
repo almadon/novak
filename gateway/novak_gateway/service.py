@@ -6,10 +6,11 @@ import re
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from . import directory, guard as guard_mod, notify as notify_mod, status
 from .changes import Changes
-from .house import ALIAS as HOUSE_ALIAS, House
+from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
 from .tasks import ALIAS as TASKS_ALIAS, Tasks
 from .homeassistant import HAClient
@@ -126,7 +127,7 @@ class Gateway:
                             "description": f"[{entry.name}] {t.get('description') or ''}".strip()})
         if self._house_entry(identity):
             out += [t for t in self.house.tools()
-                    if not (self._reads_mail(identity) and t["name"].endswith(SEP + "lights_set"))]
+                    if not self._reads_mail(identity) or t["name"].partition(SEP)[2] in HOUSE_READS]
         if self._tasks_entry(identity):
             out += self.tasks.tools()
         if self._profile_alias(identity):
@@ -217,12 +218,18 @@ class Gateway:
         if not entry or not self._tool_wanted(identity, namespaced):
             self.audit.record(identity, None, namespaced, None, "denied", "not one of this caller's tools", args=args)
             return text_result(f"Unknown tool '{namespaced}'.", True)
+        decision = ["allowed"]
+
+        def confirm(title, summary):
+            verdict = self._confirm(identity, SimpleNamespace(name=HOUSE_ALIAS), tool, args, title, summary)
+            decision[0] = verdict
+            return verdict
         try:
-            result, kind = self.house.call(entry, tool, args or {})
+            result, kind = self.house.call(entry, tool, args or {}, confirm)
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
             result, kind, outcome = text_result(status.unavailable("Home Assistant"), True), "read", f"error: {exc}"
-        self.audit.record(identity, HOUSE_ALIAS, tool, kind, "allowed", outcome, (self.clock() - t0) * 1000, args)
+        self.audit.record(identity, HOUSE_ALIAS, tool, kind, decision[0], outcome, (self.clock() - t0) * 1000, args)
         return result
 
     def _call_tasks(self, identity, namespaced: str, args: dict) -> dict:
@@ -297,8 +304,10 @@ class Gateway:
             return text_result(guard_mod.REFUSED, True)
         if namespaced.startswith(MAIL_ALIAS + SEP):
             return self._call_mail(identity, namespaced, args)
-        if self._reads_mail(identity) and namespaced == f"{HOUSE_ALIAS}{SEP}lights_set":
-            self.audit.record(identity, HOUSE_ALIAS, "lights_set", "modify", "denied", "mail connection is read only", args=args)
+        if self._reads_mail(identity) and namespaced.startswith(HOUSE_ALIAS + SEP) \
+                and namespaced.partition(SEP)[2] not in HOUSE_READS:
+            self.audit.record(identity, HOUSE_ALIAS, namespaced.partition(SEP)[2], "modify", "denied",
+                              "mail connection is read only", args=args)
             return text_result("This connection reads mail, so it cannot change anything.", True)
         if identity.kind == "person" and identity.name and namespaced.startswith(identity.name + PROFILE_SEP) \
                 and namespaced.endswith(PROFILE_SEP + PROFILE_TOOL):

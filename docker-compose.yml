@@ -325,7 +325,7 @@ services:
   # Pinned to the digest python:3.13-alpine resolved to on 2026-10-06
   # (decision #45).
   persona:
-    image: python@sha256:2d9aefe2fef018a7eb2c13064c89c71929800fd2e5dccdbf52ea5da5bb8d929a
+    image: python@sha256:e4bc83a3314d078d651f06c8440e9a03ba892ee2f6577437f174abd8731fb343
     restart: unless-stopped
     command: ["python", "-u", "/app/server.py"]
     environment:

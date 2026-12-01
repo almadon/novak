@@ -53,6 +53,11 @@ def excerpt(value, limit: int) -> str:
     return clean(html.unescape(re.sub(r"<[^>]+>", "", str(value or ""))), limit)
 
 
+def holds_results(result: dict) -> bool:
+    """Whether a search result carries text from the web (an error or an empty search does not)."""
+    return OPEN in result["content"][0]["text"]
+
+
 class SearchError(RuntimeError):
     pass
 

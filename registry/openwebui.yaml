@@ -32,6 +32,9 @@ openwebui:
       # `web__*` must be named to be had, so only this connection searches the web (decision #85).
       headers:
         X-Novak-User: "{{USER_EMAIL}}"
+        # Which chat and message this is: after a search, the gateway refuses other tools in that chat (#86).
+        X-Novak-Chat: "{{CHAT_ID}}"
+        X-Novak-Message: "{{MESSAGE_ID}}"
         X-Novak-Tools: "house__*,tasks__*,web__*,*__profile,hindsight_*__recall,hindsight_*__retain,tududi_*__get_task,tududi_*__search,tududi_*__add_to_inbox,tududi_*__complete_task,outline_*__fetch,outline_*__list_documents"
 
     # Just the lights: for the lean Home preset, a few hundred tokens of tools.
@@ -42,7 +45,7 @@ openwebui:
       url: http://gateway:8000/mcp
       auth_type: bearer
       key_env: OWUI_GATEWAY_KEY
-      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Scope: "house", X-Novak-Tools: "house__*"}
+      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Chat: "{{CHAT_ID}}", X-Novak-Scope: "house", X-Novak-Tools: "house__*"}
 
     # Coding memory only: the project-notes bank, never the personal one. The Code preset may run on a
     # hosted model, so it gets this and nothing else (decision #75).
@@ -53,7 +56,7 @@ openwebui:
       url: http://gateway:8000/mcp
       auth_type: bearer
       key_env: OWUI_GATEWAY_KEY
-      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Scope: "code-memory-*", X-Novak-Tools: "code_memory_*__recall,code_memory_*__retain"}
+      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Chat: "{{CHAT_ID}}", X-Novak-Scope: "code-memory-*", X-Novak-Tools: "code_memory_*__recall,code_memory_*__retain"}
 
     # Mail, and only things that read (decision #82). The gateway offers mail tools only to a connection that
     # names `mail` in its scope, and refuses anything on it that is not a read, because a message can try to
@@ -65,7 +68,7 @@ openwebui:
       url: http://gateway:8000/mcp
       auth_type: bearer
       key_env: OWUI_GATEWAY_KEY
-      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Scope: "mail,tasks,profile", X-Novak-Tools: "mail__*,tasks__tasks_state,*__profile"}
+      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Chat: "{{CHAT_ID}}", X-Novak-Scope: "mail,tasks,profile", X-Novak-Tools: "mail__*,tasks__tasks_state,*__profile"}
 
   # What people pick from. The router's own roles (chat, deep, task, ha-voice) are plumbing,
   # not choices, so they are hidden from the picker (they keep working underneath, and keep

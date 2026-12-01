@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import directory, notify as notify_mod, status
+from . import directory, guard as guard_mod, notify as notify_mod, status
 from .changes import Changes
 from .house import ALIAS as HOUSE_ALIAS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
@@ -16,6 +16,7 @@ from .homeassistant import HAClient
 from .mail import ALIAS as MAIL_ALIAS, Mail, MailFlowClient
 from .mcp import MCPError, Upstream
 from .policy import classify, relaxed
+from . import web as web_mod
 from .web import ALIAS as WEB_ALIAS, Web
 
 SEP = "__"
@@ -46,6 +47,7 @@ class Gateway:
         self._down: dict[str, tuple[float, str]] = {}
         self.mail = Mail(self)
         self.web = Web(self)
+        self.guard = guard_mod.Guard(approvals.db, approvals.lock, lambda: self.clock())
         self.house = House(self)
         self.tasks = Tasks(self)
         self.profile = Profile(self)
@@ -273,7 +275,12 @@ class Gateway:
         if not key or not self._tool_wanted(identity, namespaced):
             self.audit.record(identity, None, namespaced, None, "denied", "not one of this caller's tools", args=args)
             return text_result(f"Unknown tool '{namespaced}'.", True)
+        if self.guard.searched_this_message(identity):
+            self.audit.record(identity, WEB_ALIAS, tool, "read", "denied", "second search for one message", args=args)
+            return text_result(guard_mod.ONE_SEARCH, True)
         result = self.web.call(key, identity.name, tool, args)
+        if web_mod.holds_results(result):
+            self.guard.mark(identity)          # before the model can read a word of them
         outcome = "error: " + result["content"][0]["text"] if result.get("isError") else "ok"
         self.audit.record(identity, WEB_ALIAS, tool, "read", "allowed", outcome, (self.clock() - t0) * 1000, args)
         return result
@@ -285,6 +292,9 @@ class Gateway:
             return text_result(status.notice_tool(down)["description"] if down else "Every service has recovered.")
         if namespaced.startswith(WEB_ALIAS + SEP):
             return self._call_web(identity, namespaced, args)
+        if self.guard.blocked(identity):              # before anything that reads or changes (decision #86)
+            self.audit.record(identity, None, namespaced, None, "denied", "the chat holds web results", args=args)
+            return text_result(guard_mod.REFUSED, True)
         if namespaced.startswith(MAIL_ALIAS + SEP):
             return self._call_mail(identity, namespaced, args)
         if self._reads_mail(identity) and namespaced == f"{HOUSE_ALIAS}{SEP}lights_set":

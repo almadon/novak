@@ -3798,3 +3798,37 @@ the admin key on a schedule, and would leave a gap after each start.
 ### What would make it worth revisiting
 
 Open WebUI keeping API-made connections while still taking the rest of its settings from the environment.
+
+## 89. A key per app, with a role the gateway enforces
+
+2026-11-30.
+
+### What was decided
+
+`novak key` makes any number of keys per person, each with a label, a role and an optional expiry, with
+rotation, revocation and a last-used time. Four roles are built in: `personal`, `read-only`, `code-memory`
+and `house-control`. More can be defined in `gateway.yaml`. The owner asked for a way to manage keys, with
+role profiles, after asking how coding tools could share a memory without reaching personal data.
+
+Until now a person had one key that reached everything. `X-Novak-Scope` and `X-Novak-Tools` narrow a
+connection, but the app chooses them, so they protect nothing against an app. A role is held by the gateway
+and is checked when tools are listed and on every call, before anything is contacted or anyone is asked.
+
+It fails closed: an unknown role, a bad record, an expired or revoked key and an unreadable `keys.yaml` are
+all refused. A broken settings file elsewhere keeps the last good settings but still rereads the keys, so a
+revocation holds.
+
+It starts on the command line. A console page can list and revoke later. Making a key there would show a
+secret, which decision #79 rules out, so that needs its own decision.
+
+### What it costs
+
+- `read-only` rests on tool names being honest, or on `tool_overrides`.
+- Older person keys and the Open WebUI client key have no role.
+- Household and satellite keys are unchanged.
+- Last use is recorded at most once a minute, and only while the gateway's data is kept.
+
+### What would make it worth revisiting
+
+An app that needs less than any role can express, a role letting something through, or the older
+single keys no longer being used, so they can be removed.

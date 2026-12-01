@@ -44,6 +44,14 @@ def relaxed(rule: dict | None, args: dict | None) -> bool:
     return all(_domain(i) == domain for i in ids)
 
 
+def strict_kind(tool: str, kind: str, overrides: dict | None = None) -> str:
+    """The kind a key's role is held to. A name that says it reads and also that it writes counts as a
+    write here, so that a read-only key cannot call it. A kind set by hand in `tool_overrides` is trusted."""
+    if kind == "read" and not (overrides and tool in overrides) and (APPEND.search(tool.lower()) or MODIFY.search(tool.lower())):
+        return "modify"
+    return kind
+
+
 def classify(tool: str, overrides: dict | None = None) -> str:
     """read | append | modify | destructive. Unknown names are treated as modify,
     which is allowed and logged: only recognised removals are held."""

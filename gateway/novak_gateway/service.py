@@ -14,9 +14,10 @@ from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
 from .tasks import ALIAS as TASKS_ALIAS, Tasks
 from .homeassistant import HAClient
+from .keyuse import KeyUse
 from .mail import ALIAS as MAIL_ALIAS, Mail, MailFlowClient
 from .mcp import MCPError, Upstream
-from .policy import classify, relaxed
+from .policy import classify, relaxed, strict_kind
 from . import web as web_mod
 from .web import ALIAS as WEB_ALIAS, Web
 
@@ -53,6 +54,7 @@ class Gateway:
         self.tasks = Tasks(self)
         self.profile = Profile(self)
         self.changes = Changes(self)
+        self.usage = KeyUse(approvals.db, approvals.lock, lambda: self.clock())
 
     # configuration ------------------------------------------------------------
     @property
@@ -64,7 +66,9 @@ class Gateway:
                 self._tools.clear()
                 self._down.clear()
             except Exception:
-                pass          # keep serving the last good configuration
+                # Keep serving the last good configuration, but not its keys: a broken file elsewhere must
+                # not keep a revoked key working (decision #89).
+                self._dir.keys = directory.load_keys(self.registry_dir / "keys.yaml")[0]
         return self._dir
 
     def _upstream(self, entry) -> Upstream:
@@ -136,6 +140,8 @@ class Gateway:
             out += self.mail.tools()
         if self._web_key(identity):
             out += self.web.tools()
+        if identity.role:
+            out = [t for t in out if self._role_allows(identity, t["name"])]
         if identity.tools:
             out = [t for t in out if self._tool_wanted(identity, t["name"])]
         if down:                                  # added after the filter: a narrowed connection must hear it too
@@ -202,7 +208,28 @@ class Gateway:
         entries = self.dir.entries_for(identity.person)
         if identity.scope:
             entries = [e for e in entries if any(fnmatch.fnmatchcase(e.name, g) for g in identity.scope)]
+        if identity.role:                       # one it may not use is not even contacted
+            entries = [e for e in entries if identity.role.allows_entry(e.name)]
         return entries
+
+    def _role_allows(self, identity, namespaced: str, args=None) -> bool:
+        """Whether an issued key's role lets this tool be offered or called. Anything it cannot place is
+        refused (decision #89)."""
+        role = identity.role
+        if not role:
+            return True
+        alias, _, tool = namespaced.partition(SEP)
+        if alias == HOUSE_ALIAS:
+            return role.allows_builtin("house", "read" if tool in HOUSE_READS else "modify")
+        if alias in (TASKS_ALIAS, MAIL_ALIAS, WEB_ALIAS):
+            return role.allows_builtin({TASKS_ALIAS: "tasks", MAIL_ALIAS: "mail", WEB_ALIAS: "web"}[alias], "read")
+        if namespaced == f"{identity.name}{PROFILE_SEP}{PROFILE_TOOL}":
+            return role.allows_builtin("profile", "read")
+        entry, tool = self._resolve(identity, namespaced)
+        if not entry or not role.allows_tool(namespaced):
+            return False
+        overrides = (self.dir.settings.get("tool_overrides") or {}).get(entry.name)
+        return role.allows_action(strict_kind(tool, self._kind(entry, tool, args), overrides))
 
     def _resolve(self, identity, namespaced: str):
         alias, _, tool = namespaced.partition(SEP)
@@ -297,8 +324,11 @@ class Gateway:
         if namespaced == status.TOOL:                 # calling the notice just repeats it
             down = [e.name for e in self._entries(identity) if e.name in self._down and self._concerns(identity, e)]
             return text_result(status.notice_tool(down)["description"] if down else "Every service has recovered.")
-        if namespaced.startswith(WEB_ALIAS + SEP):
+        if namespaced.startswith(WEB_ALIAS + SEP) and self._role_allows(identity, namespaced):
             return self._call_web(identity, namespaced, args)
+        if not self._role_allows(identity, namespaced, args):      # first: before anything is read or asked
+            self.audit.record(identity, None, namespaced, None, "denied", "outside this key's role", args=args)
+            return text_result(f"This key's role does not allow '{namespaced}'. Nothing was done.", True)
         if self.guard.blocked(identity):              # before anything that reads or changes (decision #86)
             self.audit.record(identity, None, namespaced, None, "denied", "the chat holds web results", args=args)
             return text_result(guard_mod.REFUSED, True)
@@ -437,6 +467,8 @@ class Gateway:
     def handle(self, identity, msg: dict):
         """One JSON-RPC message. Returns a response dict, or None for notifications."""
         method, mid = msg.get("method"), msg.get("id")
+        if identity.key_id:
+            self.usage.seen(identity.key_id)
         if mid is None:
             return None
         def ok(result): return {"jsonrpc": "2.0", "id": mid, "result": result}

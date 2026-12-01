@@ -86,6 +86,52 @@ HA_MCP_URL`, shown masked, never printed by `novak registry`), is passed to the
 gateway like any token, and the entry is skipped with a reason while it is unset.
 `novak add mcp` asks whether the URL is secret.
 
+## Keys for apps, and roles
+
+Give each app its own key with a role, so it can reach only what it needs and can be turned off alone
+(decision #89). A role only takes away: a key never reaches anything its person does not have, and a
+connection's own headers can narrow it but not widen it.
+
+```bash
+novak role list
+```
+
+```bash
+novak key create tmeuze --role code-memory --label "Cursor on laptop" --expires 180d
+```
+
+The key is shown once. The gateway keeps only its hash, in `registry/keys.yaml`, and rereads that file by
+itself. `novak key list` shows each key's role, expiry and last use. `novak key rotate ID` gives it a new
+secret and stops the old one at once; `novak key revoke ID` turns it off. Both take effect from the key's
+next request. Run these on the host, in your own terminal: whatever records that terminal records the key.
+
+| Role | Reaches | May |
+|---|---|---|
+| `personal` | Everything the person has | Everything; removals still ask their phone |
+| `read-only` | The person's entries, the house state, the tasks snapshot, profile and mail | Read. No web search |
+| `code-memory` | `code-memory-*` entries, `recall` and `retain` only | Read and add |
+| `house-control` | The house tools | Read and change; their own limits and approvals still apply |
+
+Your own roles go under `gateway.roles` in `gateway.yaml`: `entries` (globs over entry names), `builtin`
+(any of `house`, `tasks`, `profile`, `mail`, `web`), `actions` (`read`, `append`, `modify`, `destructive`)
+and optionally `tools` (globs over `<alias>__<tool>`). A built-in role cannot be redefined. A role or key
+that does not make sense is refused, not guessed at; `novak gateway check` says why. A `keys.yaml` that
+cannot be read refuses every issued key.
+
+`read` is judged from a tool's name unless `tool_overrides` says otherwise, and a name that also says it
+writes counts as a write. A badly named tool could still change something under `read-only` (VERIFY the
+tools of each service you rely on this for). Web search and mail keep their other conditions: a connection
+still has to name them in its headers.
+
+A person's older single key (`novak person key`) keeps working and has no role, so it reaches everything
+they have. Open WebUI keeps its own client key, which vouches for whoever is signed in. These keys open
+Novak's gateway only: not the model router, and not any service behind the gateway.
+
+**A coding tool.** Make a `code-memory` key, then add the gateway to the tool as a remote MCP server at
+`http://<this host's tailnet address>:13410/mcp` with the header `Authorization: Bearer <key>`. The
+memory bank has to exist: `novak gateway banks` creates any that is missing. Setup in each particular
+coding tool is not yet tested (VERIFY).
+
 ## Which tools each entry offers
 
 A model given every tool a service has does worse: it spends its context on

@@ -9,8 +9,12 @@
 3. A key that belongs to one person (or the household), as a bearer token or in
    the URL path, for clients that can send neither (a Home Assistant pipeline,
    a script, a voice satellite).
+
+A key issued for one app (`novak key`) is the third kind with a role, which limits
+what it may reach (decision #89). A person's older single key has no role.
 """
 import json
+import time
 import urllib.request
 from dataclasses import dataclass
 
@@ -33,6 +37,8 @@ class Identity:
     tools: tuple = ()        # tool-name globs (<alias>__<tool>) it narrows itself to; empty = every tool
     chat: str = ""           # which conversation this is, when the client says (decision #86)
     message: str = ""        # which of the person's messages is being answered
+    role: object = None      # what an issued key is limited to; None = not limited by a role
+    key_id: str = ""
 
 
 class OIDC:
@@ -63,6 +69,14 @@ class OIDC:
         if not who:
             raise AuthError(401, "token carries no username")
         return str(who)
+
+
+def _issued(d: Directory, key, today: str | None = None) -> "Identity":
+    """Anything wrong with an issued key refuses it, without saying which thing to whoever presents it."""
+    person, role = d.people.get(key.person), d.roles.get(key.role)
+    if not (person and role and key.live(today or time.strftime("%Y-%m-%d"))):
+        raise AuthError(401, "unrecognised credential")
+    return Identity("person", person.name, f"key:{key.id}", person, role=role, key_id=key.id)
 
 
 def looks_like_jwt(token: str) -> bool:
@@ -96,6 +110,10 @@ def _authenticate(d: Directory, headers, oidc: OIDC | None, path_key: str | None
         if key_matches(token or path_key or "", d.household_key_sha256):
             return Identity("household", "household", "key")
         raise AuthError(401, "household key required")
+
+    issued = d.issued_by_key(path_key or token)
+    if issued:
+        return _issued(d, issued)
 
     if path_key:
         person = d.person_by_key(path_key)

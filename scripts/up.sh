@@ -5,6 +5,9 @@
 # `novak secret set <VAR>` on either platform; see that file for the
 # underlying mechanism and why the two platforms differ.
 set -euo pipefail
+# Some hosts log root in with umask 000 (Unraid does), which left the settings that decide who may do what,
+# and the code the containers run, writable by anyone. Secrets narrow this further themselves.
+umask 022
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_DIR

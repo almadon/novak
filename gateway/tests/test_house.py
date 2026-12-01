@@ -81,18 +81,19 @@ class HouseTests(unittest.TestCase):
 
     def test_they_are_small(self):
         size = len(json.dumps(house.TOOLS))
-        self.assertLess(size, 1800)                                    # a few hundred tokens, not twenty thousand
+        self.assertLess(size, 3200)                                    # a few hundred tokens, not twenty thousand
 
     def test_a_scope_that_does_not_name_house_hides_them_and_one_that_does_keeps_them(self):
         names = lambda ident: [t["name"] for t in self.gw.list_tools(ident) if t["name"].startswith("house__")]
         self.me.scope = ("hs-*",)
         self.assertEqual(names(self.me), [])
         self.me.scope = ("ha-*", "house")
-        self.assertEqual(len(names(self.me)), 2)
+        self.assertEqual(len(names(self.me)), 6)
 
     def test_a_tool_allowlist_narrows_everything_including_the_house_tools(self):
         self.me.tools = ("house__*",)
-        self.assertEqual({t["name"] for t in self.gw.list_tools(self.me)}, {"house__house_state", "house__lights_set"})
+        self.assertEqual({t["name"] for t in self.gw.list_tools(self.me)},
+                         {f"house__{t['name']}" for t in house.TOOLS})
         self.me.tools = ("house__house_state",)
         self.assertEqual([t["name"] for t in self.gw.list_tools(self.me)], ["house__house_state"])
         text, err = self.call("lights_set", {"where": "all"})

@@ -232,16 +232,19 @@ its instructions and invents arguments.
 
 - **`X-Novak-Tools: <glob>[, ...]`** limits one connection to the tools whose namespaced name
   (`<entry>__<tool>`) matches. Like the scope header it only narrows. The Open WebUI registry uses it
-  to give the main connection about ten tools (about 2,400 tokens) and the Home connection two.
-- **The house tools** (`house__house_state`, `house__lights_set`, about 450 tokens together) are built
+  to give the main connection a short list and the Home connection only the house tools. The token counts
+  measured before decision #87 no longer hold (VERIFY).
+- **The house tools** (`house__house_state`, `house__lights_set` and the four in
+  [Thermostats, fans, media and scenes](#thermostats-fans-media-and-scenes); their definitions are about
+  2,900 characters, roughly 700 tokens, VERIFY) are built
   into the gateway and call Home Assistant's REST API directly (`house: {ha: 1, people: [tmeuze]}` in
   `gateway.yaml`; blank turns them off). `ha` is the instance id: the gateway reads `GATEWAY_HA_URL` (the
   address of that instance) and the secret `HA_1_ADMIN_API_TOKEN`, a long-lived token of a dedicated admin user (HA
   lets only an admin render the template that finds floors and areas). Only the listed people get them, the
   household never does, and the model never sees the token: the gateway calls two endpoints, one template
-  and `light` services. They take floor and area names ("floor 2" matches areas labelled `L2`), resolve the
-  lights themselves, and an unknown name returns an error that lists the real ones. They touch only lights,
-  so nothing needs a confirmation. A change shows in Home Assistant's state a few seconds later, so the
+  and a fixed set of services. The light tools take floor and area names ("floor 2" matches areas labelled `L2`), resolve the
+  lights themselves, and an unknown name returns an error that lists the real ones. Lights need no
+  confirmation. A change shows in Home Assistant's state a few seconds later, so the
   prompt tells the model to trust the result of `lights_set` instead of re-reading straight away.
 - **Profiles** (`<username>__profile`, for example `tmeuze__profile`, about 60 tokens) serve a person's
   standing instructions: how to talk to them, how to plan with them, what to hold them to. The text is one
@@ -258,6 +261,40 @@ its instructions and invents arguments.
   due today, the next seven days, later or undated, each task as `#id name | due | priority | status`.
   "Today" follows the gateway's `TZ` (set from `INGEST_TZ`). Completing or adding goes through the ordinary
   Tududi tools, which take the ids shown. It reads only, and people without a Tududi entry do not get it.
+
+### Thermostats, fans, media and scenes
+
+`climate_set`, `fan_set`, `media_set` and `scene_run` change them, and `house_state` with `what` reads
+them. The limits are enforced by the gateway (decision #87):
+
+```yaml
+  house:
+    ha: 1
+    people: [tmeuze]
+    climate:
+      entities: [climate.l1_thermostat, climate.l2_thermostat]   # globs; none listed means no thermostats
+      # min: 60                      # default 60 to 80 Fahrenheit, or 16 to 27 Celsius
+      # max: 80
+      # off_needs_approval: true
+    # media: {max_volume_pct: 80}
+    # exclude: ["media_player.childs_tv"]    # hidden from fans, media, scenes and thermostats
+```
+
+- **Thermostats** are seen only if listed, because Home Assistant often has more climate entries than
+  thermostats (room controllers, overrides, a car). A temperature outside the limits, or outside the
+  thermostat's own, is refused. One request changes every named thermostat or none: an unknown name, a
+  bad value or one temperature given to a thermostat that holds a range changes nothing. A thermostat
+  that is not responding is skipped and named. Turning one off asks the person's phone. After sending,
+  the gateway reads the thermostats back for about eight seconds and reports each as confirmed or not.
+- **Fans** go on, off or to a speed.
+- **Media** commands go only to players that are on and support them. Players that share a name get one
+  command. Only pause and stop may go to every player. Volume is capped. It does not choose what to play.
+- **Scenes** run without asking only when they list nothing but lights, fans and media players. Any other,
+  including one that does not list its contents, asks the person's phone.
+- `exclude` does not hide lights.
+
+**These tools see everything the admin token sees.** Home Assistant's "expose to Assist" setting does not
+limit them. Use `exclude` for anything Novak should leave alone.
 
 ## Status for the console: `GET /admin/today`
 

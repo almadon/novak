@@ -189,7 +189,7 @@ services:
     # any console/ change meant to actually ship (the workflow prints the digest). CONSOLE_IMAGE still
     # overrides it for local development or a deliberate rollback.
     profiles: ["console"]
-    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:4a725288122e13c13df19862f29e96698dc54b1a564d9d22b0bd0a4cf0faac93}"
+    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:6dfcaf6b10bd82ce19dccfc031c98ae5d03530cf1ff8145f71540138ff91a1ea}"
     restart: unless-stopped
     ports:
       - "${CONSOLE_PORT:-13401}:3002"

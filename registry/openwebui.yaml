@@ -1,6 +1,7 @@
 # What Open WebUI should look like, applied by `novak owui apply` and checked by
-# `novak owui drift` (decision #66). Open WebUI keeps these in its own database, so
-# without this they are whatever someone last clicked: the tool connection vanished
+# `novak owui drift` (decision #66). Model presets live in its database. Tool connections
+# do not survive its restarts, so `novak up` also hands them to it at start (decision #88). Without
+# this file they are whatever someone last clicked: the tool connection vanished
 # once, and a new chat has no tools unless someone remembers to switch them on.
 #
 # SECRETS DO NOT BELONG HERE. `key_env` names the secret that holds a connection's key

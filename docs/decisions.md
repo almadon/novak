@@ -3768,3 +3768,33 @@ entries, among them room-controller overrides and one that is not part of the ho
 
 Everyday requests that these four cannot express, wrong tool choices by a local model, or a room
 controller that keeps undoing changes made to the thermostats.
+
+## 88. Open WebUI gets its tool connections in its environment
+
+2026-11-30. Completes decision #66.
+
+### What was decided
+
+`novak up` writes the tool connections from `registry/openwebui.yaml` to `owui.env`, mode 600, and compose
+passes it to Open WebUI as `TOOL_SERVER_CONNECTIONS`. The applier still sets the same connections, and the
+model presets, through the API.
+
+Decision #66 makes the environment authoritative, so a connection added through the API lasted only until
+Open WebUI restarted. On the reference host its database held an empty list while the API showed four, and
+each recreated container had all four added again. A host reboot or a crash would restart it with no one
+running `novak up`.
+
+A watcher that reapplies after a restart was the alternative. It would be one more thing to run, would need
+the admin key on a schedule, and would leave a gap after each start.
+
+### What it costs
+
+- The gateway client key is now also in the Open WebUI container's environment, where anyone who can
+  inspect containers can read it. That already means root on the host.
+- A running container keeps the environment it was created with. After editing the preset file,
+  `novak owui apply` takes effect at once but needs `novak up` to survive a restart, and says so.
+- Model presets are unaffected: Open WebUI keeps those in its database.
+
+### What would make it worth revisiting
+
+Open WebUI keeping API-made connections while still taking the rest of its settings from the environment.

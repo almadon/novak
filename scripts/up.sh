@@ -335,6 +335,18 @@ INGEST_CODE_REV="$(code_rev ingest/novak_ingest ingest/Dockerfile)"
 PERSONA_CODE_REV="$(code_rev persona/server.py)"
 ROUTER_CODE_REV="$(code_rev router)"
 
+# Open WebUI does not keep tool connections made through its API (OWUI_PERSISTENT_CONFIG=false makes the
+# environment authoritative, decision #66), so it is given them in its environment, where they survive any
+# restart (decision #88). The preset file is brought up to date first, so they come from the current one.
+if ! _sync_out="$(NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/registry_sync.py" sync 2>&1)"; then
+  ui_warn "the Open WebUI preset file is out of date"
+  printf '%s\n' "$_sync_out" | while IFS= read -r _l; do ui_dim "$_l"; done
+elif [ -n "$_sync_out" ]; then ui_ok "$_sync_out"; fi
+if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ]; then
+  NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/owui_apply.py" --startup-env "$NOVAK_HOME/owui.env" >/dev/null \
+    || ui_warn "could not write owui.env: chats may lose their tools when Open WebUI restarts"
+fi
+
 NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/reconcile.py"
 
 # oMLX profiles. Deliberately non-fatal: oMLX is a host app this script does not
@@ -378,13 +390,9 @@ if [ "$omlx_wanted" = "yes" ] && [ -f "$REPO_DIR/reconciler/omlx_apply.py" ]; th
   fi
 fi
 
-# Open WebUI forgets its tool connections whenever it restarts (OWUI_PERSISTENT_CONFIG=false makes
-# the environment authoritative, decision #66), so re-apply registry/openwebui.yaml once it is
-# healthy. Idempotent and quiet when nothing differs; skipped when no admin key is set yet.
-if ! _sync_out="$(NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/registry_sync.py" sync 2>&1)"; then
-  ui_warn "the Open WebUI preset file is out of date"
-  printf '%s\n' "$_sync_out" | while IFS= read -r _l; do ui_dim "$_l"; done
-elif [ -n "$_sync_out" ]; then ui_ok "$_sync_out"; fi
+# The tool connections already reached Open WebUI as it started (above). Applying the file through its
+# API also sets the model presets, which it keeps in its database, and reaches a container that was not
+# recreated.
 if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ] && [ -n "${OWUI_ADMIN_API_KEY:-}" ] \
    && [ "$OWUI_ADMIN_API_KEY" != "set-in-keychain" ] && docker ps --format '{{.Names}}' | grep -q 'open-webui'; then
   ui_section "🪟" "Open WebUI"

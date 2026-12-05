@@ -4,6 +4,9 @@ Working notes for the current deployment. Delete this once the stack has run a
 while unattended with nothing below it worth flagging; see "On this file's own
 exit condition" below for why it has not been yet.
 
+**Out of date (noted 2026-12-05).** Parts of this page no longer hold, and it does not cover decisions #74 to
+#89. For what changed since, read [CHANGELOG.md](../CHANGELOG.md) and [decisions.md](decisions.md).
+
 **Last full rewrite:** 2026-10-24, covering everything since the 2026-09-10 version
 (decisions #55 to #73). Earlier versions are in git history. Written in a long working
 session with live access to Spire and Home Assistant, so most items say what was checked

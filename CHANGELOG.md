@@ -10,7 +10,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 ## Unreleased
 
 - **Docs**: Added this changelog and rebuilt the history so far, so a host owner can see what an update brings
-  without reading every pull request.
+  without reading every pull request. ([#183](https://github.com/almadon/novak/pull/183))
 
 ## 2026-08-19 to 2026-12-01, never released (reconstructed from the pull request record)
 

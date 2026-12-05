@@ -1,0 +1,162 @@
+# Changelog
+
+What changed in Novak and why. Entry types follow
+[conformIT's changelog standard](https://github.com/almadon/conformIT/blob/main/docs/changelog-and-versioning.md).
+Add an entry under Unreleased when a change merges.
+
+**Versions.** Novak has cut no releases and has no tags: a host follows `main`. If releases start, they are
+to be date versions (`YEAR.MONTH.NUMBER`).
+
+## Unreleased
+
+- **Docs**: Marked docs/STATE.md as out of date, since it stops at decision #73 and could mislead. ([#183](https://github.com/almadon/novak/pull/183))
+- **Docs**: Added this changelog and rebuilt the history so far, so a host owner can see what an update brings
+  without reading every pull request. ([#183](https://github.com/almadon/novak/pull/183))
+
+## 2026-08-19 to 2026-12-01, never released (reconstructed from the pull request record)
+
+Written on 2026-12-05 from merged pull requests, not at the time. Related changes are grouped. Nothing here
+shipped under a version. The reasoning behind most designs is in [docs/decisions.md](docs/decisions.md).
+
+### Changes that need action on an existing host
+
+- **Changed (breaking)**: The router requires a key, `ROUTER_API_KEY`, which every client of it presents,
+  because LiteLLM 1.105 refuses to start without one. ([#94](https://github.com/almadon/novak/pull/94))
+- **Changed (breaking)**: Credentials are named service, instance and user (for example
+  `TUDUDI_1_USHY_API_TOKEN`), because the old names did not say whether a part was an instance or a person.
+  ([#98](https://github.com/almadon/novak/pull/98))
+- **Changed (breaking)**: `HA_MCP_TOKEN`, `TUDUDI_API_TOKEN` and the single-account `tududi` entry are gone,
+  since nothing used them. ([#101](https://github.com/almadon/novak/pull/101))
+- **Changed (breaking)**: Hindsight's API is published on the host's loopback address only; other services
+  reach it by its service name, and Home Assistant reaches memory through the gateway. ([#103](https://github.com/almadon/novak/pull/103), [#151](https://github.com/almadon/novak/pull/151))
+- **Changed**: Linux secrets moved from `.env` to `secrets.env` (mode 600), so `.env` is safe to print.
+  `novak up` moves them itself. ([#115](https://github.com/almadon/novak/pull/115))
+
+### Security
+
+No releases exist, so a checkout from before a change is affected and updating `main` is the fix. No advisory
+was published for any of these, and the record does not say any was exploited.
+
+- **Security**: Open WebUI's session key is pinned. Left unset it changed at every restart and signed
+  everyone out. ([#46](https://github.com/almadon/novak/pull/46))
+- **Security**: Open WebUI admin can be granted through the identity provider's `admins.novak` group, and
+  local sign-in can be turned off. ([#34](https://github.com/almadon/novak/pull/34), [#113](https://github.com/almadon/novak/pull/113))
+- **Security**: The router and Ollama, then the MCP servers, can be bound to one address instead of every
+  interface. ([#68](https://github.com/almadon/novak/pull/68), [#69](https://github.com/almadon/novak/pull/69))
+- **Security**: Hindsight's published API is loopback only. ([#103](https://github.com/almadon/novak/pull/103))
+- **Security**: Linux secrets live in their own private file. ([#115](https://github.com/almadon/novak/pull/115))
+- **Security**: The console moved to Next 16.4.6 after a critical advisory for 16.0.0 to 16.4.4, and its
+  build now fails on a high or critical production advisory. ([#133](https://github.com/almadon/novak/pull/133), [#139](https://github.com/almadon/novak/pull/139))
+- **Security**: Once a chat holds web search results, the gateway refuses every other tool there, because
+  those results are text that strangers wrote. ([#176](https://github.com/almadon/novak/pull/176))
+- **Security**: Scripts no longer create world-writable files. A root login with umask 000 had left settings
+  and mounted code writable by anyone. ([#178](https://github.com/almadon/novak/pull/178))
+- **Security**: Each app can have its own key with a role the gateway enforces. Before, a person's one key
+  reached everything and the narrowing headers were chosen by the app. ([#180](https://github.com/almadon/novak/pull/180))
+
+### Added
+
+- **Added**: `novak` command line: secrets made without being shown, `drift`, `adopt`, `update`, an
+  interactive menu and live registry checks, so a deployment can be kept in step with the repository without
+  hand editing. ([#5](https://github.com/almadon/novak/pull/5), [#7](https://github.com/almadon/novak/pull/7), [#11](https://github.com/almadon/novak/pull/11), [#32](https://github.com/almadon/novak/pull/32), [#38](https://github.com/almadon/novak/pull/38), [#41](https://github.com/almadon/novak/pull/41), [#43](https://github.com/almadon/novak/pull/43))
+- **Added**: Open WebUI sign-in through Pocket ID, and a portal page over Open WebUI and the console. ([#10](https://github.com/almadon/novak/pull/10), [#35](https://github.com/almadon/novak/pull/35))
+- **Added**: oMLX models and profiles applied from the registry. The reason was a setting table that could be
+  applied and re-checked by machine. ([#8](https://github.com/almadon/novak/pull/8))
+- **Added**: A model router with per-role settings and `registry/engines.yaml`, so clients ask for a role
+  rather than a model. ([#39](https://github.com/almadon/novak/pull/39), [#49](https://github.com/almadon/novak/pull/49), [#71](https://github.com/almadon/novak/pull/71))
+- **Added**: Brave Search and Open Terminal registry entries (Open Terminal disabled by default). ([#36](https://github.com/almadon/novak/pull/36), [#45](https://github.com/almadon/novak/pull/45))
+- **Added**: Voice: the "Hey Novak" wake word model, a persona Home Assistant fetches from a small server,
+  and drift checks for it. ([#56](https://github.com/almadon/novak/pull/56), [#63](https://github.com/almadon/novak/pull/63), [#65](https://github.com/almadon/novak/pull/65), [#67](https://github.com/almadon/novak/pull/67))
+- **Added**: Ollama context, flash attention and cache settings, and a warm-up at start with `novak bench`,
+  to keep models resident and replies quick. ([#72](https://github.com/almadon/novak/pull/72), [#155](https://github.com/almadon/novak/pull/155))
+- **Added**: Ingest, an optional service that turns recordings into notes and tasks, delivering as the
+  recording's owner. ([#74](https://github.com/almadon/novak/pull/74), [#81](https://github.com/almadon/novak/pull/81), [#100](https://github.com/almadon/novak/pull/100))
+- **Added**: The ingest and gateway images are built in CI, because building them on the host was slow. ([#93](https://github.com/almadon/novak/pull/93))
+- **Added**: `novak add`, for more than one instance of an integration, and `url_env` for addresses that are
+  secrets. ([#80](https://github.com/almadon/novak/pull/80), [#96](https://github.com/almadon/novak/pull/96))
+- **Added**: The gateway, one tool endpoint that knows who is asking, with people, per-person credentials and
+  approval before removals, because each client held identity differently. ([#85](https://github.com/almadon/novak/pull/85))
+- **Added**: Approvals with buttons on the phone, an approvals page and delivery through Supernotify.
+  ([#105](https://github.com/almadon/novak/pull/105), [#108](https://github.com/almadon/novak/pull/108), [#120](https://github.com/almadon/novak/pull/120))
+- **Added**: Short house, tasks and profile tools, per-connection narrowing and a tool allowlist, because the
+  full tool lists were far larger than the models' context. ([#89](https://github.com/almadon/novak/pull/89), [#111](https://github.com/almadon/novak/pull/111), [#119](https://github.com/almadon/novak/pull/119), [#124](https://github.com/almadon/novak/pull/124), [#128](https://github.com/almadon/novak/pull/128), [#132](https://github.com/almadon/novak/pull/132))
+- **Added**: Open WebUI tool connections and presets declared in a file, including Home, an offline Code
+  preset with its own memory, and model capabilities. ([#109](https://github.com/almadon/novak/pull/109), [#112](https://github.com/almadon/novak/pull/112), [#118](https://github.com/almadon/novak/pull/118), [#125](https://github.com/almadon/novak/pull/125), [#126](https://github.com/almadon/novak/pull/126))
+- **Added**: Pi configuration for the router, with editing rules for local models. ([#122](https://github.com/almadon/novak/pull/122))
+- **Added**: Plain notices through Apprise, with one retry by email. ([#116](https://github.com/almadon/novak/pull/116), [#131](https://github.com/almadon/novak/pull/131))
+- **Added**: The console joined this repository and gained Profiles, Today, Memory, Approvals, themes and
+  appearance. Forgetting a memory needs a yes on the person's phone. ([#133](https://github.com/almadon/novak/pull/133), [#138](https://github.com/almadon/novak/pull/138), [#142](https://github.com/almadon/novak/pull/142), [#144](https://github.com/almadon/novak/pull/144), [#146](https://github.com/almadon/novak/pull/146), [#162](https://github.com/almadon/novak/pull/162))
+- **Added**: `novak backup`, one consistent copy of settings, secrets, registry and databases. ([#152](https://github.com/almadon/novak/pull/152))
+- **Added**: Read-only mail through MailFlow, usable only on a connection that names it, since mail is text
+  anyone can send. ([#161](https://github.com/almadon/novak/pull/161))
+- **Added**: Web search for listed people, and a notice when a connected service is down, after a task server
+  failed silently. ([#175](https://github.com/almadon/novak/pull/175))
+- **Added**: Thermostat, fan, media and scene tools with limits held by the gateway. ([#177](https://github.com/almadon/novak/pull/177))
+
+### Changed
+
+- **Changed**: Spire became the main host in place of the Mac, and Novak became multi-platform. ([#48](https://github.com/almadon/novak/pull/48), [#49](https://github.com/almadon/novak/pull/49), [#54](https://github.com/almadon/novak/pull/54))
+- **Changed**: Whisper and Piper moved to Home Assistant's own add-ons, and the recommended conversation agent
+  became its built-in LiteLLM integration. ([#50](https://github.com/almadon/novak/pull/50), [#53](https://github.com/almadon/novak/pull/53))
+- **Changed**: Images are pinned by digest rather than a moving tag. ([#57](https://github.com/almadon/novak/pull/57))
+- **Changed**: `novak up` output is in sections, and `novak update` adopts new settings first and recreates
+  services whose mounted code changed. ([#90](https://github.com/almadon/novak/pull/90), [#91](https://github.com/almadon/novak/pull/91))
+- **Changed**: Device calls that are harmless run without approval; locks, alarms, covers and climate are
+  held. ([#97](https://github.com/almadon/novak/pull/97), [#104](https://github.com/almadon/novak/pull/104))
+- **Changed**: Ingest adds tasks at once and confirms only removals. ([#86](https://github.com/almadon/novak/pull/86))
+- **Changed**: The voice persona is told to act rather than announce, and to name entities in house calls.
+  ([#70](https://github.com/almadon/novak/pull/70), [#114](https://github.com/almadon/novak/pull/114), [#127](https://github.com/almadon/novak/pull/127))
+- **Changed**: Secrets are listed alphabetically. ([#110](https://github.com/almadon/novak/pull/110))
+
+### Removed
+
+- **Removed**: The `ha-mcp` route for house tools, replaced by direct calls to Home Assistant. ([#130](https://github.com/almadon/novak/pull/130))
+- **Removed**: A duplicate wake word manifest. ([#64](https://github.com/almadon/novak/pull/64))
+
+### Fixed
+
+- **Fixed**: An unconfigured integration, or an `EDIT-ME` address, no longer blocks the stack or passes as
+  configured. ([#1](https://github.com/almadon/novak/pull/1), [#42](https://github.com/almadon/novak/pull/42))
+- **Fixed**: Install paths for the LaunchAgent and the command line link. ([#28](https://github.com/almadon/novak/pull/28), [#31](https://github.com/almadon/novak/pull/31))
+- **Fixed**: Open WebUI's background calls skip the persona, which had made replies lag. ([#44](https://github.com/almadon/novak/pull/44))
+- **Fixed**: `.env` is authoritative over Open WebUI's database, and its sign-in callback is pinned. ([#12](https://github.com/almadon/novak/pull/12), [#13](https://github.com/almadon/novak/pull/13))
+- **Fixed**: Home Assistant could not authenticate to Hindsight; a header-adding proxy was introduced then.
+  ([#16](https://github.com/almadon/novak/pull/16))
+- **Fixed**: `novak drift` reads `HA_URL` correctly and reports check failures; the commit hook rejects
+  capitalised and gerund subjects. ([#30](https://github.com/almadon/novak/pull/30), [#66](https://github.com/almadon/novak/pull/66))
+- **Fixed**: Ingest's Whisper command, dates in summaries and push through Ticker. ([#75](https://github.com/almadon/novak/pull/75), [#76](https://github.com/almadon/novak/pull/76), [#77](https://github.com/almadon/novak/pull/77), [#78](https://github.com/almadon/novak/pull/78), [#79](https://github.com/almadon/novak/pull/79))
+- **Fixed**: `novak secret list`, new instance variables, `NOVAK_HOME` for helpers, and reusing an existing
+  memory bank when adding a person. ([#82](https://github.com/almadon/novak/pull/82), [#87](https://github.com/almadon/novak/pull/87), [#99](https://github.com/almadon/novak/pull/99))
+- **Fixed**: Approval notices: no unreachable link, one notice instead of two, and a tap that opens the page.
+  ([#107](https://github.com/almadon/novak/pull/107), [#121](https://github.com/almadon/novak/pull/121), [#148](https://github.com/almadon/novak/pull/148))
+- **Fixed**: The house tools read the address from `GATEWAY_HA_URL`. ([#129](https://github.com/almadon/novak/pull/129))
+- **Fixed**: Preset changes in the repository reach the host, and both everyday models stay loaded. ([#166](https://github.com/almadon/novak/pull/166))
+- **Fixed**: Open WebUI lost its tool connections on restart. First re-applied by `novak up`, later given to
+  it at start so a reboot keeps them. ([#117](https://github.com/almadon/novak/pull/117), [#179](https://github.com/almadon/novak/pull/179))
+
+### Dependencies
+
+None of these was recorded as a security fix, except the console's Next update listed under Security. A
+short code is the start of an image digest.
+
+- **Changed**: Open WebUI 0.11.4 to 0.12.0, to 0.12.3 (adding an API keys switch), to 0.13.5, then digest
+  `e0dc5a8` to `ff7f7cb`. ([#88](https://github.com/almadon/novak/pull/88), [#95](https://github.com/almadon/novak/pull/95), [#168](https://github.com/almadon/novak/pull/168), [#173](https://github.com/almadon/novak/pull/173))
+- **Changed**: Hindsight to 0.10.3, then digest `b5da1a9` to `469ca4b`. ([#92](https://github.com/almadon/novak/pull/92), [#169](https://github.com/almadon/novak/pull/169))
+- **Changed**: Ollama to 0.40.3, then 0.40.3 to 0.40.19. ([#92](https://github.com/almadon/novak/pull/92), [#167](https://github.com/almadon/novak/pull/167))
+- **Changed**: LiteLLM to 1.106.0, then digest `2e4c037` to `83ead05`. ([#101](https://github.com/almadon/novak/pull/101), [#170](https://github.com/almadon/novak/pull/170))
+- **Changed**: Python image digest `2d9aefe` to `e4bc83a`. ([#174](https://github.com/almadon/novak/pull/174))
+- **Changed**: Console: Node 22-alpine to 26-alpine; react and react-dom to 19.3.1; `@types/react` 19.3.0 to
+  19.3.3; `@types/node` 26.6.5 to 26.6.6, to 26.6.10, to 26.6.11. ([#134](https://github.com/almadon/novak/pull/134), [#135](https://github.com/almadon/novak/pull/135), [#140](https://github.com/almadon/novak/pull/140), [#164](https://github.com/almadon/novak/pull/164), [#165](https://github.com/almadon/novak/pull/165), [#171](https://github.com/almadon/novak/pull/171))
+- **Changed**: Console image pins moved to each build, the last one digest `4a72528` to `6dfcaf6`.
+  ([#139](https://github.com/almadon/novak/pull/139), [#141](https://github.com/almadon/novak/pull/141), [#143](https://github.com/almadon/novak/pull/143), [#145](https://github.com/almadon/novak/pull/145), [#147](https://github.com/almadon/novak/pull/147), [#163](https://github.com/almadon/novak/pull/163), [#172](https://github.com/almadon/novak/pull/172))
+
+### Docs
+
+- **Docs**: Setup, proxy, identity, wake word and Home Assistant pages written and corrected against the live
+  deployment. ([#2](https://github.com/almadon/novak/pull/2), [#3](https://github.com/almadon/novak/pull/3), [#6](https://github.com/almadon/novak/pull/6), [#9](https://github.com/almadon/novak/pull/9), [#14](https://github.com/almadon/novak/pull/14), [#17](https://github.com/almadon/novak/pull/17), [#18](https://github.com/almadon/novak/pull/18), [#27](https://github.com/almadon/novak/pull/27), [#40](https://github.com/almadon/novak/pull/40), [#51](https://github.com/almadon/novak/pull/51), [#52](https://github.com/almadon/novak/pull/52), [#54](https://github.com/almadon/novak/pull/54), [#55](https://github.com/almadon/novak/pull/55), [#83](https://github.com/almadon/novak/pull/83), [#84](https://github.com/almadon/novak/pull/84), [#100](https://github.com/almadon/novak/pull/100), [#102](https://github.com/almadon/novak/pull/102))
+- **Docs**: Decisions recorded for the routing layer, provisioning, agent capabilities and model memory.
+  ([#4](https://github.com/almadon/novak/pull/4), [#19](https://github.com/almadon/novak/pull/19), [#33](https://github.com/almadon/novak/pull/33), [#73](https://github.com/almadon/novak/pull/73))
+- **Docs**: Audited against conformIT; added licence, `CLAUDE.md`, checked third-party licences, rewrote
+  security, architecture and state, and did a tone pass. ([#29](https://github.com/almadon/novak/pull/29), [#37](https://github.com/almadon/novak/pull/37), [#58](https://github.com/almadon/novak/pull/58), [#59](https://github.com/almadon/novak/pull/59), [#60](https://github.com/almadon/novak/pull/60), [#61](https://github.com/almadon/novak/pull/61), [#62](https://github.com/almadon/novak/pull/62), [#123](https://github.com/almadon/novak/pull/123), [#149](https://github.com/almadon/novak/pull/149), [#150](https://github.com/almadon/novak/pull/150),
+  [#153](https://github.com/almadon/novak/pull/153), [#154](https://github.com/almadon/novak/pull/154), [#156](https://github.com/almadon/novak/pull/156), [#157](https://github.com/almadon/novak/pull/157), [#158](https://github.com/almadon/novak/pull/158))
+- **Docs**: Added issue templates and ignored local chat exports. ([#20](https://github.com/almadon/novak/pull/20), [#47](https://github.com/almadon/novak/pull/47))

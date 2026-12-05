@@ -250,7 +250,7 @@ services:
   # Pinned to the digest the 0.10.3 release tag resolved to on 2026-10-14
   # (decision #45); was :latest of 2026-09-22.
   hindsight:
-    image: ghcr.io/vectorize-io/hindsight@sha256:469ca4b49bf3863ec383cc0c509483bb58180def7c6ae0e6a592dc27369c9ff5
+    image: ghcr.io/vectorize-io/hindsight@sha256:b664c5365079f9c782f89d1bbe765709534c973bf02bd60c8f1fdcca9625aba3
     restart: unless-stopped
     ports:
       # Loopback only (decision #62). Everything in the stack reaches Hindsight as

@@ -9,6 +9,9 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: The `deep` model on Spire is now Qwen3.6-35B-A3B (Unsloth 4-bit), about twice as fast as the
+  27B it replaces. It loads on demand and evicts chat and voice, so the next chat waits 10 to 20 seconds.
+  A host that wants it needs the model pulled and `registry/engines.yaml` edited; see decision #91.
 - **Changed**: The gateway offers shorter tool definitions: descriptions cut to their first paragraph, schema
   furniture removed, and Hindsight's `recall` and `retain` show only the parameters a person's chat needs. The
   tools in the Novak preset take about 27% fewer tokens (12.7k to 9.2k characters). Set `slim_tools: false` in

@@ -3832,3 +3832,44 @@ secret, which decision #79 rules out, so that needs its own decision.
 
 An app that needs less than any role can express, a role letting something through, or the older
 single keys no longer being used, so they can be removed.
+
+## 90. Shorter tool definitions for small models
+
+2026-12-06.
+
+### What was decided
+
+The gateway shortens every proxied tool definition before offering it: descriptions keep their first
+paragraph (240 characters at most), schema furniture goes (`$schema`, `title`, `additionalProperties`,
+`default: null`, the absurd integer bound), and `tool_params` in `gateway.yaml` can list the parameters a model
+is shown for a tool. Hindsight's `recall` had 22 and now shows three. Spire's models run at 8,192 tokens, and
+the Novak preset spent about 5,600 of them on prompts and tools. The tools fell about 27%. `slim_tools: false`
+turns it off.
+
+### What it costs
+
+A hidden parameter cannot be used by a chat model. They were optional, and the coding keys and other clients
+that need them can ask for the tool without a `tool_params` entry for their entry name.
+
+## 91. Qwen3.6-35B-A3B is the deep model, loaded on demand
+
+2026-12-06.
+
+### What was decided
+
+The `deep` role on Spire is Unsloth's Qwen3.6-35B-A3B, 4-bit (`UD-Q4_K_XL`, 23 GB), as an Ollama variant
+`qwen3.6-35b-a3b-deep` with a 32,768-token context and Unsloth's thinking settings (temperature 1.0, top-p
+0.95, top-k 20). It replaces `byteshape-iq4xs`. Measured on the RX 9060 XT: 36 to 39 tokens a second, about
+750 prompt tokens a second, 11/12 on the tool-use check (the miss was an honest question about thermostat
+ranges), against 19 tokens a second for the 27B it replaces. Only about 3B of its 35B parameters are active
+per token, which is why it is fast.
+
+It takes about 15.5 of 17 GB of graphics memory, so it cannot stay loaded beside chat and voice. A `deep`
+request evicts them, and the next chat waits about 10 to 20 seconds for `qwen3:14b` to load again. Chat and
+voice stay as they were. Unsloth is a publisher of compressed model files, not an engine; the engine is
+still llama.cpp inside Ollama.
+
+### What would make it worth revisiting
+
+Qwen4-35B-A3B (a new architecture Ollama may not run yet), a smaller Qwen4, or more graphics memory, which
+would let it stay loaded.

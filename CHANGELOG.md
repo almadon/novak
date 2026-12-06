@@ -9,6 +9,9 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: A Journal preset in Open WebUI: a private place to talk, on the local chat model with no internet,
+  house, task or mail tools, and a separate Hindsight bank (`journal-tmeuze`) that no other preset can reach.
+  A host needs the registry entry, the `people.yaml` line and `novak owui apply`; see decision #92.
 - **Changed**: The `deep` model on Spire is now Qwen3.6-35B-A3B (Unsloth 4-bit), about twice as fast as the
   27B it replaces. It loads on demand and evicts chat and voice, so the next chat waits 10 to 20 seconds.
   A host that wants it needs the model pulled and `registry/engines.yaml` edited; see decision #91.

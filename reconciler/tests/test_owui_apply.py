@@ -283,7 +283,7 @@ class OwuiApplyTests(unittest.TestCase):
     def test_the_shipped_template_is_valid_and_its_prompts_exist(self):
         cfg = owui_apply.load_config(REPO / "registry" / "openwebui.yaml")
         shown = [m for m in cfg["models"] if not m.get("hidden")]
-        self.assertEqual([m["id"] for m in shown], ["novak", "novak-deep", "home", "code", "mail"])
+        self.assertEqual([m["id"] for m in shown], ["novak", "novak-deep", "journal", "home", "code", "mail"])
         self.assertEqual({m["id"] for m in cfg["models"] if m.get("hidden")}, {"chat", "deep", "task", "ha-voice"})
         for m in shown:
             self.assertTrue(owui_apply.system_prompt(m, REPO))
@@ -295,6 +295,15 @@ class OwuiApplyTests(unittest.TestCase):
         self.assertEqual(scoped["headers"]["X-Novak-Tools"], "house__*")
         main = next(s for s in cfg["tool_servers"] if s["id"] == "novak-gateway")
         self.assertIn("house__*", main["headers"]["X-Novak-Tools"])                  # the main connection is on a tool diet too
+        journal = next(m for m in cfg["models"] if m["id"] == "journal")
+        self.assertEqual(journal["tools"], ["novak-journal"])                       # Journal: its own bank only, local chat model
+        self.assertEqual(journal["base"], "chat")
+        jc = next(s for s in cfg["tool_servers"] if s["id"] == "novak-journal")
+        self.assertEqual(jc["headers"]["X-Novak-Scope"], "journal-*")
+        self.assertEqual(jc["headers"]["X-Novak-Tools"], "journal_*__recall,journal_*__retain,journal_*__reflect")
+        for other in ("novak-gateway", "novak-home", "novak-mail", "novak-code"):    # and no other connection can name it
+            hdr = next(s for s in cfg["tool_servers"] if s["id"] == other)["headers"]
+            self.assertNotIn("journal", hdr.get("X-Novak-Scope", "") + hdr.get("X-Novak-Tools", ""))
         self.assertEqual(next(m for m in cfg["models"] if m["id"] == "code")["tools"], ["novak-code"])   # Code: its own memory only, no house or account tools
 
 

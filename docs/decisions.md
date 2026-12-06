@@ -3873,3 +3873,38 @@ still llama.cpp inside Ollama.
 
 Qwen4-35B-A3B (a new architecture Ollama may not run yet), a smaller Qwen4, or more graphics memory, which
 would let it stay loaded.
+
+## 92. A private journal: its own preset, bank and tools
+
+2026-12-06.
+
+### What was decided
+
+The owner wanted somewhere to say everything and be understood, with nothing leaving the house. The Journal
+preset runs on the local `chat` role only (never a hosted model) and has no web, house, task or mail tools.
+Its memory is a separate Hindsight bank, `journal-tmeuze`, reached through a registry entry that no other
+preset's tool list can reach: the name does not start with `hindsight` or `code-memory`, the connection's
+scope is `journal-*`, and the gateway offers only `recall`, `retain` and `reflect` on it. There are no edit or
+delete tools, so a model cannot erase a journal; removal is done on the console.
+
+`prompts/novak-journal.md` sets the voice: listen first, say back what was heard in the person's own words,
+validate feelings without agreeing to every conclusion, give no diagnoses or treatment plans, take a mention
+of danger seriously and point to emergency help, and never claim feelings or memories it does not have. It
+saves by default (the opposite of the everyday persona, which skips passing detail), with tags for journal,
+person and mood, and does not save anything the person marks off the record.
+
+### What it costs
+
+- The journal is stored unencrypted on the host, in Hindsight's database, and the chat is kept in Open WebUI.
+  Whoever administers the host can read both. The prompt tells the model to say exactly that and no more.
+- Other clients that hold the person's full key can see the entry. A key with a role, such as `code-memory`,
+  cannot.
+- A 14B local model listens well but judges less well than a large one. Hindsight's fact extraction runs on a
+  local model too, so emotional detail may be summarized unevenly. This has not been tried on real entries.
+- The preset is shared with whoever may use the `chat` model, but only the person who owns the entry gets
+  any memory in it.
+
+### What would make it worth revisiting
+
+Entries that come back wrong, a need for a console page to read, edit and delete entries, or a better local
+model for this.

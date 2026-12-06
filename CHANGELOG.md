@@ -9,6 +9,10 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: The gateway offers shorter tool definitions: descriptions cut to their first paragraph, schema
+  furniture removed, and Hindsight's `recall` and `retain` show only the parameters a person's chat needs. The
+  tools in the Novak preset take about 27% fewer tokens (12.7k to 9.2k characters). Set `slim_tools: false` in
+  `gateway.yaml` to turn it off.
 - **Docs**: Marked docs/STATE.md as out of date, since it stops at decision #73 and could mislead. ([#183](https://github.com/almadon/novak/pull/183))
 - **Docs**: Added this changelog and rebuilt the history so far, so a host owner can see what an update brings
   without reading every pull request. ([#183](https://github.com/almadon/novak/pull/183))

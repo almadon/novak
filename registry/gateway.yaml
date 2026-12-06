@@ -76,6 +76,16 @@ gateway:
   # the dozen people use, it behaves (Tududi has 65 tools; this offers 27). First filter whose `entries` glob matches
   # decides; `allow` limits to those tools, `deny` removes more. Removal tools
   # kept here still need confirmation. Delete this block to offer everything.
+  # What a model is shown of each tool (gateway/novak_gateway/slim.py). Descriptions are cut to their first
+  # paragraph and schemas lose their furniture. tool_params lists the parameters a model sees for a tool;
+  # the others were optional, so calls stay valid. Hindsight's recall has 22 of them. Set slim_tools: false
+  # to offer definitions exactly as the servers wrote them.
+  slim_tools: true
+  description_max: 240
+  tool_params:
+    "hindsight-*": {recall: [query, tags, tags_match], retain: [content, context, tags]}
+    "code-memory-*": {recall: [query, tags, tags_match], retain: [content, context, tags]}
+
   tool_filters:
     - entries: "hindsight-*"
       allow: &memory_tools [recall, retain, sync_retain, reflect, list_memories, get_memory, update_memory,

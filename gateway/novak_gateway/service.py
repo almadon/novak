@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import directory, guard as guard_mod, notify as notify_mod, status
+from . import directory, guard as guard_mod, notify as notify_mod, slim, status
 from .changes import Changes
 from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
@@ -127,6 +127,9 @@ class Gateway:
                     continue      # nobody to confirm it: not offered at all
                 if self._reads_mail(identity) and kind != "read":
                     continue      # a connection that reads mail cannot change anything
+                if self.dir.settings.get("slim_tools", True):
+                    t = slim.slim_tool(t, entry_name=entry.name, rules=self.dir.settings.get("tool_params"),
+                                       description_max=int(self.dir.settings.get("description_max") or 240))
                 out.append({**t, "name": f"{entry.alias}{SEP}{t['name']}",
                             "description": f"[{entry.name}] {t.get('description') or ''}".strip()})
         if self._house_entry(identity):

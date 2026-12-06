@@ -70,6 +70,16 @@ openwebui:
       key_env: OWUI_GATEWAY_KEY
       headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Chat: "{{CHAT_ID}}", X-Novak-Scope: "mail,tasks,profile", X-Novak-Tools: "mail__*,tasks__tasks_state,*__profile"}
 
+    # The private journal (decision #92): only the person's own journal bank, no house, tasks, web or mail.
+    - id: novak-journal
+      name: Novak journal
+      description: Your private journal bank only.
+      type: mcp
+      url: http://gateway:8000/mcp
+      auth_type: bearer
+      key_env: OWUI_GATEWAY_KEY
+      headers: {X-Novak-User: "{{USER_EMAIL}}", X-Novak-Chat: "{{CHAT_ID}}", X-Novak-Scope: "journal-*", X-Novak-Tools: "journal_*__recall,journal_*__retain,journal_*__reflect"}
+
   # What people pick from. The router's own roles (chat, deep, task, ha-voice) are plumbing,
   # not choices, so they are hidden from the picker (they keep working underneath, and keep
   # their sharing) and these presets sit on top of them. A new preset is shared with the same
@@ -92,6 +102,14 @@ openwebui:
       capabilities: {builtin_tools: false, file_context: true}   # no ask_user and friends: the persona and gateway tools do the work
       tools: [novak-gateway]
       system_files: [prompts/novak-chat.md, prompts/novak-tools.md, prompts/novak-house.md, prompts/novak-web.md]
+
+    - id: journal
+      name: Journal
+      description: Somewhere private to say everything. Local model, no internet, its own memory.
+      base: chat                       # local only: nothing said here goes to a hosted model
+      capabilities: {builtin_tools: false, file_context: true}
+      tools: [novak-journal]
+      system_files: [prompts/novak-journal.md]
 
     - id: home
       name: Home

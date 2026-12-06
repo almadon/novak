@@ -85,6 +85,7 @@ gateway:
   tool_params:
     "hindsight-*": {recall: [query, tags, tags_match], retain: [content, context, tags]}
     "code-memory-*": {recall: [query, tags, tags_match], retain: [content, context, tags]}
+    "journal-*": {recall: [query, tags, tags_match], retain: [content, context, tags]}
 
   tool_filters:
     - entries: "hindsight-*"
@@ -93,6 +94,8 @@ gateway:
               get_bank, search_knowledge_base, get_knowledge_page, get_knowledge_base_tree]
     - entries: "code-memory-*"
       allow: *memory_tools
+    - entries: "journal-*"
+      allow: [recall, retain, reflect]      # no delete or edit tools: the person asks for those on the console
     - entries: "tududi-*"
       allow: [list_tasks, get_task, create_task, update_task, complete_task, delete_task, add_subtask,
               add_task_comment, list_task_comments, get_task_metrics, list_projects, get_project,

@@ -242,6 +242,25 @@ servers:
       accepted_by: tmeuze
       accepted_on: 2026-10-24
 
+  # A private journal bank per person (decision #92), for the Journal preset only. The name must not start
+  # with `hindsight` or `code-memory`, so no other preset's tool list reaches it. Nothing here is offered to
+  # voice, mail or code. The Journal preset runs on the local chat model with no web tool.
+  - name: journal-tmeuze
+    kind: external
+    url: http://hindsight:8888/mcp/journal-tmeuze/
+    auth: HINDSIGHT_API_KEY
+    enabled: true
+    clients: [open-webui]
+    source:
+      url: https://github.com/vectorize-io/hindsight
+      license: MIT
+    risk:
+      level: elevated
+      why:
+        - "The person's private thoughts, in their own words. A client given this entry reads all of it."
+      accepted_by: tmeuze
+      accepted_on: 2026-12-06
+
   - name: vikunja
     image: node:22-alpine
     command: >

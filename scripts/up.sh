@@ -313,6 +313,11 @@ if [ "$(envval GATEWAY_ENABLED)" = "true" ]; then
   profiles+=(gateway)
   NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/gateway_env.py" || ui_warn "could not write gateway.env: the gateway will start without credentials"
 fi
+# An install that only wants part of the stack names those services in .env (decision #94).
+NOVAK_SERVICES="$(envval NOVAK_SERVICES | tr ',' ' ')"
+export NOVAK_SERVICES
+wanted() { [ -z "$NOVAK_SERVICES" ] || [[ " $NOVAK_SERVICES " == *" $1 "* ]]; }
+
 # The models the boot-time warm-up container loads (decision #81). Always written, so the file mount is a file.
 _warm_env=(); [ -n "$(envval OLLAMA_WARM_MODELS)" ] && _warm_env=("OLLAMA_WARM_MODELS=$(envval OLLAMA_WARM_MODELS)")
 env NOVAK_HOME="$NOVAK_HOME" ${_warm_env[@]+"${_warm_env[@]}"} "$PY" "$REPO_DIR/reconciler/warm.py" --write 2>/dev/null || : > "$NOVAK_HOME/warm-models.txt"
@@ -323,6 +328,7 @@ fi
 
 ui_section "🧩" "Optional services"
 if [ ${#profiles[@]} -gt 0 ]; then ui_ok "$(ui_c 32 "on:") ${profiles[*]}"; else ui_info "none enabled"; fi
+[ -n "$NOVAK_SERVICES" ] && ui_hint "NOVAK_SERVICES is set: only these start: $NOVAK_SERVICES"
 if [ ${#ui_skipped_names[@]} -gt 0 ]; then
   for i in "${!ui_skipped_names[@]}"; do ui_skip "${ui_skipped_names[$i]}" "${ui_skipped_why[$i]}"; done
   ui_hint "everything else starts; set those and re-run to add them."
@@ -411,7 +417,7 @@ if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ] && [ -n "${OWUI_ADMIN_API_KEY:-}
 fi
 
 # Warm the resident models now: recreating Ollama (a new image, a changed setting) empties it.
-if printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
+if wanted ollama && printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
   ui_section "🔥" "Warm-up"
   if _warm_out="$(env NOVAK_HOME="$NOVAK_HOME" OLLAMA_BIND="$(envval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
       ${_warm_env[@]+"${_warm_env[@]}"} "$PY" "$REPO_DIR/reconciler/warm.py" 2>&1)"; then

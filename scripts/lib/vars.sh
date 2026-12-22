@@ -22,6 +22,7 @@ SECRET_VARS=(
   HA_DRIFT_TOKEN
   HINDSIGHT_API_KEY
   INGEST_APPRISE_KEY
+  HINDSIGHT_LLM_API_KEY
   INGEST_GATEWAY_KEY
   INGEST_HA_TOKEN
   INGEST_TOKEN
@@ -106,6 +107,7 @@ EXTERNAL_SECRETS=(
   CONSOLE_GATEWAY_CHANGE_KEY
   CONSOLE_GATEWAY_KEY
   GATEWAY_HA_TOKEN
+  HINDSIGHT_LLM_API_KEY
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
   INGEST_APPRISE_KEY
@@ -152,6 +154,7 @@ secret_desc() {
     OMLX_API_KEY)               echo "oMLX inference engine key (Mac host only)" ;;
     ROUTER_API_KEY)             echo "Router: the one key Open WebUI, Hindsight, ingest and HA present to it" ;;
     HINDSIGHT_API_KEY)          echo "Hindsight: the one tenant key every bank, the console, Open WebUI and HA use" ;;
+    HINDSIGHT_LLM_API_KEY)      echo "Hindsight: key for its own model server, when that is not the router" ;;
     BRAVE_API_KEY)              echo "Brave Search: key for the web-search tool" ;;
     OPEN_TERMINAL_API_KEY)      echo "Open Terminal (code sandbox): also pasted into Open WebUI" ;;
     CONSOLE_GATEWAY_CHANGE_KEY) echo "Konzol (console): key to ask the gateway for a change, each held for a phone yes (novak gateway change-key)" ;;

@@ -441,6 +441,8 @@ def main() -> int:
         cmd += ["--env-file", str(secrets_file)]
     cmd += ["-f", str(REPO_DIR / "docker-compose.yml"), "-f", str(OUTPUT),
             "up", "-d", "--remove-orphans"]
+    # NOVAK_SERVICES names the only services to start (decision #94); empty starts everything configured.
+    cmd += os.environ.get("NOVAK_SERVICES", "").replace(",", " ").split()
     try:
         subprocess.run(cmd, check=True, env=os.environ)
     except FileNotFoundError:

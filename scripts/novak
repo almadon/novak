@@ -1086,6 +1086,12 @@ cmd_update() {
   # never pulls, so this pulls whatever the checkout now pins, which is what
   # makes adopting first matter.
   bold "Pulling images"
+  # With NOVAK_SERVICES set (decision #94), pull only those; a service built here has nothing to pull.
+  local only; only="$(envval NOVAK_SERVICES | tr ',' ' ')"
+  if [ $# -eq 0 ] && [ -n "$only" ]; then
+    # shellcheck disable=SC2086
+    set -- --ignore-buildable $only
+  fi
   compose pull "$@" || { red "pull failed — see above."; exit 1; }
   echo
   # Recreate through up.sh rather than `compose up -d` directly: it also
@@ -1160,7 +1166,9 @@ compose() {
     # itself believes is active.
     local from_cm
     from_cm="$(python3 -c "import json,sys; print(','.join(json.load(open(sys.argv[1]))))" "$NOVAK_HOME/profiles" 2>/dev/null || true)"
-    [ -n "$from_cm" ] && all_profiles="$from_cm"
+    # Added to the list, never replacing it: Compose Manager's file names what it starts, and `down`,
+    # `ps` and `logs` must also see what up.sh started (the gateway and ingest were left running).
+    [ -n "$from_cm" ] && all_profiles="$all_profiles,$from_cm"
   fi
   local args=(env COMPOSE_PROFILES="$all_profiles" docker compose --project-directory "$NOVAK_HOME" -f "$REPO_DIR/docker-compose.yml")
   [ -f "$ENV_FILE" ] && args+=(--env-file "$ENV_FILE")

@@ -109,6 +109,7 @@ next request. Run these on the host, in your own terminal: whatever records that
 |---|---|---|
 | `personal` | Everything the person has | Everything; removals still ask their phone |
 | `read-only` | The person's entries, the house state, the tasks snapshot, profile and mail | Read. No web search |
+| `gtd` | Mail (read, and draft if enabled), tasks, profile and `tududi-*` | Everything; removals ask your phone |
 | `code-memory` | `code-memory-*` entries, `recall` and `retain` only | Read and add |
 | `house-control` | The house tools | Read and change; their own limits and approvals still apply |
 
@@ -385,8 +386,8 @@ text. Messages are cut at about 2,500 characters and links are replaced with `[l
 
 **Set it up** (you need MailFlow 4.3.0 or later):
 
-1. In MailFlow, as the person: Settings, Security, API tokens. Make a token with **only the Read scope**.
-   MailFlow then refuses anything that would change mail. Tokens expire (the longest choice is a year), so
+1. In MailFlow, as the person: Settings, Security, API tokens. Make a token with **only the Read scope**,
+   or Read and Draft if the model should save drafts. MailFlow then refuses anything else, sending included. Tokens expire (the longest choice is a year), so
    note the date.
 2. In `gateway.yaml` on the host, set the address and who gets the tools:
    `mail: {instance: 1, url: "https://your-mailflow", people: [tmeuze]}`. `instance` numbers your
@@ -394,6 +395,10 @@ text. Messages are cut at about 2,500 characters and links are replaced with `[l
 3. `novak secret set MAILFLOW_1_TMEUZE_API_TOKEN` (the name follows the instance number and the person),
    then `novak up` and `novak owui apply`.
 4. In Open WebUI, pick the **Mail** preset and ask what needs you.
+
+**Drafts.** Add `draft: true` to the `mail` block to offer `mail_draft` as well (decision #93). It saves a
+draft and never sends. A reply goes to the sender; read the recipient line of any new message before sending.
+Another client reaches the mail tools by sending `X-Novak-Scope: mail` on its own connection.
 
 **Why it is separate.** Mail is the one source anyone in the world can write into, and a message can be
 written to look like an instruction. So the gateway offers mail tools only to a connection whose

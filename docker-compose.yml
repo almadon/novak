@@ -252,6 +252,9 @@ services:
   hindsight:
     image: ghcr.io/vectorize-io/hindsight@sha256:b664c5365079f9c782f89d1bbe765709534c973bf02bd60c8f1fdcca9625aba3
     restart: unless-stopped
+    # `engine` is a second network for a model server that runs outside this stack. Set ENGINE_NETWORK to
+    # its Docker network and ENGINE_NETWORK_EXTERNAL=true; left unset, it is an empty network of our own.
+    networks: [default, engine]
     ports:
       # Loopback only (decision #62). Everything in the stack reaches Hindsight as
       # http://hindsight:8888 on the compose network, and people reach it through
@@ -276,7 +279,7 @@ services:
       # engine directly (see .env.example). Blank means Hindsight uses
       # DEFAULT_ENGINE_BASE_URL, same as everything else.
       HINDSIGHT_API_LLM_BASE_URL: "${HINDSIGHT_LLM_BASE_URL:-${DEFAULT_ENGINE_BASE_URL}}"
-      HINDSIGHT_API_LLM_API_KEY: "${ROUTER_API_KEY:-${OMLX_API_KEY:-none}}"
+      HINDSIGHT_API_LLM_API_KEY: "${HINDSIGHT_LLM_API_KEY:-${ROUTER_API_KEY:-${OMLX_API_KEY:-none}}}"
       # Without this Hindsight asks for its own default, gpt-4o-mini, which a
       # local server will never have — startup verification fails with "Model
       # not found. Available models: (none)" and extraction is dead. The name
@@ -694,6 +697,11 @@ services:
         exec sleep infinity
     volumes:
       - ./warm-models.txt:/warm-models.txt:ro
+
+networks:
+  engine:
+    name: ${ENGINE_NETWORK:-novak_engine}
+    external: ${ENGINE_NETWORK_EXTERNAL:-false}
 
 volumes:
   open-webui:

@@ -3957,3 +3957,49 @@ port.
 ### What would make it worth revisiting
 
 Novak's own chat surfaces going away for good, at which point they should leave the repository.
+
+---
+
+## 95. Mail may be organized and attachments read, with a yes for what leaves the inbox
+
+**Date:** 2026-12-22. Extends #82 and #93.
+
+### What was decided
+
+`mail: {organize: true}` offers marking, moving, archiving and snoozing; `mail: {attachments: true}` returns the
+text of one attachment. Moving, archiving and snoozing are held for the person's approval regardless of
+`confirm`, because the text asking for them may be a stranger's email. Marking is not held: it is easy to
+undo and asking each time would make it useless.
+
+### What it costs
+
+- A hostile message can get others marked read or re-categorized without a question.
+- The gateway now parses files that strangers send. It reads at most 5 MB, adds pypdf for PDF, and has to be
+  rebuilt to get it.
+- Reading a scan or an image is not possible.
+
+### What would make it worth revisiting
+
+Marks being abused, or a need to read images (which would want a vision model, not the gateway).
+
+---
+
+## 96. Approvals can go through ntfy
+
+**Date:** 2026-12-22. Extends #86.
+
+### What was decided
+
+A `kind: ntfy` notification channel whose Approve and Deny buttons POST to the gateway's existing approval
+address. It needs no Home Assistant, which the owner did not want approvals to depend on. The Home Assistant
+channels stay.
+
+### What it costs
+
+- A second service to run, and its topic must be private: the notification carries the deciding token.
+- The description, mail subjects included, is stored on the ntfy server.
+- VERIFY on a real phone: that the buttons work on iOS and that delivery is prompt.
+
+### What would make it worth revisiting
+
+A client that can ask for the approval itself (MCP elicitation) well enough to replace a notification.

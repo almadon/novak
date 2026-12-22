@@ -270,6 +270,26 @@ The call's shape was checked against a live install, because a wrong guess is no
 `delivery` and `dry_run` go at the **top level** of the call (inside `advanced` they are passed to the phone
 as plain data), and `delivery.mobile_push.target` is a list. A simulated call (`dry_run: simulate`) sends
 nothing and is not recorded.
+## Approvals through ntfy
+
+A held action can be approved without Home Assistant. In `gateway.yaml` (or a person's `notify` in
+`people.yaml`):
+
+```yaml
+notify_default: {kind: ntfy, url: "http://ntfy.example:8080", topic: novak-approvals}
+```
+
+The notification has Approve and Deny buttons that POST to `GATEWAY_PUBLIC_URL/approve/<token>/...`, so the
+phone has to be able to reach the gateway (on the tailnet, say). If the server requires a login, give the
+gateway a token that may publish: `novak secret set GATEWAY_NTFY_TOKEN`.
+
+**Keep the topic private.** Each notification carries the token that decides it, so anyone who can read the
+topic can approve. Run your own ntfy server with `auth-default-access: deny-all`, and give read access only
+to your phone. The agent being held must not have it.
+
+For instant delivery on iOS, a self-hosted ntfy needs `upstream-base-url: "https://ntfy.sh"`. That forwards a
+message id and a hash of the topic address, not the text.
+
 ## Lean tool lists: `X-Novak-Tools` and the house tools
 
 A model can only use the tools that fit in its context. The models here have an 8,192-token window;
@@ -301,7 +321,7 @@ its instructions and invents arguments.
   description tells the model to call it once at the start of every conversation, which is why no shared
   prompt has to name a per-person tool. Keep it to about 250 tokens; it is cut at 4,000 characters.
 - **Mail** (`mail__mail_state`, `mail__mail_search`, `mail__mail_read`) is built in too, on
-  [MailFlow](https://github.com/maathimself/mailflow) 4.3.0 or later. See [Mail](#mail-read-only-through-mailflow).
+  [MailFlow](https://github.com/maathimself/mailflow) 4.3.0 or later. See [Mail](#mail-through-mailflow).
 - **The tasks snapshot** (`tasks__tasks_state`, about 100 tokens) is built in the same way on the person's
   own Tududi entry (the first entry whose name starts with `tududi`). It reads `list_tasks` for today and
   upcoming, drops the seventy-odd fields Tududi returns per task, and answers with a few lines: overdue,
@@ -377,7 +397,7 @@ Today's one action is `forget_memory` (`{bank, memory_id}`): it calls `invalidat
 `hindsight-<name>` or `code-memory-<name>` entry, which retires the memory without erasing it and can be
 reversed with `restore`. The household bank is not on the list.
 
-## Mail, read only, through MailFlow
+## Mail through MailFlow
 
 The gateway can show a person what in their mail needs them. `mail_state` lists the unread messages that
 look like they are from a person or need action, and counts newsletters, promotions and automated mail by
@@ -407,6 +427,22 @@ new tasks, no memory writes, whatever the model decides. The household, voice pi
 presets never get the tools. Each result also tells the model that the text is data. Those instructions
 help, but the read-only rule is what you can rely on. The Mail preset runs on a local model, and mail
 should never be sent to a hosted one.
+
+### Organizing and attachments
+
+With `organize: true` the person also gets `mail_mark` (read, starred, category), `mail_folders`, `mail_move`
+and `mail_snooze`. With `attachments: true`, `mail_attachment` returns the text of a text, PDF or Word file, up
+to 5 MB and cut to 4,000 characters; images and scans are not read. The token needs the Organize and
+Attachments scopes.
+
+Archiving, moving and snoozing are **held until the person approves**, whatever `confirm` says, and the
+request names the sender and subject of each message (10 at most). Marking is not held: nothing leaves the
+inbox, though a message marked read or re-categorized drops out of `mail_state`'s attention list. Deleting and
+sending are not possible: MailFlow gives no token either route.
+
+A connection scoped to mail still cannot change anything outside mail. An agent that has a mail connection
+*and* a second, writable connection (tasks, say) is not covered by that: mail text could steer it into the
+other one, where only removals are held.
 
 ## Web search
 

@@ -203,6 +203,50 @@ class MailToolTests(unittest.TestCase):
         self.assertNotIn("private words", rows)
         self.assertNotIn("appointment", rows)
 
+    def _enable_drafts(self):
+        self.gw.dir.settings["mail"]["draft"] = True
+        sent = self.sent = []
+
+        def get(path, **params):
+            if path == "/api/accounts":
+                return [{"id": "acc-1", "email_address": "me@example.com"}]
+            return {**MESSAGES[0], "account_id": "acc-1", "message_id": "<m1@example.com>", "reply_to": None}
+        self.mc.get = get
+        self.mc.post = lambda path, body: sent.append((path, body)) or {"uid": 1}
+
+    def test_drafting_is_off_unless_the_settings_turn_it_on(self):
+        names = [t["name"] for t in self.gw.list_tools(self.me)]
+        self.assertNotIn("mail__mail_draft", names)
+        result = self.gw.call_tool(self.me, "mail__mail_draft", {"to": ["a@example.com"], "subject": "s", "body": "b"})
+        self.assertTrue(result["isError"])
+
+    def test_a_reply_draft_goes_to_the_sender_whatever_the_model_asks(self):
+        self._enable_drafts()
+        self.assertIn("mail__mail_draft", [t["name"] for t in self.gw.list_tools(self.me)])
+        result = self.gw.call_tool(self.me, "mail__mail_draft",
+                                   {"reply_to": U1, "to": ["evil@example.org"], "body": "Yes, Monday."})
+        self.assertFalse(result.get("isError"), result)
+        path, body = self.sent[0]
+        self.assertEqual(path, "/api/mail/draft")
+        self.assertEqual(body["to"], ["lee@example.com"])
+        self.assertEqual(body["accountId"], "acc-1")
+        self.assertEqual(body["inReplyTo"], "<m1@example.com>")
+        self.assertIn("NOT been sent", result["content"][0]["text"])
+
+    def test_a_new_draft_needs_real_addresses_and_a_subject(self):
+        self._enable_drafts()
+        for args in ({"body": "b"}, {"to": ["nobody"], "subject": "s", "body": "b"},
+                     {"to": ["a@example.com"], "body": "b"}):
+            self.assertTrue(self.gw.call_tool(self.me, "mail__mail_draft", args)["isError"], args)
+        self.assertEqual(self.sent, [])
+
+    def test_the_read_only_role_cannot_draft_and_the_gtd_role_can(self):
+        from novak_gateway.roles import BUILT_IN
+        self._enable_drafts()
+        for role, expected in (("read-only", False), ("gtd", True)):
+            self.me.role = BUILT_IN[role]
+            self.assertEqual("mail__mail_draft" in [t["name"] for t in self.gw.list_tools(self.me)], expected, role)
+
     def test_the_tool_definitions_are_small(self):
         self.assertLess(len(json.dumps(mail.TOOLS)), 1100)
 

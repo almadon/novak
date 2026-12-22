@@ -15,7 +15,7 @@ from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
 from .tasks import ALIAS as TASKS_ALIAS, Tasks
 from .homeassistant import HAClient
 from .keyuse import KeyUse
-from .mail import ALIAS as MAIL_ALIAS, Mail, MailFlowClient
+from .mail import ALIAS as MAIL_ALIAS, DRAFT_TOOL as MAIL_DRAFT, Mail, MailFlowClient
 from .mcp import MCPError, Upstream
 from .policy import classify, relaxed, strict_kind
 from . import web as web_mod
@@ -224,6 +224,8 @@ class Gateway:
         alias, _, tool = namespaced.partition(SEP)
         if alias == HOUSE_ALIAS:
             return role.allows_builtin("house", "read" if tool in HOUSE_READS else "modify")
+        if alias == MAIL_ALIAS and tool == MAIL_DRAFT:
+            return role.allows_builtin("mail", "append")
         if alias in (TASKS_ALIAS, MAIL_ALIAS, WEB_ALIAS):
             return role.allows_builtin({TASKS_ALIAS: "tasks", MAIL_ALIAS: "mail", WEB_ALIAS: "web"}[alias], "read")
         if namespaced == f"{identity.name}{PROFILE_SEP}{PROFILE_TOOL}":
@@ -302,7 +304,8 @@ class Gateway:
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
             result, outcome = text_result(f"{status.unavailable('mail')} ({exc})", True), f"error: {exc}"
-        self.audit.record(identity, MAIL_ALIAS, tool, "read", "allowed", outcome, (self.clock() - t0) * 1000, args)
+        kind = "append" if tool == MAIL_DRAFT else "read"
+        self.audit.record(identity, MAIL_ALIAS, tool, kind, "allowed", outcome, (self.clock() - t0) * 1000, args)
         return result
 
     def _call_web(self, identity, namespaced: str, args: dict) -> dict:

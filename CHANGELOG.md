@@ -9,6 +9,12 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `NOVAK_SERVICES` in `.env` starts only the services you name, for a host that uses another agent
+  in front of the gateway. Blank keeps today's behaviour; see decision #94.
+- **Added**: A `mail_draft` tool, off unless `mail: {draft: true}`, and a `gtd` key role for mail, tasks and
+  Tududi. Drafts are never sent. See decision #93.
+- **Added**: Hindsight can use a model server outside the stack (`HINDSIGHT_LLM_API_KEY`, `ENGINE_NETWORK`).
+- **Fixed**: On Unraid, `novak down` left the gateway and ingest running.
 - **Added**: A Journal preset in Open WebUI: a private place to talk, on the local chat model with no internet,
   house, task or mail tools, and a separate Hindsight bank (`journal-tmeuze`) that no other preset can reach.
   A host needs the registry entry, the `people.yaml` line and `novak owui apply`; see decision #92.

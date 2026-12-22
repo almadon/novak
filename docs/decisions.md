@@ -3908,3 +3908,52 @@ person and mood, and does not save anything the person marks off the record.
 
 Entries that come back wrong, a need for a console page to read, edit and delete entries, or a better local
 model for this.
+
+## 93. Mail may be drafted, never sent
+
+Date: 2026-12-22
+
+### What was decided
+
+Decision #82 made mail read only. With `mail: {draft: true}` the gateway also offers `mail_draft`, which saves
+a new plain-text draft through MailFlow's `POST /api/mail/draft`. MailFlow refuses a token that tries to send,
+replace a draft or delete one (checked in MailFlow's source, not yet on a running server: VERIFY). A reply goes
+to the sender of the message and from the account that received it, and the model chooses neither, so text in
+an email cannot redirect the answer. The `read-only` role does not get the tool. A new `gtd` role covers mail,
+tasks, the profile and `tududi-*`, with removals held for a phone yes.
+
+### What it costs
+
+- A hostile message can get a draft written, addressed (for a new message) wherever the model was talked into.
+  It sits in Drafts until a person sends it, so the person has to read the recipient line.
+- An agent that reads mail and also has Tududi on another connection can be steered into adding or editing
+  tasks. The read-only rule covers only the mail connection.
+
+### What would make it worth revisiting
+
+A draft nobody meant to write, or wanting attachments or HTML.
+
+## 94. A host can start only part of the stack
+
+Date: 2026-12-22
+
+### What was decided
+
+With Hermes Agent as the chat front end on Spire, most of the stack is idle. `NOVAK_SERVICES` in `.env` names
+the services to start; `up.sh` passes the list to `docker compose up`, and `novak update` pulls only those.
+Blank changes nothing. A list was chosen over new compose profiles, which would have changed what a plain
+`docker compose up` starts on every existing install.
+
+Hindsight needs a language model even when the router and Ollama are off. It takes its own URL, model and key,
+and can join an external Docker network (`ENGINE_NETWORK`) to reach a llama.cpp container that publishes no
+port.
+
+### What it costs
+
+- Services left off are not stopped for you, and MCP sidecars must be named too.
+- With no router, nothing else in Novak can use the models until they are turned back on.
+- Hindsight on a reasoning model has not been tried: VERIFY that saving a memory works.
+
+### What would make it worth revisiting
+
+Novak's own chat surfaces going away for good, at which point they should leave the repository.

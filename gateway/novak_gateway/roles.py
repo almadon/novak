@@ -42,6 +42,8 @@ BUILT_IN = {r.name: r for r in (
          ("*",), BUILTINS, KINDS),
     Role("read-only", "Looks things up in the person's tools. No changes, no web search.",
          ("*",), ("house", "tasks", "profile", "mail"), ("read",)),
+    Role("gtd", "Mail (read, and draft if enabled) and Tududi. Removals still ask their phone.",
+         ("tududi-*",), ("mail", "tasks", "profile"), KINDS),
     Role("code-memory", "Saves and recalls notes about code projects, and nothing else.",
          ("code-memory-*",), (), ("read", "append"), ("code_memory_*__recall", "code_memory_*__retain")),
     Role("house-control", "The state of the house and its device controls. No memory, notes or tasks.",

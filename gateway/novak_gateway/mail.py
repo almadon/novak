@@ -1,13 +1,14 @@
-"""Lean, read-only mail tools on MailFlow (decision #82).
+"""Lean mail tools on MailFlow: read, and optionally save a draft (decisions #82 and #93).
 
 Three tools in place of a mail server's worth of them: what is unread and what of it likely needs the person,
 a search, and one message as short plain text. They use MailFlow's own API with the person's own token, which
-should have only the Read scope, so MailFlow itself refuses anything that changes mail.
+should have only the Read scope, plus Draft when `mail: {draft: true}`. MailFlow has no send route for any
+token, and refuses whatever else the scopes do not cover.
 
 Mail is the one thing here that anyone in the world can write into, so two rules hold in the gateway and not
 only in a prompt. The tools are offered only on a connection that asks for them by name (`X-Novak-Scope`
 includes `mail`), so no ordinary chat, voice pipeline or household caller ever has them. And on such a
-connection the gateway refuses everything that is not a read, so a message that says "turn off the alarm"
+connection the gateway refuses everything that is not a read or a new mail draft, so a message that says "turn off the alarm"
 has nothing to act with. Every result also says plainly that its text is data, not instructions.
 """
 import html
@@ -23,6 +24,9 @@ SEP = "__"
 ALIAS = "mail"
 BULK = {"newsletter", "promotion", "automated", "social"}
 SHOWN = 10
+DRAFT_TOOL = "mail_draft"
+DRAFT_CHARS = 10000
+EMAIL_RE = re.compile(r"[^\s<>,;\"]+@[^\s<>,;\"]+\.[^\s<>,;\"]+")
 FETCH = 50
 BODY_CHARS = 2500
 REF_LEN = 8
@@ -45,6 +49,18 @@ TOOLS = [
      "inputSchema": {"type": "object", "required": ["id"], "properties": {
          "id": {"type": "string", "description": "The id in square brackets."}}}},
 ]
+
+DRAFT = {
+    "name": DRAFT_TOOL,
+    "description": "Save a new plain-text draft in the person's Drafts folder. It is never sent: the person reads "
+                   "and sends it. To answer a message give reply_to; otherwise give to and subject.",
+    "inputSchema": {"type": "object", "required": ["body"], "properties": {
+        "body": {"type": "string", "description": "The text of the message."},
+        "reply_to": {"type": "string", "description": "The id of the message being answered."},
+        "to": {"type": "array", "items": {"type": "string"}, "description": "Recipient addresses, for a new message."},
+        "subject": {"type": "string", "description": "Subject, for a new message."},
+        "account": {"type": "string", "description": "Address to write from, if the person has several."}}},
+}
 
 
 def _text(msg: str, error=False) -> dict:
@@ -87,17 +103,27 @@ class MailFlowClient:
 
     def get(self, path: str, **params) -> dict:
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
-        req = urllib.request.Request(f"{self.url}{path}" + (f"?{query}" if query else ""),
-                                     headers={"Authorization": f"Bearer {self.token}", "Accept": "application/json"})
+        return self._send(urllib.request.Request(f"{self.url}{path}" + (f"?{query}" if query else ""),
+                                                 headers=self._headers()))
+
+    def post(self, path: str, body: dict) -> dict:
+        return self._send(urllib.request.Request(
+            f"{self.url}{path}", data=json.dumps(body).encode(), method="POST",
+            headers={**self._headers(), "Content-Type": "application/json"}))
+
+    def _headers(self) -> dict:
+        return {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
+
+    def _send(self, req) -> dict:
         try:
             with self._opener.open(req, timeout=self.timeout) as r:
                 return json.loads(r.read().decode())
         except urllib.error.HTTPError as exc:
             if exc.code == 401:
                 raise MailFlowError("MailFlow refused the token: it is wrong or has expired. Make a new "
-                                    "read-only token in MailFlow (Settings, Security, API tokens).") from None
+                                    "token in MailFlow (Settings, Security, API tokens).") from None
             if exc.code == 403:
-                raise MailFlowError("MailFlow says this token may not do that. It needs the Read scope.") from None
+                raise MailFlowError("MailFlow says this token may not do that. It needs the Read scope, and Draft to save drafts.") from None
             if 300 <= exc.code < 400:
                 raise MailFlowError(f"MailFlow redirected the request ({exc.code}). Set its final address.") from None
             raise MailFlowError(f"MailFlow answered {exc.code}.") from None
@@ -125,8 +151,12 @@ class Mail:
             return None
         return self.gw.mail_factory(url, token)
 
+    def may_draft(self) -> bool:
+        return (self.gw.dir.settings.get("mail") or {}).get("draft") is True
+
     def tools(self) -> list[dict]:
-        return [{**t, "name": f"{ALIAS}{SEP}{t['name']}"} for t in TOOLS]
+        tools = TOOLS + ([DRAFT] if self.may_draft() else [])
+        return [{**t, "name": f"{ALIAS}{SEP}{t['name']}"} for t in tools]
 
     # short ids ----------------------------------------------------------------------------------------
     def _ref(self, person: str, uuid: str) -> str:
@@ -201,6 +231,55 @@ class Mail:
             lines.append("Attachments (not opened): " + ", ".join(names[:5]))
         return self._wrap("One message.", lines + ["", text or "(no text)"])
 
+    def mail_draft(self, client, person: str, args: dict) -> dict:
+        body = str(args.get("body") or "").strip()
+        if not body:
+            return _text("Give the text of the message.", True)
+        if len(body) > DRAFT_CHARS:
+            return _text(f"Too long for a draft: keep it under {DRAFT_CHARS} characters.", True)
+        accounts = client.get("/api/accounts")
+        accounts = accounts.get("accounts", []) if isinstance(accounts, dict) else accounts
+        extra = {}
+        ref = str(args.get("reply_to") or "").strip().strip("[]")
+        if ref:
+            # A reply goes to who sent the message, into the same account. The model picks neither, so
+            # text inside the message cannot redirect the answer.
+            uuid = ref if UUID_RE.match(ref) else self._refs.get(person, {}).get(ref)
+            if not uuid:
+                return _text("I do not know that id. Get a current one from mail_state or mail_search.", True)
+            meta = client.get(f"/api/mail/messages/{uuid}")
+            to = EMAIL_RE.findall(str(meta.get("reply_to") or "")) or EMAIL_RE.findall(str(meta.get("from_email") or ""))
+            to = to[:1]
+            subject = clean(meta.get("subject"), 200)
+            subject = subject if subject.lower().startswith("re:") else f"Re: {subject}"
+            account = next((a for a in accounts if a.get("id") == meta.get("account_id")), None)
+            message_id = clean(meta.get("message_id"))
+            if message_id:
+                extra = {"inReplyTo": message_id,
+                         "references": clean(f"{meta.get('thread_references') or ''} {message_id}")}
+        else:
+            wanted = args.get("to")
+            wanted = [wanted] if isinstance(wanted, str) else wanted or []
+            to = [str(a).strip() for a in wanted if EMAIL_RE.search(str(a))]
+            if len(to) != len(wanted):
+                return _text("Each recipient has to be an email address.", True)
+            subject = clean(args.get("subject"), 200)
+            sender = str(args.get("account") or "").strip().lower()
+            if sender:
+                account = next((a for a in accounts if str(a.get("email_address")).lower() == sender), None)
+            else:
+                account = accounts[0] if len(accounts) == 1 else None
+        if not to or not subject:
+            return _text("Give reply_to, or both to and subject.", True)
+        if not account:
+            known = ", ".join(clean(a.get("email_address"), 80) for a in accounts)
+            return _text(f"Say which account to write from: {known}", True)
+        client.post("/api/mail/draft", {"accountId": account.get("id"), "to": [clean(a) for a in to],
+                                        "subject": subject, "body": body, **extra})
+        return self._wrap("Draft saved. It has NOT been sent.",
+                          [f"From: {clean(account.get('email_address'), 80)}",
+                           f"To: {', '.join(clean(a, 80) for a in to)}", f"Subject: {subject}"])
+
     def call(self, client, person: str, tool: str, args: dict) -> dict:
         args = args or {}
         if tool == "mail_state":
@@ -209,4 +288,6 @@ class Mail:
             return self.mail_search(client, person, args.get("query", ""))
         if tool == "mail_read":
             return self.mail_read(client, person, args.get("id", ""))
+        if tool == DRAFT_TOOL and self.may_draft():
+            return self.mail_draft(client, person, args)
         return _text(f"Unknown tool 'mail{SEP}{tool}'.", True)

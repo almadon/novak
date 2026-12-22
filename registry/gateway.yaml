@@ -34,7 +34,7 @@ gateway:
 
   # Read-only mail through MailFlow (4.3.0 or later). `instance` numbers your MailFlow, `url` is its
   # address as this host reaches it, and only the people listed get the tools, each with their own
-  # read-only token in MAILFLOW_<instance>_<USER>_API_TOKEN. Offered only on a connection whose
+  # token (Read, plus Draft with `draft: true`) in MAILFLOW_<instance>_<USER>_API_TOKEN. Offered only on a connection whose
   # X-Novak-Scope includes `mail`, and such a connection cannot change anything. Blank turns it off.
   mail: {}
 

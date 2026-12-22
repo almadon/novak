@@ -1,20 +1,21 @@
 """Tell a person something is waiting for them. Their own channel first:
-Ticker category per person, or a Home Assistant notify service per person."""
+ntfy, or through Home Assistant (a Ticker category, a notify service, or Supernotify)."""
 import json
 import urllib.error
 import urllib.request
 
 
 def _post(ha_url, token, path, body, timeout=15):
-    req = urllib.request.Request(
-        f"{ha_url.rstrip('/')}{path}", data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
+    headers = {"Content-Type": "application/json"}
+    if token and token not in ("set-in-keychain", "EDIT-ME", "changeme"):
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(f"{ha_url.rstrip('/')}{path}", data=json.dumps(body).encode(), headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             r.read()
     except urllib.error.HTTPError as exc:
         # Home Assistant says why in the body (an unknown Ticker category, say).
-        raise RuntimeError(f"Home Assistant refused ({exc.code}): {exc.read().decode()[:200]}") from exc
+        raise RuntimeError(f"{ha_url} refused ({exc.code}): {exc.read().decode()[:200]}") from exc
 
 
 def describe(entry: str, tool: str, args: dict | None) -> str:
@@ -70,6 +71,17 @@ def send(person_notify: dict, default: dict, ha_url: str, ha_token: str,
     """Returns a short description of what was done, or why nothing was."""
     cfg = person_notify or default or {}
     kind = cfg.get("kind")
+    if kind == "ntfy":
+        # No Home Assistant involved. The buttons POST straight to the gateway's approval address, so the
+        # topic must be private: whoever can read it can answer (decision #96).
+        if not (cfg.get("url") and cfg.get("topic")):
+            raise RuntimeError("ntfy channel needs a url and a topic")
+        actions = [{"action": "http", "label": label, "url": f"{url}/{verb}", "method": "POST", "clear": True}
+                   for label, verb in (("Approve", "approve"), ("Deny", "deny"))]
+        post(cfg["url"], cfg.get("token", ""), "/",
+             {"topic": cfg["topic"], "title": title, "message": message, "priority": 4,
+              "click": url, "actions": actions})
+        return f"ntfy:{cfg['topic']}"
     if not (ha_url and ha_token and kind):
         return "no notification channel configured"
     if kind == "ticker":

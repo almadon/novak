@@ -15,7 +15,7 @@ from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
 from .tasks import ALIAS as TASKS_ALIAS, Tasks
 from .homeassistant import HAClient
 from .keyuse import KeyUse
-from .mail import ALIAS as MAIL_ALIAS, DRAFT_TOOL as MAIL_DRAFT, Mail, MailFlowClient
+from .mail import ALIAS as MAIL_ALIAS, CHANGES as MAIL_CHANGES, DRAFT_TOOL as MAIL_DRAFT, Mail, MailFlowClient
 from .mcp import MCPError, Upstream
 from .policy import classify, relaxed, strict_kind
 from . import web as web_mod
@@ -226,6 +226,8 @@ class Gateway:
             return role.allows_builtin("house", "read" if tool in HOUSE_READS else "modify")
         if alias == MAIL_ALIAS and tool == MAIL_DRAFT:
             return role.allows_builtin("mail", "append")
+        if alias == MAIL_ALIAS and tool in MAIL_CHANGES:
+            return role.allows_builtin("mail", "modify")
         if alias in (TASKS_ALIAS, MAIL_ALIAS, WEB_ALIAS):
             return role.allows_builtin({TASKS_ALIAS: "tasks", MAIL_ALIAS: "mail", WEB_ALIAS: "web"}[alias], "read")
         if namespaced == f"{identity.name}{PROFILE_SEP}{PROFILE_TOOL}":
@@ -299,13 +301,25 @@ class Gateway:
         if not client or not self._tool_wanted(identity, namespaced):
             self.audit.record(identity, None, namespaced, None, "denied", "not one of this caller's tools", args=args)
             return text_result(f"Unknown tool '{namespaced}'.", True)
+        kind = "append" if tool == MAIL_DRAFT else "modify" if tool in MAIL_CHANGES else "read"
+        decision = "allowed"
         try:
+            try:
+                asked = self.mail.held(client, identity.name, tool, args or {})
+            except ValueError as exc:
+                return text_result(str(exc), True)
+            if asked:
+                decision = self._confirm(identity, SimpleNamespace(name=MAIL_ALIAS), tool, asked,
+                                         f"Mail: {asked['action']}"[:120], "; ".join(asked["messages"])[:600])
+                if decision != "approved":
+                    self.audit.record(identity, MAIL_ALIAS, tool, kind, decision, ms=(self.clock() - t0) * 1000, args=args)
+                    return text_result({"denied": "The person declined, so nothing was changed.",
+                                        "expired": "No confirmation arrived in time, so nothing was changed."}[decision], True)
             result = self.mail.call(client, identity.name, tool, args)
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
             result, outcome = text_result(f"{status.unavailable('mail')} ({exc})", True), f"error: {exc}"
-        kind = "append" if tool == MAIL_DRAFT else "read"
-        self.audit.record(identity, MAIL_ALIAS, tool, kind, "allowed", outcome, (self.clock() - t0) * 1000, args)
+        self.audit.record(identity, MAIL_ALIAS, tool, kind, decision, outcome, (self.clock() - t0) * 1000, args)
         return result
 
     def _call_web(self, identity, namespaced: str, args: dict) -> dict:
@@ -401,6 +415,8 @@ class Gateway:
                     return {**cfg, "link": not buttons, "page": page}
                 if cfg.get("kind") == "supernotify":
                     return {**cfg, "page": page}              # Supernotify always carries buttons
+                if cfg.get("kind") == "ntfy":
+                    return {**cfg, "token": self.env.get("GATEWAY_NTFY_TOKEN", "")}
                 return cfg
             sent = self.notifier(channel(person.notify if person else {}),
                                  channel(self.dir.settings.get("notify_default") or {}),

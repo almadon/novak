@@ -46,6 +46,10 @@ def needed_names(registry_dir: Path) -> list[str]:
         names |= {mail_token_name(mail["instance"], p) for p in mail.get("people") or []}
     if ((load("gateway.yaml").get("gateway") or {}).get("web") or {}).get("people"):
         names.add("BRAVE_API_KEY")                       # the gateway's own web search tool
+    default = (load("gateway.yaml").get("gateway") or {}).get("notify_default") or {}
+    notifies = [default, *((p or {}).get("notify") or {} for p in (people.get("people") or {}).values())]
+    if any(n.get("kind") == "ntfy" for n in notifies):
+        names.add("GATEWAY_NTFY_TOKEN")
     return sorted(names | set(OWN))
 
 

@@ -9,6 +9,10 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: Approvals through ntfy, with Approve and Deny buttons and no Home Assistant. See decision #96.
+- **Added**: Mail can be marked, moved, snoozed (`mail: {organize: true}`) and attachments read
+  (`mail: {attachments: true}`). Anything leaving the inbox waits for approval. Rebuild the gateway image for
+  PDF attachments. See decision #95.
 - **Added**: `NOVAK_SERVICES` in `.env` starts only the services you name, for a host that uses another agent
   in front of the gateway. Blank keeps today's behaviour; see decision #94.
 - **Added**: A `mail_draft` tool, off unless `mail: {draft: true}`, and a `gtd` key role for mail, tasks and

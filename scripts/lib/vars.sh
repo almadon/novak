@@ -18,6 +18,7 @@ SECRET_VARS=(
   CONSOLE_GATEWAY_CHANGE_KEY
   CONSOLE_GATEWAY_KEY
   GATEWAY_HA_TOKEN
+  GATEWAY_NTFY_TOKEN
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
   HINDSIGHT_API_KEY
@@ -107,6 +108,7 @@ EXTERNAL_SECRETS=(
   CONSOLE_GATEWAY_CHANGE_KEY
   CONSOLE_GATEWAY_KEY
   GATEWAY_HA_TOKEN
+  GATEWAY_NTFY_TOKEN
   HINDSIGHT_LLM_API_KEY
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
@@ -156,6 +158,7 @@ secret_desc() {
     HINDSIGHT_API_KEY)          echo "Hindsight: the one tenant key every bank, the console, Open WebUI and HA use" ;;
     HINDSIGHT_LLM_API_KEY)      echo "Hindsight: key for its own model server, when that is not the router" ;;
     BRAVE_API_KEY)              echo "Brave Search: key for the web-search tool" ;;
+    GATEWAY_NTFY_TOKEN)         echo "Gateway: ntfy access token that may publish approvals (blank if the server needs none)" ;;
     OPEN_TERMINAL_API_KEY)      echo "Open Terminal (code sandbox): also pasted into Open WebUI" ;;
     CONSOLE_GATEWAY_CHANGE_KEY) echo "Konzol (console): key to ask the gateway for a change, each held for a phone yes (novak gateway change-key)" ;;
     CONSOLE_GATEWAY_KEY)        echo "Konzol (console): read-only status key for the gateway (novak gateway admin-key)" ;;

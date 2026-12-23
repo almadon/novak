@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: Containers are named `novak-<service>`, without the `-1` suffix. The next `novak up` recreates them.
 - **Added**: Optional `llamacpp` and `hermes` services, so `novak` starts and updates the model server and
   agent too. See docs/hermes-and-llamacpp.md and decision #97.
 - **Added**: The router can use a llama.cpp server on another Docker network (`ENGINE_NETWORK`,

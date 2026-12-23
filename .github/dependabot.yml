@@ -12,6 +12,10 @@ updates:
     directory: /console
     schedule: {interval: weekly}
     open-pull-requests-limit: 5
+    # One pull request, so bumps do not collide in the lockfile.
+    groups:
+      console:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: monthly}

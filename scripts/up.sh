@@ -117,6 +117,18 @@ fi
 # Found by adding PORTAL_EDITS/PORTAL_SECRETS to a deployment whose .env
 # predated them; scripts/novak's own envval() already had this guard.
 envval() { grep -E "^${1}=" "$NOVAK_HOME/.env" 2>/dev/null | head -1 | cut -d= -f2- || true ; }
+# A blank <SERVICE>_BIND means NOVAK_BIND, as in docker-compose.yml. Hindsight never follows it.
+bindval() {
+  local v; v="$(envval "$1")"
+  [ -n "$v" ] || v="$(envval NOVAK_BIND)"
+  printf '%s' "$v"
+}
+# The address this host itself uses to reach a published port.
+localaddr() {
+  local v; v="$(bindval "$1")"
+  case "$v" in ""|0.0.0.0) v=127.0.0.1 ;; esac
+  printf '%s' "$v"
+}
 
 # The console is optional (docs/deploy-checklist.md phase 9 calls it genuinely
 # skippable), so its configuration must not gate anything else. Rather than
@@ -414,10 +426,10 @@ if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ] && [ -n "${OWUI_ADMIN_API_KEY:-}
   ui_section "🪟" "Open WebUI"
   _owui_port="$(envval OPENWEBUI_PORT)"; _owui_port="${_owui_port:-13400}"
   for _i in $(seq 1 30); do
-    [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${_owui_port}/health" || true)" = "200" ] && break
+    [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' "http://$(localaddr OPENWEBUI_BIND):${_owui_port}/health" || true)" = "200" ] && break
     sleep 3
   done
-  if _owui_out="$(OPENWEBUI_PORT="$_owui_port" NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/owui_apply.py" --apply 2>&1)"; then
+  if _owui_out="$(OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" OPENWEBUI_PORT="$_owui_port" NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/owui_apply.py" --apply 2>&1)"; then
     if printf '%s' "$_owui_out" | grep -q 'matches the file'; then ui_ok "matches registry/openwebui.yaml"
     else ui_ok "re-applied registry/openwebui.yaml"; printf '%s\n' "$_owui_out" | grep -E '^  (add|change)' | while read -r _l; do ui_dim "$_l"; done; fi
   else
@@ -429,7 +441,7 @@ fi
 # Warm the resident models now: recreating Ollama (a new image, a changed setting) empties it.
 if wanted ollama && printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
   ui_section "🔥" "Warm-up"
-  if _warm_out="$(env NOVAK_HOME="$NOVAK_HOME" OLLAMA_BIND="$(envval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
+  if _warm_out="$(env NOVAK_HOME="$NOVAK_HOME" OLLAMA_BIND="$(bindval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
       ${_warm_env[@]+"${_warm_env[@]}"} "$PY" "$REPO_DIR/reconciler/warm.py" 2>&1)"; then
     printf '%s\n' "$_warm_out" | while read -r _l; do ui_dim "$_l"; done
   else

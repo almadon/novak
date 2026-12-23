@@ -774,11 +774,6 @@ services:
       - ./warm-models.txt:/warm-models.txt:ro
 
 networks:
-  # The network every container joins. Name an existing one (and set NOVAK_NETWORK_EXTERNAL=true) to put
-  # the whole stack on it; leave ENGINE_NETWORK blank then, as one network cannot be joined twice.
-  default:
-    name: ${NOVAK_NETWORK:-novak_default}
-    external: ${NOVAK_NETWORK_EXTERNAL:-false}
   engine:
     name: ${ENGINE_NETWORK:-novak_engine}
     external: ${ENGINE_NETWORK_EXTERNAL:-false}

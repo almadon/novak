@@ -552,6 +552,8 @@ services:
     image: ghcr.io/berriai/litellm@sha256:3c608333c550304e7fbfa2bcfc0cb9d6a901bba99d9b797d0ea1e3dcb268ed6f
     restart: unless-stopped
     command: ["--config", "/app/config.yaml", "--port", "4000"]
+    # `engine` is how it reaches a model server outside this stack (ENGINE_NETWORK, decision #94).
+    networks: [default, engine]
     ports:
       - "${ROUTER_BIND:-0.0.0.0}:${ROUTER_PORT:-13402}:4000"
     # env_file, not an enumerated `environment:` allowlist — the whole point
@@ -606,6 +608,7 @@ services:
       # Hindsight, ingest and Home Assistant present. Decision #59.
       - LITELLM_MASTER_KEY=${ROUTER_API_KEY}
       - OMLX_API_KEY
+      - LLAMACPP_API_KEY
     volumes:
       # config.yaml is the ONE exception to "everything the router needs
       # uses ${REPO_DIR}, not a relative path" (see the portal's identical

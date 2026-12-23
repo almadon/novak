@@ -549,7 +549,7 @@ services:
   # (2026-10-19: `chat` carries 572 prompt tokens, one with its own system message 23).
   router:
     profiles: ["router"]
-    image: ghcr.io/berriai/litellm@sha256:3c608333c550304e7fbfa2bcfc0cb9d6a901bba99d9b797d0ea1e3dcb268ed6f
+    image: ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     restart: unless-stopped
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     # `engine` is how it reaches a model server outside this stack (ENGINE_NETWORK, decision #94).

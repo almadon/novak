@@ -9,6 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `novak config check` and `novak config tidy` for `.env`.
+- **Fixed**: `novak update` no longer re-adds secrets to `.env` on Linux, which piled up repeated comments.
 - **Added**: `NOVAK_BIND` publishes every client-facing port on one address. Hindsight stays as it was.
 - **Added**: `LLAMACPP_NETWORK_ALIAS` keeps an old address for the model server working.
 - **Changed**: Containers are named `novak-<service>`, without the `-1` suffix. The next `novak up` recreates them.

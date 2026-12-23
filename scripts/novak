@@ -19,6 +19,8 @@
 #   novak config              list settings and where each value comes from
 #   novak config get KEY
 #   novak config set KEY VAL  edit .env in place, preserving comments
+#   novak config check        report .env lines that would be misread
+#   novak config tidy         rewrite .env in .env.example's order, each comment once
 #   novak secret set KEY      store a secret (prompts, no echo). macOS Keychain,
 #                             or a real .env value on Linux — no OS keychain
 #                             there; see scripts/lib/secrets.sh
@@ -221,7 +223,13 @@ cmd_config() {
       grn "$key = $val"
       dim "Run 'novak up' to apply."
       ;;
-    *) red "unknown: novak config $1"; exit 1 ;;
+    check)
+      local problems
+      if problems="$(envfile check)"; then grn "$ENV_FILE reads cleanly"
+      else red "$ENV_FILE:"; printf '%s\n' "$problems" | sed 's/^/  /'; exit 1; fi
+      ;;
+    tidy) envfile tidy || exit 1 ;;
+    *) red "unknown: novak config $1"; dim "  novak config [list | get KEY | set KEY VALUE | check | tidy]"; exit 1 ;;
   esac
 }
 
@@ -502,6 +510,14 @@ cmd_router() {
 # Copies settings the repo has added into this deployment's .env, with the
 # comments that explain them, never touching a value already set.
 #
+# Runs reconciler/envfile.py on this deployment's .env.
+envfile() {
+  local args=("$REPO_DIR/reconciler/envfile.py" "$1" "$ENV_FILE" "$REPO_DIR/.env.example") v
+  [ "$PLATFORM" = "Darwin" ] || args+=(--secrets-file)
+  for v in "${SECRET_VARS[@]}"; do args+=(--secret "$v"); done
+  python3 "${args[@]}"
+}
+
 # Exists because `novak config set` only accepts keys already present in .env —
 # so a setting the repo added is unreachable until the file gains the line, and
 # hand-editing .env is exactly the interface this CLI was written to replace.
@@ -513,35 +529,7 @@ drift_adopt() {
   cp "$ENV_FILE" "$backup"
 
   local added
-  added="$(python3 - "$ex" "$ENV_FILE" <<'PYEOF'
-import re, sys
-example, envfile = sys.argv[1], sys.argv[2]
-have = {l.split("=", 1)[0].strip()
-        for l in open(envfile) if re.match(r"^[A-Z_][A-Z0-9_]*=", l)}
-
-lines = open(example).read().splitlines()
-block, out, added = [], [], []
-for line in lines:
-    m = re.match(r"^([A-Z_][A-Z0-9_]*)=", line)
-    if not m:
-        # Blank lines end a comment block; comments accumulate into one.
-        block = [] if not line.strip() else block + [line]
-        continue
-    key = m.group(1)
-    if key not in have:
-        if block:
-            out += block
-        out.append(line)
-        added.append(key)
-    block = []
-
-if out:
-    with open(envfile, "a") as f:
-        f.write("\n# ── Added by 'novak drift --adopt' ──────────────────────────\n")
-        f.write("\n".join(out) + "\n")
-print(" ".join(added))
-PYEOF
-)"
+  added="$(envfile adopt)"
 
   if [ -z "$added" ]; then
     rm -f "$backup"
@@ -645,8 +633,8 @@ cmd_drift() {
     local newkeys=() gonekeys=()
     local k
     while IFS= read -r k; do
-      grep -qE "^${k}=" "$ENV_FILE" 2>/dev/null || newkeys+=("$k")
-    done < <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$ex" | tr -d '=')
+      [ -z "$k" ] || newkeys+=("$k")
+    done < <(envfile missing)
     while IFS= read -r k; do
       grep -qE "^${k}=" "$ex" 2>/dev/null || gonekeys+=("$k")
     done < <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$ENV_FILE" | tr -d '=')
@@ -1270,8 +1258,8 @@ cmd_guided_setup() {
   if [ -f "$ex" ]; then
     local k
     while IFS= read -r k; do
-      grep -qE "^${k}=" "$ENV_FILE" 2>/dev/null || newkeys+=("$k")
-    done < <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$ex" | tr -d '=')
+      [ -z "$k" ] || newkeys+=("$k")
+    done < <(envfile missing)
   fi
   if [ ${#newkeys[@]} -gt 0 ]; then
     ylw "  The repo has settings this deployment's .env doesn't yet have:"

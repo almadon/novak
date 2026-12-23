@@ -713,7 +713,7 @@ services:
   ollama:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-ollama"
     profiles: ["ollama"]
-    image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     restart: unless-stopped
     ports:
       - "${OLLAMA_BIND:-0.0.0.0}:${OLLAMA_PORT:-11434}:11434"
@@ -755,7 +755,7 @@ services:
   warmup:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-warmup"
     profiles: ["ollama"]
-    image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     restart: unless-stopped
     depends_on:
       - ollama

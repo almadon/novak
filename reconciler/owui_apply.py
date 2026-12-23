@@ -342,7 +342,9 @@ def main(argv=None, env=None, api_factory=Api, out=print) -> int:
         if key in PLACEHOLDERS:
             raise ConfigError("OWUI_ADMIN_API_KEY is not set: make an admin API key in Open WebUI "
                               "(Settings, Account, API keys) and `novak secret set OWUI_ADMIN_API_KEY`")
-        url = cfg.get("url") or env.get("OWUI_URL") or f"http://127.0.0.1:{env.get('OPENWEBUI_PORT') or '13400'}"
+        bind = env.get("OPENWEBUI_BIND") or ""
+        host = "127.0.0.1" if bind in ("", "0.0.0.0") else bind
+        url = cfg.get("url") or env.get("OWUI_URL") or f"http://{host}:{env.get('OPENWEBUI_PORT') or '13400'}"
         # Validate everything that needs no network before the first request.
         for m in cfg["models"]:
             system_prompt(m, REPO)

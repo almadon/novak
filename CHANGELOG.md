@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `NOVAK_BIND` publishes every client-facing port on one address. Hindsight stays as it was.
 - **Added**: `LLAMACPP_NETWORK_ALIAS` keeps an old address for the model server working.
 - **Changed**: Containers are named `novak-<service>`, without the `-1` suffix. The next `novak up` recreates them.
 - **Added**: Optional `llamacpp` and `hermes` services, so `novak` starts and updates the model server and

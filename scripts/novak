@@ -161,6 +161,18 @@ secret_kind() {
   else echo "internal"; fi
 }
 envval()    { grep -E "^${1}=" "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2- || true ; }
+# A blank <SERVICE>_BIND means NOVAK_BIND, as in docker-compose.yml. Hindsight never follows it.
+bindval() {
+  local v; v="$(envval "$1")"
+  [ -n "$v" ] || v="$(envval NOVAK_BIND)"
+  printf '%s' "$v"
+}
+# The address this host itself uses to reach a published port.
+localaddr() {
+  local v; v="$(bindval "$1")"
+  case "$v" in ""|0.0.0.0) v=127.0.0.1 ;; esac
+  printf '%s' "$v"
+}
 # secret_get/secret_set/etc. come from scripts/lib/secrets.sh — Keychain on
 # Darwin, plain .env values on Linux. `keychain` stays as the call-site name
 # used everywhere below (aliased, not duplicated) so this diff is what it
@@ -422,7 +434,7 @@ cmd_owui() {
   # Open WebUI can match the live file while that file is behind the repository (decision #83).
   NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/registry_sync.py" status || stale=1
   OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY)" OWUI_GATEWAY_KEY="$(secret_get OWUI_GATEWAY_KEY)" \
-    OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
+    OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
     "$py" "$REPO_DIR/reconciler/owui_apply.py" $flag || return $?
   if [ "$flag" = "--apply" ]; then
     local changed
@@ -442,7 +454,7 @@ cmd_pi() {
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
   case "${1:-config}" in
     config)
-      ROUTER_BIND="$(envval ROUTER_BIND)" ROUTER_PORT="$(envval ROUTER_PORT)" HOST_NAME="$(envval HOST_NAME)" \
+      ROUTER_BIND="$(bindval ROUTER_BIND)" ROUTER_PORT="$(envval ROUTER_PORT)" HOST_NAME="$(envval HOST_NAME)" \
         OLLAMA_CONTEXT_LENGTH="$(envval OLLAMA_CONTEXT_LENGTH)" "$py" "$REPO_DIR/reconciler/pi_config.py" ;;
     hint)
       awk 'f{print} /^---$/{f=1}' "$REPO_DIR/prompts/novak-pi.md" ;;
@@ -462,7 +474,7 @@ cmd_warm() {
   need_env
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
   local extra=(); [ -n "$(envval OLLAMA_WARM_MODELS)" ] && extra=("OLLAMA_WARM_MODELS=$(envval OLLAMA_WARM_MODELS)")
-  env NOVAK_HOME="$NOVAK_HOME" OLLAMA_BIND="$(envval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
+  env NOVAK_HOME="$NOVAK_HOME" OLLAMA_BIND="$(bindval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
     ${extra[@]+"${extra[@]}"} "$py" "$REPO_DIR/reconciler/warm.py" "$@"
 }
 
@@ -471,8 +483,8 @@ cmd_bench() {
   need_env
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
   NOVAK_HOME="$NOVAK_HOME" ROUTER_API_KEY="$(secret_get ROUTER_API_KEY)" \
-    ROUTER_BIND="$(envval ROUTER_BIND)" ROUTER_PORT="$(envval ROUTER_PORT)" HOST_NAME="$(envval HOST_NAME)" \
-    OLLAMA_BIND="$(envval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
+    ROUTER_BIND="$(bindval ROUTER_BIND)" ROUTER_PORT="$(envval ROUTER_PORT)" HOST_NAME="$(envval HOST_NAME)" \
+    OLLAMA_BIND="$(bindval OLLAMA_BIND)" OLLAMA_PORT="$(envval OLLAMA_PORT)" \
     "$py" "$REPO_DIR/reconciler/bench.py" "$@"
 }
 
@@ -819,10 +831,11 @@ cmd_ports() {
   }
 
   row() {
-    local label="$1" port="$2" l t
+    local label="$1" port="$2" l t host=127.0.0.1
+    [ -z "${3:-}" ] || host="$(localaddr "$3")"
     [ -n "$port" ] || return 0
     # Pad first, colour second — ANSI codes count toward printf's width.
-    if probe 127.0.0.1 "$port"; then l="$(printf '\033[32m%-12s\033[0m' yes)"
+    if probe "$host" "$port"; then l="$(printf '\033[32m%-12s\033[0m' yes)"
     else l="$(printf '\033[31m%-12s\033[0m' no)"; fi
     if [ -z "$ts" ]; then t="?"
     elif probe "$ts" "$port"; then t="$(printf '\033[32m%s\033[0m' yes)"
@@ -831,12 +844,12 @@ cmd_ports() {
   }
 
   row "oMLX (host app)"  "$(envval OMLX_PORT)"
-  row "Router"           "$(envval ROUTER_PORT)"
-  row "Console"          "$(envval CONSOLE_PORT)"
-  row "Persona (HA pull)" "$(envval PERSONA_PORT)"
+  row "Router"           "$(envval ROUTER_PORT)" ROUTER_BIND
+  row "Console"          "$(envval CONSOLE_PORT)" CONSOLE_BIND
+  row "Persona (HA pull)" "$(envval PERSONA_PORT)" PERSONA_BIND
   row "Hindsight API"    "$(envval HINDSIGHT_PORT)"
   row "Hindsight UI"     "$(envval HINDSIGHT_UI_PORT)"
-  row "Open WebUI"       "$(envval OPENWEBUI_PORT)"
+  row "Open WebUI"       "$(envval OPENWEBUI_PORT)" OPENWEBUI_BIND
   row "Whisper (STT)"    "$(envval WHISPER_PORT)"
   row "Piper (TTS)"      "$(envval PIPER_PORT)"
 
@@ -926,7 +939,7 @@ cmd_key() {
   local used=""
   # Best effort: with the gateway down, the list says it does not know.
   [ "${1:-list}" = "list" ] && used="$(compose exec -T gateway python -m novak_gateway key-use 2>/dev/null || true)"
-  NOVAK_KEY_USE="$used" GATEWAY_BIND="$(envval GATEWAY_BIND)" GATEWAY_PORT="$(envval GATEWAY_PORT)" \
+  NOVAK_KEY_USE="$used" GATEWAY_BIND="$(bindval GATEWAY_BIND)" GATEWAY_PORT="$(envval GATEWAY_PORT)" \
     NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/keys.py" "${@:-list}"
 }
 
@@ -940,7 +953,7 @@ cmd_gateway() {
       HINDSIGHT_API_KEY="$(secret_get HINDSIGHT_API_KEY)" NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/people.py" banks ;;
     status)
       local port bind code
-      port="$(envval GATEWAY_PORT)"; bind="$(envval GATEWAY_BIND)"
+      port="$(envval GATEWAY_PORT)"; bind="$(bindval GATEWAY_BIND)"
       case "${bind:-0.0.0.0}" in 0.0.0.0|"") bind=127.0.0.1 ;; esac
       code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://${bind}:${port:-13410}/healthz" 2>/dev/null || true)"
       if [ "$code" = "200" ]; then grn "gateway: up on ${bind}:${port:-13410}"; else red "gateway: not answering (got ${code:-none})"; fi

@@ -33,7 +33,7 @@ services:
     image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
     restart: unless-stopped
     ports:
-      - "${OPENWEBUI_PORT:-13400}:8080"
+      - "${OPENWEBUI_BIND:-${NOVAK_BIND:-0.0.0.0}}:${OPENWEBUI_PORT:-13400}:8080"
     environment:
       # Points at DEFAULT_ENGINE_BASE_URL (.env) by default — the one
       # setting every service falls back to unless it has a more specific
@@ -199,7 +199,7 @@ services:
     image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:6dfcaf6b10bd82ce19dccfc031c98ae5d03530cf1ff8145f71540138ff91a1ea}"
     restart: unless-stopped
     ports:
-      - "${CONSOLE_PORT:-13401}:3002"
+      - "${CONSOLE_BIND:-${NOVAK_BIND:-0.0.0.0}}:${CONSOLE_PORT:-13401}:3002"
     environment:
       AUTH_SECRET: "${CONSOLE_AUTH_SECRET}"
       # Same reasoning as OWUI_PUBLIC_URL: if a proxy fronts the console, this
@@ -325,7 +325,7 @@ services:
       --preload-model ${WAKEWORD_MODEL:-hey_novak}
       --custom-model-dir /custom
     ports:
-      - "${OPENWAKEWORD_PORT:-13407}:10400"
+      - "${OPENWAKEWORD_BIND:-${NOVAK_BIND:-0.0.0.0}}:${OPENWAKEWORD_PORT:-13407}:10400"
     volumes:
       - ./wakeword/models:/custom:ro
 
@@ -344,7 +344,7 @@ services:
     environment:
       PERSONA_CODE_REV: "${PERSONA_CODE_REV:-}"   # see scripts/lib/rev.sh
     ports:
-      - "${PERSONA_BIND:-0.0.0.0}:${PERSONA_PORT:-13408}:8000"
+      - "${PERSONA_BIND:-${NOVAK_BIND:-0.0.0.0}}:${PERSONA_PORT:-13408}:8000"
     volumes:
       # ${REPO_DIR}, not a relative path, for the same reason as the router's
       # mounts below: compose resolves relative paths against NOVAK_HOME.
@@ -391,7 +391,7 @@ services:
     ports:
       # INGEST_BIND: this host's Tailscale IP, so only the tailnet (adapters,
       # Home Assistant, a phone) reaches it.
-      - "${INGEST_BIND:-0.0.0.0}:${INGEST_PORT:-13409}:8000"
+      - "${INGEST_BIND:-${NOVAK_BIND:-0.0.0.0}}:${INGEST_PORT:-13409}:8000"
     environment:
       # Local time, so "Friday" in a recording resolves against the right day.
       TZ: "${INGEST_TZ:-UTC}"
@@ -442,7 +442,7 @@ services:
     ports:
       # GATEWAY_BIND: this host's Tailscale IP. Open WebUI reaches it by service
       # name, so nothing else needs the published port except HA and satellites.
-      - "${GATEWAY_BIND:-0.0.0.0}:${GATEWAY_PORT:-13410}:8000"
+      - "${GATEWAY_BIND:-${NOVAK_BIND:-0.0.0.0}}:${GATEWAY_PORT:-13410}:8000"
     env_file:
       - path: ./gateway.env
         required: false
@@ -478,7 +478,7 @@ services:
     image: caddy:2
     restart: unless-stopped
     ports:
-      - "${PORTAL_PORT:-13408}:${PORTAL_PORT:-13408}"
+      - "${PORTAL_BIND:-${NOVAK_BIND:-0.0.0.0}}:${PORTAL_PORT:-13408}:${PORTAL_PORT:-13408}"
     environment:
       PORTAL_PORT: "${PORTAL_PORT:-13408}"
       OPENWEBUI_PORT: "${OPENWEBUI_PORT:-13400}"
@@ -512,7 +512,7 @@ services:
     image: ghcr.io/tinyauthapp/tinyauth:v5
     restart: unless-stopped
     ports:
-      - "${TINYAUTH_PORT:-13409}:3000"
+      - "${TINYAUTH_BIND:-${NOVAK_BIND:-0.0.0.0}}:${TINYAUTH_PORT:-13409}:3000"
     environment:
       TINYAUTH_APPURL: "${PORTAL_APPURL:-}"
       TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME: "Pocket ID"
@@ -566,7 +566,7 @@ services:
     # `engine` is how it reaches a model server outside this stack (ENGINE_NETWORK, decision #94).
     networks: [default, engine]
     ports:
-      - "${ROUTER_BIND:-0.0.0.0}:${ROUTER_PORT:-13402}:4000"
+      - "${ROUTER_BIND:-${NOVAK_BIND:-0.0.0.0}}:${ROUTER_PORT:-13402}:4000"
     # env_file, not an enumerated `environment:` allowlist — the whole point
     # of registry/engines.yaml (decision #28/#29) is that an engine's
     # base_url_var/api_key_var can be ANY name, chosen per deployment. A
@@ -653,7 +653,7 @@ services:
       engine:
         aliases: ["${LLAMACPP_NETWORK_ALIAS:-llamacpp}"]
     ports:
-      - "${LLAMACPP_BIND:-127.0.0.1}:${LLAMACPP_PORT:-13421}:8000"
+      - "${LLAMACPP_BIND:-${NOVAK_BIND:-127.0.0.1}}:${LLAMACPP_PORT:-13421}:8000"
     devices:
       - /dev/dri:/dev/dri
       - /dev/kfd:/dev/kfd
@@ -683,7 +683,7 @@ services:
     command: ["gateway", "run"]
     networks: [default, engine]
     ports:
-      - "${HERMES_BIND:-127.0.0.1}:${HERMES_PORT:-13420}:9120"
+      - "${HERMES_BIND:-${NOVAK_BIND:-127.0.0.1}}:${HERMES_PORT:-13420}:9120"
     environment:
       TZ: "${TZ:-UTC}"
       HERMES_UID: "${HERMES_UID:-10000}"
@@ -716,7 +716,7 @@ services:
     image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
     restart: unless-stopped
     ports:
-      - "${OLLAMA_BIND:-0.0.0.0}:${OLLAMA_PORT:-11434}:11434"
+      - "${OLLAMA_BIND:-${NOVAK_BIND:-0.0.0.0}}:${OLLAMA_PORT:-11434}:11434"
     devices:
       # RDNA4/RDNA3-class AMD GPU passthrough (Vulkan or ROCm). Harmless to
       # list on a host without these nodes — Ollama falls back to CPU-only

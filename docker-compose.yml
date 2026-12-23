@@ -29,6 +29,7 @@ services:
   # confirm the persona capabilities fix (decision #38) still holds against the
   # new build through the real chat UI, then update this line in its own commit.
   open-webui:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-open-webui"
     image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
     restart: unless-stopped
     ports:
@@ -183,6 +184,7 @@ services:
   # The package must be public, or this host needs ghcr credentials to pull it.
   # For local development: CONSOLE_IMAGE=novak-konzol:dev
   console:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-console"
     # Optional, and gated behind a compose profile so a missing OIDC secret
     # skips the console instead of refusing to start the whole stack. up.sh
     # sets COMPOSE_PROFILES=console once its config is complete.
@@ -250,6 +252,7 @@ services:
   # Pinned to the digest the 0.10.3 release tag resolved to on 2026-10-14
   # (decision #45); was :latest of 2026-09-22.
   hindsight:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-hindsight"
     image: ghcr.io/vectorize-io/hindsight@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
     restart: unless-stopped
     # `engine` is a second network for a model server that runs outside this stack. Set ENGINE_NETWORK to
@@ -315,6 +318,7 @@ services:
   # See docs/wakeword.md before training a model. Pinned to the digest
   # :latest resolved to on 2026-09-22 (decision #45).
   openwakeword:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-openwakeword"
     image: rhasspy/wyoming-openwakeword@sha256:52cb1168731a1849fc28cf339c935fde58746bbabc94226668a40ef6ddf5d42b
     restart: unless-stopped
     command: >
@@ -333,6 +337,7 @@ services:
   # Pinned to the digest python:3.13-alpine resolved to on 2026-10-06
   # (decision #45).
   persona:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-persona"
     image: python@sha256:e4bc83a3314d078d651f06c8440e9a03ba892ee2f6577437f174abd8731fb343
     restart: unless-stopped
     command: ["python", "-u", "/app/server.py"]
@@ -356,6 +361,7 @@ services:
   # everything else. For the Vulkan build see docs/ingest.md (unmeasured).
   # Pinned to the digest :main resolved to on 2026-10-12 (decision #45).
   stt:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-stt"
     profiles: ["ingest"]
     image: "${INGEST_STT_IMAGE:-ghcr.io/ggml-org/whisper.cpp@sha256:263c5980a8a24eb0847ef7be1b8e5b99829128d9625412def3ee6b130bd64f6c}"
     restart: unless-stopped
@@ -373,6 +379,7 @@ services:
       - ${INGEST_MODELS_DIR:-whisper-models}:/models
 
   ingest:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-ingest"
     profiles: ["ingest"]
     build:
       context: ${REPO_DIR}/ingest
@@ -425,6 +432,7 @@ services:
   # Holds credentials, so it gets only the ones its directory names
   # (gateway.env, written by reconciler/gateway_env.py), not all of .env.
   gateway:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-gateway"
     profiles: ["gateway"]
     build:
       context: ${REPO_DIR}/gateway
@@ -465,6 +473,7 @@ services:
   # (/static/..., /_app/immutable/...) do not survive being reverse-proxied
   # under a subpath, which is why this does not attempt to.
   caddy:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-caddy"
     profiles: ["portal"]
     image: caddy:2
     restart: unless-stopped
@@ -498,6 +507,7 @@ services:
   # Tailscale IP. A LAN name (host.local) and a Tailscale MagicDNS name both work; see
   # docs/proxy.md if the portal needs to be reachable from off the LAN.
   tinyauth:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-tinyauth"
     profiles: ["portal"]
     image: ghcr.io/tinyauthapp/tinyauth:v5
     restart: unless-stopped
@@ -548,6 +558,7 @@ services:
   # router/persona_hook.py) was confirmed against v1.105.0 and rechecked on v1.106.0
   # (2026-10-19: `chat` carries 572 prompt tokens, one with its own system message 23).
   router:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-router"
     profiles: ["router"]
     image: ghcr.io/berriai/litellm@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     restart: unless-stopped
@@ -636,7 +647,11 @@ services:
     container_name: "${LLAMACPP_CONTAINER_NAME:-novak-llamacpp}"
     restart: unless-stopped
     command: "--host 0.0.0.0 --port 8000 ${LLAMACPP_ARGS:---models-preset /models/models.ini --models-max 1}"
-    networks: [default, engine]
+    networks:
+      default:
+        aliases: ["${LLAMACPP_NETWORK_ALIAS:-llamacpp}"]
+      engine:
+        aliases: ["${LLAMACPP_NETWORK_ALIAS:-llamacpp}"]
     ports:
       - "${LLAMACPP_BIND:-127.0.0.1}:${LLAMACPP_PORT:-13421}:8000"
     devices:
@@ -696,6 +711,7 @@ services:
   # Pinned to the digest the 0.40.19 release tag resolved to on 2026-11-28
   # (decision #45); was :latest of 2026-09-22.
   ollama:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-ollama"
     profiles: ["ollama"]
     image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: unless-stopped
@@ -737,6 +753,7 @@ services:
   # (written by `novak up`) with an empty prompt, then sleeps. It uses no GPU itself. `novak warm` does the
   # same by hand.
   warmup:
+    container_name: "${COMPOSE_PROJECT_NAME:-novak}-warmup"
     profiles: ["ollama"]
     image: ollama/ollama@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
     restart: unless-stopped

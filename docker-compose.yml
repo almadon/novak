@@ -643,7 +643,7 @@ services:
   # directories; the server refuses to start without the key file, so it is never open by accident.
   llamacpp:
     profiles: ["llamacpp"]
-    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:53f16bfc104bf75dbb5744b585b934e52a5cd084662b175a6d616f692a42c245
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:e8f0879397e12dc1e8d8c7d96cdff76fcbbe2b6ceb440572ed6d7450cfadba1d
     container_name: "${LLAMACPP_CONTAINER_NAME:-novak-llamacpp}"
     restart: unless-stopped
     command: "--host 0.0.0.0 --port 8000 ${LLAMACPP_ARGS:---models-preset /models/models.ini --models-max 1}"

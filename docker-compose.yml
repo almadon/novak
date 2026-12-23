@@ -627,6 +627,61 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # ── llama.cpp (optional engine, decision #97) ─────────────────────────
+  # llama-server in router mode on an AMD GPU (Vulkan). Models and the API key file live in the mounted
+  # directories; the server refuses to start without the key file, so it is never open by accident.
+  llamacpp:
+    profiles: ["llamacpp"]
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:53f16bfc104bf75dbb5744b585b934e52a5cd084662b175a6d616f692a42c245
+    container_name: "${LLAMACPP_CONTAINER_NAME:-novak-llamacpp}"
+    restart: unless-stopped
+    command: "--host 0.0.0.0 --port 8000 ${LLAMACPP_ARGS:---models-preset /models/models.ini --models-max 1}"
+    networks: [default, engine]
+    ports:
+      - "${LLAMACPP_BIND:-127.0.0.1}:${LLAMACPP_PORT:-13421}:8000"
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/kfd:/dev/kfd
+    group_add: [video]
+    environment:
+      LLAMA_ARG_API_KEY_FILE: /appconfig/api-keys.txt
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ${LLAMACPP_CONFIG_DIR:-llamacpp-config}:/appconfig
+      - ${LLAMACPP_MODELS_DIR:-llamacpp-models}:/models
+      - ${LLAMACPP_CACHE_DIR:-llamacpp-cache}:/root/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
+  # ── Hermes Agent (optional front end, decision #97) ───────────────────
+  # Its settings, profiles and memory are all in HERMES_DATA_DIR. The Docker socket is deliberately not
+  # mounted: an agent with a terminal and that socket controls the whole host.
+  hermes:
+    profiles: ["hermes"]
+    image: nousresearch/hermes-agent:latest-desktop@sha256:5b209dabce016bec5c3d251b758121cea6e7f91bad7cd6c69b725b51e614a784
+    container_name: "${HERMES_CONTAINER_NAME:-novak-hermes}"
+    restart: unless-stopped
+    command: ["gateway", "run"]
+    networks: [default, engine]
+    ports:
+      - "${HERMES_BIND:-127.0.0.1}:${HERMES_PORT:-13420}:9120"
+    environment:
+      TZ: "${TZ:-UTC}"
+      HERMES_UID: "${HERMES_UID:-10000}"
+      HERMES_GID: "${HERMES_GID:-10000}"
+      HERMES_STREAM_READ_TIMEOUT: "${HERMES_STREAM_READ_TIMEOUT:-1800}"
+      API_SERVER_ENABLED: "${HERMES_API_SERVER_ENABLED:-true}"
+      API_SERVER_KEY: "${HERMES_API_SERVER_KEY:-}"
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: "${HERMES_DASHBOARD_USERNAME:-}"
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "${HERMES_DASHBOARD_PASSWORD:-}"
+      HERMES_DASHBOARD_BASIC_AUTH_SECRET: "${HERMES_DASHBOARD_AUTH_SECRET:-}"
+    volumes:
+      - ${HERMES_DATA_DIR:-hermes-data}:/opt/data
+
   # ── Ollama (Linux/GPU engine) ──────────────────────────────────────────
   # Optional sibling to oMLX (decision #28/#33): oMLX only runs on Apple
   # Silicon (Metal/MLX cannot run in Docker, hence it living on the host
@@ -714,3 +769,7 @@ volumes:
   ingest-data:
   whisper-models:
   gateway-data:
+  hermes-data:
+  llamacpp-config:
+  llamacpp-models:
+  llamacpp-cache:

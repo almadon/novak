@@ -1157,7 +1157,7 @@ compose() {
   # running — none of these create containers, so this cannot start an
   # unconfigured one. Only up.sh decides that, and only when a given
   # profile's config is actually complete.
-  local all_profiles="console,portal,router,ollama,ingest,gateway"
+  local all_profiles="console,portal,router,ollama,ingest,gateway,llamacpp,hermes"
   if [ "$PLATFORM" != "Darwin" ] && [ -f "$NOVAK_HOME/profiles" ]; then
     # On Unraid, Compose Manager's own `profiles` file (a JSON array,
     # written by its UI/CLI) already says which profiles this deployment

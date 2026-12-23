@@ -21,6 +21,9 @@ SECRET_VARS=(
   GATEWAY_NTFY_TOKEN
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
+  HERMES_API_SERVER_KEY
+  HERMES_DASHBOARD_AUTH_SECRET
+  HERMES_DASHBOARD_PASSWORD
   HINDSIGHT_API_KEY
   INGEST_APPRISE_KEY
   HINDSIGHT_LLM_API_KEY
@@ -114,6 +117,9 @@ EXTERNAL_SECRETS=(
   LLAMACPP_API_KEY
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
+  HERMES_API_SERVER_KEY
+  HERMES_DASHBOARD_AUTH_SECRET
+  HERMES_DASHBOARD_PASSWORD
   INGEST_APPRISE_KEY
   INGEST_GATEWAY_KEY
   INGEST_HA_TOKEN
@@ -160,6 +166,9 @@ secret_desc() {
     HINDSIGHT_API_KEY)          echo "Hindsight: the one tenant key every bank, the console, Open WebUI and HA use" ;;
     HINDSIGHT_LLM_API_KEY)      echo "Hindsight: key for its own model server, when that is not the router" ;;
     LLAMACPP_API_KEY)           echo "Router: key for a llama.cpp server outside the stack" ;;
+    HERMES_API_SERVER_KEY)      echo "Hermes: key for its API server" ;;
+    HERMES_DASHBOARD_PASSWORD)  echo "Hermes: password for its web login" ;;
+    HERMES_DASHBOARD_AUTH_SECRET) echo "Hermes: signs its web login sessions" ;;
     BRAVE_API_KEY)              echo "Brave Search: key for the web-search tool" ;;
     GATEWAY_NTFY_TOKEN)         echo "Gateway: ntfy access token that may publish approvals (blank if the server needs none)" ;;
     OPEN_TERMINAL_API_KEY)      echo "Open Terminal (code sandbox): also pasted into Open WebUI" ;;

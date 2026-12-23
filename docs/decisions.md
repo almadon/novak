@@ -4003,3 +4003,28 @@ channels stay.
 ### What would make it worth revisiting
 
 A client that can ask for the approval itself (MCP elicitation) well enough to replace a notification.
+
+---
+
+## 97. The model server and the agent front end can be part of the stack
+
+**Date:** 2026-12-22.
+
+### What was decided
+
+Optional `llamacpp` and `hermes` services, off by default, so one CLI starts, stops and updates everything.
+Images are pinned by digest like the rest, so Dependabot proposes updates. Both publish on a chosen host
+address and carry no Tailscale of their own, which the owner preferred to sidecars. Hermes gets no Docker
+socket.
+
+### What it costs
+
+- Addresses change for anything that used the old containers' tailnet names, and a single sign-on callback
+  has to be registered again.
+- Hermes cannot manage containers or run its terminal in Docker.
+- `novak backup` does not cover their data.
+- VERIFY on a real host: the cutover, Hermes' web app behind a published port, and GPU access.
+
+### What would make it worth revisiting
+
+A need for per-service tailnet names, or for Hermes to sandbox its terminal.

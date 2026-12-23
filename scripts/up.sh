@@ -297,6 +297,13 @@ PYEOF
 if [ "$ollama_wanted" = "yes" ]; then
   profiles+=(ollama)
 fi
+# The engine and the agent front end are opt-in (decision #97).
+if [ "$(envval LLAMACPP_ENABLED)" = "true" ]; then
+  profiles+=(llamacpp)
+fi
+if [ "$(envval HERMES_ENABLED)" = "true" ]; then
+  profiles+=(hermes)
+fi
 # Ingest is an extension, so it is opt-in (INGEST_ENABLED=true) as well as
 # needing its token; unlike the profiles above, leaving it unset is not an
 # unconfigured feature worth warning about.

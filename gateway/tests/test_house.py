@@ -273,7 +273,7 @@ class HAClientTests(unittest.TestCase):
                 self.send_response(code); self.end_headers(); self.wfile.write(b"nope" if code == 401 else out)
             def log_message(self, *a): pass
         self.srv = HTTPServer(("127.0.0.1", 0), H)
-        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        threading.Thread(target=self.srv.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(self.srv.shutdown)
         self.url = f"http://127.0.0.1:{self.srv.server_port}"
 

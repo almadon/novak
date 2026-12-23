@@ -338,7 +338,7 @@ services:
   # (decision #45).
   persona:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-persona"
-    image: python@sha256:e4bc83a3314d078d651f06c8440e9a03ba892ee2f6577437f174abd8731fb343
+    image: python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3
     restart: unless-stopped
     command: ["python", "-u", "/app/server.py"]
     environment:

@@ -37,7 +37,9 @@ Do this on the host, in this order. Keep the old containers' templates so you ca
 
 Without their own Tailscale, both are reached on the host's address and the ports above.
 
-- Anything that used the llama.cpp container's tailnet name needs the new address.
+- Anything that used the llama.cpp container's tailnet name needs the new address. The same reverse proxy can
+  serve it (`llm.example.com` to `LLAMACPP_BIND:LLAMACPP_PORT`): leave response buffering off and allow long
+  timeouts, since answers stream and a cold model load takes a while.
 - In Hermes, `webapp.host` must be `0.0.0.0` and `webapp.public_url` the new address.
 - A single sign-on login needs HTTPS and the new callback address registered with the provider. Put your
   reverse proxy in front: a name such as `hermes.example.com` that resolves to the host's Tailscale IP,

@@ -250,7 +250,7 @@ services:
   # Pinned to the digest the 0.10.3 release tag resolved to on 2026-10-14
   # (decision #45); was :latest of 2026-09-22.
   hindsight:
-    image: ghcr.io/vectorize-io/hindsight@sha256:b664c5365079f9c782f89d1bbe765709534c973bf02bd60c8f1fdcca9625aba3
+    image: ghcr.io/vectorize-io/hindsight@sha256:d0d945aebef83315ed7e6347a2472849b28fb0107987dc80eef6d35dc74d3c8a
     restart: unless-stopped
     # `engine` is a second network for a model server that runs outside this stack. Set ENGINE_NETWORK to
     # its Docker network and ENGINE_NETWORK_EXTERNAL=true; left unset, it is an empty network of our own.

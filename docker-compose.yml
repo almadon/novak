@@ -647,7 +647,11 @@ services:
     container_name: "${LLAMACPP_CONTAINER_NAME:-novak-llamacpp}"
     restart: unless-stopped
     command: "--host 0.0.0.0 --port 8000 ${LLAMACPP_ARGS:---models-preset /models/models.ini --models-max 1}"
-    networks: [default, engine]
+    networks:
+      default:
+        aliases: ["${LLAMACPP_NETWORK_ALIAS:-llamacpp}"]
+      engine:
+        aliases: ["${LLAMACPP_NETWORK_ALIAS:-llamacpp}"]
     ports:
       - "${LLAMACPP_BIND:-127.0.0.1}:${LLAMACPP_PORT:-13421}:8000"
     devices:
@@ -770,6 +774,11 @@ services:
       - ./warm-models.txt:/warm-models.txt:ro
 
 networks:
+  # The network every container joins. Name an existing one (and set NOVAK_NETWORK_EXTERNAL=true) to put
+  # the whole stack on it; leave ENGINE_NETWORK blank then, as one network cannot be joined twice.
+  default:
+    name: ${NOVAK_NETWORK:-novak_default}
+    external: ${NOVAK_NETWORK_EXTERNAL:-false}
   engine:
     name: ${ENGINE_NETWORK:-novak_engine}
     external: ${ENGINE_NETWORK_EXTERNAL:-false}

@@ -46,7 +46,7 @@ def fake_backend(tools, name):
             self.wfile.write(body)
 
     srv = HTTPServer(("127.0.0.1", 0), H)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     return srv, seen
 
 
@@ -91,7 +91,7 @@ class World:
                           **({"helper_reader": helper_reader, "helper_poll_s": 0.05} if helper_reader else {}),
                           **({"publisher": publisher} if publisher else {}))
         self.server = make_server(self.gw, oidc, "127.0.0.1", 0)
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         test.addCleanup(self.server.shutdown)
         self.base = f"http://127.0.0.1:{self.server.server_port}"
 
@@ -409,7 +409,7 @@ class NotifyErrorTests(unittest.TestCase):
             "do_POST": lambda s: (s.rfile.read(int(s.headers["Content-Length"])), s.send_response(400),
                                   s.send_header("Content-Length", "50"), s.end_headers(),
                                   s.wfile.write(b'{"message":"Category Novak not found. Check it"}  '))[0]}))
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
         self.addCleanup(srv.shutdown)
         with self.assertRaises(RuntimeError) as cm:
             notify._post(f"http://127.0.0.1:{srv.server_port}", "t", "/x", {})

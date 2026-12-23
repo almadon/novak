@@ -9,6 +9,9 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: The router can use a llama.cpp server on another Docker network (`ENGINE_NETWORK`,
+  `LLAMACPP_BASE_URL`, `LLAMACPP_API_KEY`). See docs/engines.md.
+- **Fixed**: An engine in another container on port 8000 is no longer mistaken for oMLX.
 - **Added**: Approvals through ntfy, with Approve and Deny buttons and no Home Assistant. See decision #96.
 - **Added**: Mail can be marked, moved, snoozed (`mail: {organize: true}`) and attachments read
   (`mail: {attachments: true}`). Anything leaving the inbox waits for approval. Rebuild the gateway image for

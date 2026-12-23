@@ -49,6 +49,26 @@ model sizes on one specific card (RX 9060 XT, 16GB) — `qwen3:4b` at 94.8
 tok/s, `qwen3:14b` at 32.6 tok/s, both fully VRAM-resident. Numbers on
 different hardware will differ; re-measure rather than assume.
 
+## llama.cpp in its own container
+
+For a `llama-server` that Novak does not run, on its own Docker network. In `.env`, set `ENGINE_NETWORK` to
+that network, `ENGINE_NETWORK_EXTERNAL=true` and `LLAMACPP_BASE_URL=http://<container>:<port>/v1`, then
+`novak secret set LLAMACPP_API_KEY`. In `registry/engines.yaml`:
+
+```yaml
+engines:
+  - name: llamacpp
+    base_url_var: LLAMACPP_BASE_URL
+    api_key_var: LLAMACPP_API_KEY
+    models:
+      - {role: chat, model: "<id from /v1/models>", thinking: off}
+      - {role: deep, model: "<id from /v1/models>"}
+      - {role: task, model: "<id from /v1/models>", thinking: off}
+```
+
+Then `novak router apply` and `novak up`. Several roles may share one model: clients keep their names and
+nothing extra loads. llama.cpp honours `thinking: off`.
+
 ## Same model role, different engine — this is the point
 
 The router doesn't care which engine answers `chat`, `deep`, or `ha-voice`

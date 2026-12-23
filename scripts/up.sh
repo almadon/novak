@@ -382,7 +382,10 @@ for path in (os.path.join(home, "registry", "engines.yaml"),):
             urls.append(env.get(e.get("base_url_var", ""), ""))
 for url in urls:
     m = re.match(r"https?://([^:/]+)(?::(\d+))?", url or "")
-    if m and m.group(1) != "ollama" and (m.group(2) or "80") == port:
+    # A bare name is another container (llama.cpp also listens on 8000); oMLX runs on a host.
+    host = m.group(1) if m else ""
+    is_host = "." in host or host in ("localhost", env.get("HOST_NAME", ""))
+    if m and is_host and (m.group(2) or "80") == port:
         print("yes"); break
 else:
     if any("omlx" in n.lower() for n in names):

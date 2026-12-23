@@ -27,6 +27,7 @@ SECRET_VARS=(
   INGEST_GATEWAY_KEY
   INGEST_HA_TOKEN
   INGEST_TOKEN
+  LLAMACPP_API_KEY
   OIDC_CLIENT_SECRET
   OMLX_API_KEY
   OPEN_TERMINAL_API_KEY
@@ -110,6 +111,7 @@ EXTERNAL_SECRETS=(
   GATEWAY_HA_TOKEN
   GATEWAY_NTFY_TOKEN
   HINDSIGHT_LLM_API_KEY
+  LLAMACPP_API_KEY
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
   INGEST_APPRISE_KEY
@@ -157,6 +159,7 @@ secret_desc() {
     ROUTER_API_KEY)             echo "Router: the one key Open WebUI, Hindsight, ingest and HA present to it" ;;
     HINDSIGHT_API_KEY)          echo "Hindsight: the one tenant key every bank, the console, Open WebUI and HA use" ;;
     HINDSIGHT_LLM_API_KEY)      echo "Hindsight: key for its own model server, when that is not the router" ;;
+    LLAMACPP_API_KEY)           echo "Router: key for a llama.cpp server outside the stack" ;;
     BRAVE_API_KEY)              echo "Brave Search: key for the web-search tool" ;;
     GATEWAY_NTFY_TOKEN)         echo "Gateway: ntfy access token that may publish approvals (blank if the server needs none)" ;;
     OPEN_TERMINAL_API_KEY)      echo "Open Terminal (code sandbox): also pasted into Open WebUI" ;;

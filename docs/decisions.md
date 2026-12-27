@@ -4028,3 +4028,31 @@ socket.
 ### What would make it worth revisiting
 
 A need for per-service tailnet names, or for Hermes to sandbox its terminal.
+
+## 98. Keyhole can take llama.cpp's place, behind a key check
+
+**Date:** 2026-12-27.
+
+### What was decided
+
+An optional `keyhole` service, off by default. On the reference card it wrote about three times as fast as
+llama.cpp with the same model file. llama.cpp stays, and switching back is two settings.
+
+Keyhole accepts one key, while llama.cpp's file holds one per client. Rather than give every client the same
+key, a small proxy checks the client's key and swaps in Keyhole's. Pocket ID was considered for the keys: its
+API keys are for its own API, and its tokens expire, which clients that hold a fixed key cannot follow.
+
+The release binary is mounted from a folder instead of being built into an image, and runs in llama.cpp's
+image for the Vulkan driver.
+
+### What it costs
+
+- One more small program of our own in the path of every request.
+- Keyhole takes one request at a time and serves one model.
+- Keyhole is downloaded and updated by hand. Dependabot does not see it.
+- llama.cpp's web chat page goes away.
+
+### What would make it worth revisiting
+
+Keyhole accepting several keys (the proxy can go), a fault in it that llama.cpp does not have, or llama.cpp
+reaching a similar speed. Moving the keys to `novak key` is the likely next step.

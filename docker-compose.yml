@@ -672,6 +672,76 @@ services:
       start_period: 120s
       retries: 3
 
+  # ── Keyhole (optional engine, in place of llama.cpp) ──────────────────
+  # One Qwen mixture-of-experts model on an AMD GPU (Vulkan), with the experts that do not fit kept in
+  # RAM. Two services: keyhole is the key check clients talk to (keyproxy/proxy.py), keyhole-engine is
+  # the model server behind it, on a network with no way out. Run this or llamacpp, not both: each
+  # expects the whole GPU. See docs/engines.md.
+  keyhole:
+    profiles: ["keyhole"]
+    image: python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3
+    container_name: "${KEYHOLE_CONTAINER_NAME:-novak-keyhole}"
+    restart: unless-stopped
+    command: ["python", "-u", "/app/proxy.py"]
+    environment:
+      KEYPROXY_CODE_REV: "${KEYPROXY_CODE_REV:-}"   # see scripts/lib/rev.sh
+    networks:
+      default:
+        aliases: ["${KEYHOLE_NETWORK_ALIAS:-${LLAMACPP_NETWORK_ALIAS:-keyhole}}"]
+      engine:
+        aliases: ["${KEYHOLE_NETWORK_ALIAS:-${LLAMACPP_NETWORK_ALIAS:-keyhole}}"]
+      keyhole:
+    ports:
+      - "${KEYHOLE_BIND:-${LLAMACPP_BIND:-${NOVAK_BIND:-127.0.0.1}}}:${KEYHOLE_PORT:-${LLAMACPP_PORT:-13421}}:8000"
+    volumes:
+      - ${REPO_DIR}/keyproxy/proxy.py:/app/proxy.py:ro
+      # The same key file llama.cpp reads.
+      - ${LLAMACPP_CONFIG_DIR:-llamacpp-config}:/appconfig:ro
+      - ${KEYHOLE_DATA_DIR:-keyhole-data}:/keyhole-data:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+
+  # The release binary is mounted, not baked in; it runs in llama.cpp's image for the Vulkan driver.
+  # Its key is made here on first start and shared with the proxy only, through the data folder.
+  keyhole-engine:
+    profiles: ["keyhole"]
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:e8f0879397e12dc1e8d8c7d96cdff76fcbbe2b6ceb440572ed6d7450cfadba1d
+    container_name: "${KEYHOLE_ENGINE_CONTAINER_NAME:-novak-keyhole-engine}"
+    restart: unless-stopped
+    init: true
+    working_dir: /app
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        [ -s /data/internal-key ] || (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /data/internal-key);
+        KEYHOLE_LAN_KEY="$$(cat /data/internal-key)" exec ./keyhole-cli serve ${KEYHOLE_MODEL:-qwen4-35b-q4km}
+        --lan --port 8000 --ctx ${KEYHOLE_CTX:-65536} --models /models ${KEYHOLE_ARGS:-}
+    networks:
+      keyhole:
+        aliases: ["keyhole-engine"]
+    devices:
+      - /dev/dri:/dev/dri
+    group_add: [video]
+    ulimits:
+      memlock: -1
+    environment:
+      HOME: /data
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ${KEYHOLE_APP_DIR:-keyhole-app}:/app
+      - ${KEYHOLE_MODELS_DIR:-keyhole-models}:/models
+      - ${KEYHOLE_DATA_DIR:-keyhole-data}:/data
+      # Where files linked into the models folder really live, for example a Hugging Face cache.
+      - ${KEYHOLE_SOURCE_DIR:-keyhole-source}:/hf:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s
+
   # ── Hermes Agent (optional front end, decision #97) ───────────────────
   # Its settings, profiles and memory are all in HERMES_DATA_DIR. The Docker socket is deliberately not
   # mounted: an agent with a terminal and that socket controls the whole host.
@@ -777,6 +847,9 @@ networks:
   engine:
     name: ${ENGINE_NETWORK:-novak_engine}
     external: ${ENGINE_NETWORK_EXTERNAL:-false}
+  # Between Keyhole and its key check only. internal: no route out, for a young binary that needs none.
+  keyhole:
+    internal: true
 
 volumes:
   open-webui:
@@ -790,3 +863,7 @@ volumes:
   llamacpp-config:
   llamacpp-models:
   llamacpp-cache:
+  keyhole-app:
+  keyhole-models:
+  keyhole-data:
+  keyhole-source:

@@ -69,6 +69,51 @@ engines:
 Then `novak router apply` and `novak up`. Several roles may share one model: clients keep their names and
 nothing extra loads. llama.cpp honours `thinking: off`.
 
+## Keyhole, in place of llama.cpp
+
+[Keyhole](https://github.com/iTroy0/Keyhole) runs one Qwen mixture-of-experts model on an AMD GPU (Vulkan)
+and keeps the experts that do not fit in VRAM in RAM. See decision #98 for why it is here.
+
+Measured on an RX 9060 XT (16 GB) with Keyhole 0.1.27 and Qwen4-35B-A3B `UD-Q4_K_M`, the same prompts on
+both engines:
+
+| | llama.cpp | Keyhole |
+|---|---|---|
+| Writing, tokens a second | 28 to 35 | 89 to 107 |
+| First word, new 17,000-token prompt | 35 s | 15 s |
+
+Limits:
+
+- One model, and one request at a time.
+- Sampling is the model's own: a request's temperature is ignored.
+- A JSON schema is asked for, not enforced. Ten of ten replies were valid on the model above.
+- llama.cpp's built-in web chat page is not there.
+- A young project, and its Linux build is called a preview.
+
+### Setting it up
+
+1. Download the Linux release from Keyhole's releases page, check it against the published SHA-256, and
+   unpack it. Set `KEYHOLE_APP_DIR` to the folder that holds `keyhole-cli`.
+2. Set `KEYHOLE_MODELS_DIR`. Keyhole's `docs/setup.md` lists the folder and file names it expects. The
+   vision file is `mmproj-F16.gguf`, not the BF16 one llama.cpp can use.
+3. If the model files are links into another folder, such as a Hugging Face cache, set `KEYHOLE_SOURCE_DIR`
+   to that folder. It is mounted at `/hf`, so the links must point there.
+4. Set `KEYHOLE_DATA_DIR`, then `LLAMACPP_ENABLED=false` and `KEYHOLE_ENABLED=true`, and run `novak up`.
+
+Clients need no change. The `keyhole` service takes llama.cpp's address, port and network name from
+`LLAMACPP_BIND`, `LLAMACPP_PORT` and `LLAMACPP_NETWORK_ALIAS`, and accepts the keys in llama.cpp's
+`api-keys.txt`. If clients used the name `llamacpp` and no alias is set, set `KEYHOLE_NETWORK_ALIAS=llamacpp`.
+The router keeps its `llamacpp` engine entry: Keyhole answers to whatever model name a request gives.
+
+To go back, set `KEYHOLE_ENABLED=false` and `LLAMACPP_ENABLED=true`, and run `novak up`.
+
+### Keys
+
+Keyhole accepts a single key, so `keyproxy/proxy.py` stands in front of it. It checks a request against
+`api-keys.txt` and forwards it with Keyhole's own key, which is made on first start and kept in
+`KEYHOLE_DATA_DIR`. Remove a line from the file to revoke that key; no restart is needed. Keyhole itself is
+on a network with no route out, reachable only by the proxy.
+
 ## Same model role, different engine — this is the point
 
 The router doesn't care which engine answers `chat`, `deep`, or `ha-voice`

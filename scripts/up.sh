@@ -313,6 +313,13 @@ fi
 if [ "$(envval LLAMACPP_ENABLED)" = "true" ]; then
   profiles+=(llamacpp)
 fi
+if [ "$(envval KEYHOLE_ENABLED)" = "true" ]; then
+  if [ "$(envval LLAMACPP_ENABLED)" = "true" ]; then
+    ui_skip_later "keyhole" "llama.cpp is also enabled: set LLAMACPP_ENABLED=false to use Keyhole"
+  else
+    profiles+=(keyhole)
+  fi
+fi
 if [ "$(envval HERMES_ENABLED)" = "true" ]; then
   profiles+=(hermes)
 fi
@@ -354,11 +361,28 @@ if [ ${#ui_skipped_names[@]} -gt 0 ]; then
 fi
 
 # Bind-mounted code (see lib/rev.sh): a pull that changes it must recreate its service.
-export GATEWAY_CODE_REV INGEST_CODE_REV PERSONA_CODE_REV ROUTER_CODE_REV
+export GATEWAY_CODE_REV INGEST_CODE_REV PERSONA_CODE_REV ROUTER_CODE_REV KEYPROXY_CODE_REV
 GATEWAY_CODE_REV="$(code_rev gateway/novak_gateway gateway/Dockerfile)"
 INGEST_CODE_REV="$(code_rev ingest/novak_ingest ingest/Dockerfile)"
 PERSONA_CODE_REV="$(code_rev persona/server.py)"
 ROUTER_CODE_REV="$(code_rev router)"
+KEYPROXY_CODE_REV="$(code_rev keyproxy)"
+
+# llama.cpp and Keyhole each expect the whole GPU, and can share a network name. Compose leaves a service
+# whose profile was switched off running, so the one not chosen is stopped here.
+_other_engine=()
+case " ${profiles[*]-} " in
+  *" keyhole "*)
+    _n="$(envval LLAMACPP_CONTAINER_NAME)"; _other_engine=("${_n:-novak-llamacpp}") ;;
+  *" llamacpp "*)
+    _n="$(envval KEYHOLE_CONTAINER_NAME)"; _m="$(envval KEYHOLE_ENGINE_CONTAINER_NAME)"
+    _other_engine=("${_n:-novak-keyhole}" "${_m:-novak-keyhole-engine}") ;;
+esac
+for _c in ${_other_engine[@]+"${_other_engine[@]}"}; do
+  if [ "$(docker inspect -f '{{.State.Running}}' "$_c" 2>/dev/null)" = "true" ]; then
+    docker stop "$_c" >/dev/null && ui_ok "stopped $_c: the other engine is selected"
+  fi
+done
 
 # Open WebUI does not keep tool connections made through its API (OWUI_PERSISTENT_CONFIG=false makes the
 # environment authoritative, decision #66), so it is given them in its environment, where they survive any

@@ -560,7 +560,7 @@ services:
   router:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-router"
     profiles: ["router"]
-    image: ghcr.io/berriai/litellm@sha256:985c86adab944dc7d8dc88ff8a1b8d325c221b196c965ab1747f29eb5a33fc07
+    image: ghcr.io/berriai/litellm@sha256:77a5829661ef3bcf03ba661ce9e59668ceaab6e1d1dc6dc52b14811209c43110
     restart: unless-stopped
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     # `engine` is how it reaches a model server outside this stack (ENGINE_NETWORK, decision #94).

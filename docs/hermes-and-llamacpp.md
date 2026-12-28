@@ -14,7 +14,8 @@ Both are optional. Once enabled, `novak up`, `down`, `update` and `adopt` cover 
 | `HERMES_DATA_DIR` | Everything Hermes keeps |
 | `NOVAK_SERVICES` | If set, add `llamacpp hermes` |
 
-The llama.cpp service assumes an AMD GPU (`/dev/kfd`, `/dev/dri`).
+The llama.cpp service assumes an AMD GPU (`/dev/kfd`, `/dev/dri`). Keyhole can take its place: see
+[engines.md](engines.md).
 
 `novak backup` does not include either data directory. Back them up separately.
 

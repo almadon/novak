@@ -9,6 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: Optional `keyhole` engine in place of `llamacpp`, with a key check that accepts llama.cpp's keys.
+  See docs/engines.md and decision #98.
 - **Added**: `novak config check` and `novak config tidy` for `.env`.
 - **Fixed**: `novak update` no longer re-adds secrets to `.env` on Linux, which piled up repeated comments.
 - **Added**: `NOVAK_BIND` publishes every client-facing port on one address. Hindsight stays as it was.

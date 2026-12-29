@@ -123,6 +123,14 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
         # POST -----------------------------------------------------------------
         def do_POST(self):
             path = self.path.split("?", 1)[0]
+            # The one path meant to be published beyond the tailnet (GATEWAY_APPROVAL_URL): it decides and
+            # says only that it did. The page above, with what was asked for, is not reachable through it.
+            if m := re.fullmatch(r"/decide/([\w-]+)/(approve|deny)", path):
+                a = gw.approvals.by_token(m.group(1))
+                if not a:
+                    return self._send(404, "Not found", "text/plain")
+                done = gw.approvals.decide(a["id"], m.group(2) == "approve")
+                return self._send(200 if done else 409, "Recorded." if done else "Already decided.", "text/plain")
             if m := re.fullmatch(r"/approve/([\w-]+)/(approve|deny)", path):
                 a = gw.approvals.by_token(m.group(1))
                 if not a:

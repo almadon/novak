@@ -283,6 +283,21 @@ The notification has Approve and Deny buttons that POST to `GATEWAY_PUBLIC_URL/a
 phone has to be able to reach the gateway (on the tailnet, say). If the server requires a login, give the
 gateway a token that may publish: `novak secret set GATEWAY_NTFY_TOKEN`.
 
+### Answering from outside the tailnet
+
+Set `GATEWAY_APPROVAL_URL` to a public address, for example `https://approve.example`, and have the reverse
+proxy pass **only** this to the gateway, with a rate limit:
+
+```
+POST /decide/<token>/approve
+POST /decide/<token>/deny
+```
+
+The buttons then use that address. A tap on the notification still opens the review page at
+`GATEWAY_PUBLIC_URL`, which stays private, and `/decide/` answers with no detail about the request. The token
+is the only credential: it is long and random, decides once, and expires with the request. Anyone who can read
+the topic can use it from anywhere, so the topic's access rules matter more here.
+
 **Keep the topic private.** Each notification carries the token that decides it, so anyone who can read the
 topic can approve. Run your own ntfy server with `auth-default-access: deny-all`, and give read access only
 to your phone. The agent being held must not have it.

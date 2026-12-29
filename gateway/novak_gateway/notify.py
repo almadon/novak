@@ -146,3 +146,35 @@ def send(person_notify: dict, default: dict, ha_url: str, ha_token: str,
               "delivery": {"mobile_push": {"data": mobile}}})
         return "supernotify:" + ",".join(target)
     return f"unknown notification kind {kind!r}"
+
+
+def inform(person_notify: dict, default: dict, ha_url: str, ha_token: str,
+           title: str, message: str, post=_post) -> str:
+    """A message that asks for nothing (the result of something that ran later). Same channels as `send`, no buttons."""
+    cfg = person_notify or default or {}
+    kind = cfg.get("kind")
+    if kind == "ntfy":
+        if not (cfg.get("url") and cfg.get("topic")):
+            raise RuntimeError("ntfy channel needs a url and a topic")
+        post(cfg["url"], cfg.get("token", ""), "/", {"topic": cfg["topic"], "title": title, "message": message})
+        return f"ntfy:{cfg['topic']}"
+    if not (ha_url and ha_token and kind):
+        return "no notification channel configured"
+    if kind == "ticker":
+        post(ha_url, ha_token, "/api/services/ticker/notify",
+             {"category": cfg.get("category", "general"), "title": title, "message": message})
+        return f"ticker:{cfg.get('category', 'general')}"
+    if kind == "ha":
+        services = cfg["service"] if isinstance(cfg["service"], list) else [cfg["service"]]
+        for svc in services:
+            post(ha_url, ha_token, f"/api/services/notify/{str(svc).removeprefix('notify.')}",
+                 {"title": title, "message": message})
+        return "ha:" + ",".join(str(x) for x in services)
+    if kind == "supernotify":
+        target = cfg.get("target") or []
+        target = [target] if isinstance(target, str) else list(target)
+        post(ha_url, ha_token, "/api/services/supernotify/notify",
+             {"title": title, "message": message, "target": target, "delivery_selection": "explicit",
+              "delivery": {"mobile_push": {}}})
+        return "supernotify:" + ",".join(target)
+    return f"unknown notification kind {kind!r}"

@@ -1,5 +1,6 @@
 """The gateway's logic, independent of HTTP: what a caller sees and may do."""
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -9,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from . import directory, guard as guard_mod, notify as notify_mod, slim, status
+from .auth import Identity
 from .changes import Changes
 from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
@@ -22,6 +24,14 @@ from . import web as web_mod
 from .web import ALIAS as WEB_ALIAS, Web
 
 SEP = "__"
+
+# What a caller is told when nothing was changed, by the verdict on the request.
+NOT_DONE = {
+    "denied": "The person declined, so nothing was changed.",
+    "expired": "No confirmation arrived in time, so nothing was changed. Ask them to confirm on their phone and try again.",
+    "unsent": "The request could not be sent to the person's phone, so nothing was changed. Tell them the "
+              "notification is not working; asking again will not help until it is fixed.",
+}
 TOOLS_TTL_S = 60
 DOWN_TTL_S = 30          # a service that just failed is not tried again on every chat
 PROTOCOL = "2025-03-26"
@@ -35,7 +45,7 @@ class Gateway:
     def __init__(self, registry_dir, audit, approvals, public_url, env=os.environ,
                  notifier=notify_mod.send, upstream_factory=Upstream, clock=time.time,
                  helper_reader=notify_mod.read_state, helper_poll_s=1.5, publisher=notify_mod._post,
-                 ha_factory=HAClient, mail_factory=MailFlowClient):
+                 ha_factory=HAClient, mail_factory=MailFlowClient, informer=notify_mod.inform):
         self.registry_dir = Path(registry_dir)
         self.audit, self.approvals = audit, approvals
         self.public_url, self.env, self.notifier = public_url.rstrip("/"), env, notifier
@@ -45,6 +55,7 @@ class Gateway:
         self._upstreams: dict[str, Upstream] = {}
         self._tools: dict[str, tuple[float, list]] = {}
         self.ha_factory = ha_factory
+        self.informer = informer
         self.mail_factory = mail_factory
         self._down: dict[str, tuple[float, str]] = {}
         self.mail = Mail(self)
@@ -313,8 +324,8 @@ class Gateway:
                                          f"Mail: {asked['action']}"[:120], "; ".join(asked["messages"])[:600])
                 if decision != "approved":
                     self.audit.record(identity, MAIL_ALIAS, tool, kind, decision, ms=(self.clock() - t0) * 1000, args=args)
-                    return text_result({"denied": "The person declined, so nothing was changed.",
-                                        "expired": "No confirmation arrived in time, so nothing was changed."}[decision], True)
+                    return text_result(NOT_DONE[decision].replace(
+                        " Ask them to confirm on their phone and try again.", ""), True)
             result = self.mail.call(client, identity.name, tool, args)
             outcome = "error" if result.get("isError") else "ok"
         except Exception as exc:
@@ -381,13 +392,17 @@ class Gateway:
             if identity.kind == "household":
                 self.audit.record(identity, entry.name, tool, kind, "denied", "household cannot confirm", args=args)
                 return text_result("This removes something and needs a signed-in person to confirm it.", True)
-            verdict = self._confirm(identity, entry, tool, args)
+            waiting = self.approvals.find_queued(identity.name, entry.name, tool, args)
+            if waiting:
+                return text_result(self._queued_text(waiting["queued_until"], again=True))
+            park = self._queue_plan(identity, entry, tool, args)
+            verdict = self._confirm(identity, entry, tool, args, park=park)
+            if verdict == "queued":
+                self.audit.record(identity, entry.name, tool, kind, "queued", ms=(self.clock() - t0) * 1000, args=args)
+                return text_result(self._queued_text(int(self.clock() + park["hours"] * 3600)))
             if verdict != "approved":
                 self.audit.record(identity, entry.name, tool, kind, verdict, ms=(self.clock() - t0) * 1000, args=args)
-                msg = {"denied": "The person declined, so nothing was changed.",
-                       "expired": "No confirmation arrived in time, so nothing was changed. "
-                                  "Ask them to confirm on their phone and try again."}[verdict]
-                return text_result(msg, True)
+                return text_result(NOT_DONE[verdict], True)
             decision = "approved"
         else:
             decision = "allowed"
@@ -400,7 +415,7 @@ class Gateway:
                           (self.clock() - t0) * 1000, args)
         return result
 
-    def _confirm(self, identity, entry, tool, args, title=None, summary=None) -> str:
+    def _confirm(self, identity, entry, tool, args, title=None, summary=None, park=None) -> str:
         pending = self.approvals.create(identity.name, entry.name, tool, args)
         url = f"{self.public_url}/approve/{pending['token']}"
         person = identity.person
@@ -427,6 +442,10 @@ class Gateway:
         except Exception as exc:
             sent = f"notification failed: {exc}"
         self.audit.record(identity, entry.name, tool, "destructive", "held", sent)
+        if sent.startswith(("notification failed", "no notification channel", "unknown notification kind")):
+            # Nobody has been asked, so waiting would only keep the caller (and a model) hanging for nothing.
+            self.approvals.decide_unsent(pending["id"])
+            return "unsent"
         timeout = float(self.dir.settings.get("confirm_timeout_s", 180))
         helper = self.dir.settings.get("approval_helper")
         have_ha = bool(self.env.get("GATEWAY_HA_URL") and self.env.get("GATEWAY_HA_TOKEN"))
@@ -436,10 +455,103 @@ class Gateway:
         if shown:
             self._show_pending(shown, pending, notify_mod.describe(entry.name, tool, args))
         try:
-            return self.approvals.wait(pending["id"], timeout)
+            return self.approvals.wait(pending["id"], timeout, park)
         finally:
             if shown:
                 self._clear_pending(shown, pending)
+
+    # Queued requests ----------------------------------------------------------
+    def _queue_plan(self, identity, entry, tool, args):
+        """If an unanswered request for this call may wait for a later yes: {"fingerprint", "hours"}, else
+        None. It may wait only when `queue.checks` in gateway.yaml says how to read the item back, the item
+        can be read now, and the person has fewer than `max_waiting` waiting already."""
+        cfg = self.dir.settings.get("queue") or {}
+        check = self._queue_check(entry.name, tool)
+        if not check or identity.kind != "person" or not cfg.get("hours"):
+            return None
+        if self.approvals.queued_count(identity.name) >= int(cfg.get("max_waiting", 10)):
+            return None
+        fingerprint = self._fingerprint(entry, check, args)
+        return {"fingerprint": fingerprint, "hours": float(cfg["hours"])} if fingerprint else None
+
+    def _queue_check(self, entry_name, tool):
+        for check in (self.dir.settings.get("queue") or {}).get("checks") or []:
+            if fnmatch.fnmatchcase(entry_name, check.get("entries", "")) and tool in (check.get("tools") or []):
+                return check
+        return None
+
+    def _fingerprint(self, entry, check, args):
+        """A hash of what the item looks like now, or None if it cannot be read (then nothing is queued, or
+        run: a request that cannot be checked is not acted on later)."""
+        read = check.get("read") or {}
+        try:
+            wanted = {k: (args or {}).get(v[1:-1]) if isinstance(v, str) and v.startswith("{") and v.endswith("}") else v
+                      for k, v in (read.get("args") or {}).items()}
+            if any(v is None for v in wanted.values()):
+                return None
+            result = self._upstream(entry).call("tools/call", {"name": read["tool"], "arguments": wanted})
+        except Exception:
+            return None
+        if result.get("isError"):
+            return None
+        text = "".join(c.get("text", "") for c in result.get("content") or [] if isinstance(c, dict))
+        return hashlib.sha256(text.encode()).hexdigest() if text else None
+
+    def _queued_text(self, until, again=False) -> str:
+        hours = max(1, round((until - self.clock()) / 3600))
+        return (("This is already waiting for the person's yes. " if again else "The person has not answered yet. ")
+                + f"Nothing has been changed. It stays open for about {hours} hours; if they approve and the item "
+                "is unchanged by then, it will be done and they will be told. Do not ask again.")
+
+    def decide(self, aid, approve: bool) -> bool:
+        """Records a yes or no. A yes to a queued request runs it now, in the background."""
+        prior = self.approvals.settle(aid, approve)
+        if prior == "queued" and approve:
+            threading.Thread(target=self.run_queued, args=(aid,), daemon=True).start()
+        return prior is not None
+
+    def run_queued(self, aid):
+        """The person said yes after the caller stopped waiting. Runs the call once, if the item is still as
+        it was and the person may still do it, and tells them what happened either way."""
+        if not self.approvals.claim(aid):
+            return
+        row = self.approvals.get(aid)
+        person = self.dir.people.get(row["person"])
+        entry = self.dir.entries.get(row["entry"])
+        args = json.loads(row["args"] or "{}")
+        identity = Identity("person", row["person"], "approval", person)
+        t0 = self.clock()
+        what = notify_mod.describe(row["entry"], row["tool"], args)
+        if not person or not entry or entry.name not in person.entries or not directory.tool_allowed(
+                self.dir.settings.get("tool_filters"), entry.name, row["tool"]):
+            outcome = "skipped: this is no longer something that person can do"
+        else:
+            check = self._queue_check(entry.name, row["tool"])
+            now = self._fingerprint(entry, check, args) if check else None
+            if now != row["fingerprint"]:
+                outcome = "skipped: the item changed or is gone since it was asked for"
+            else:
+                try:
+                    result = self._upstream(entry).call("tools/call", {"name": row["tool"], "arguments": args})
+                    outcome = "failed: " + "".join(c.get("text", "") for c in result.get("content") or [])[:200] \
+                        if result.get("isError") else "done"
+                except Exception as exc:
+                    outcome = f"failed: {exc}"
+        self.approvals.finish(aid, outcome)
+        self.audit.record(identity, row["entry"], row["tool"], "destructive", "approved", outcome,
+                          (self.clock() - t0) * 1000, args)
+        say = {"done": "Done.", }.get(outcome, outcome[0].upper() + outcome[1:] + ".")
+        try:
+            self.informer((person.notify if person else {}) and self._inform_cfg(person.notify),
+                          self._inform_cfg(self.dir.settings.get("notify_default") or {}),
+                          self.env.get("GATEWAY_HA_URL", ""), self.env.get("GATEWAY_HA_TOKEN", ""),
+                          "Approved request: " + ("done" if outcome == "done" else "not done"), f"{what}. {say}")
+        except Exception as exc:
+            self.audit.record(identity, row["entry"], row["tool"], "destructive", "approved", f"result not sent: {exc}")
+
+    def _inform_cfg(self, cfg):
+        cfg = notify_mod.expand(cfg, self.dir.settings.get("notify_groups") or {})
+        return {**cfg, "token": self.env.get("GATEWAY_NTFY_TOKEN", "")} if cfg.get("kind") == "ntfy" else cfg
 
     def _set_helper(self, entity, value):
         self.publisher(self.env["GATEWAY_HA_URL"], self.env["GATEWAY_HA_TOKEN"], "/api/services/input_text/set_value",

@@ -251,7 +251,8 @@ class Devices:
             names = ", ".join(d.name for d, _, _ in plans)
             verdict = confirm("Confirm: turn off heating and cooling", f"Turn off: {names}")
             if verdict != "approved":
-                why = "The person declined" if verdict == "denied" else "No confirmation arrived in time"
+                why = {"denied": "The person declined", "unsent": "The request could not be sent to their phone"}.get(
+                    verdict, "No confirmation arrived in time")
                 return _text(f"{why}, so nothing was changed.", True)
         errors = {}
         for d, new_mode, setpoints in plans:
@@ -390,7 +391,8 @@ class Devices:
             why = f"it also changes: {', '.join(others)}" if others else "it does not list what it changes"
             verdict = confirm(f"Confirm scene: {scene.name}", f"Run '{scene.name}'? {why}.")
             if verdict != "approved":
-                said = "The person declined" if verdict == "denied" else "No confirmation arrived in time"
+                said = {"denied": "The person declined", "unsent": "The request could not be sent to their phone"}.get(
+                    verdict, "No confirmation arrived in time")
                 return _text(f"{said}, so the scene was not run.", True)
         return self._send([scene], lambda d: ha.call_service("scene", "turn_on", d.id, {}), "Told to run")
 

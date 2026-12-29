@@ -12,6 +12,14 @@ gateway:
   # updates and moves.
   confirm: [destructive]
   confirm_timeout_s: 180
+  # An unanswered request can wait for a later yes (docs/gateway.md, "Queued approvals"). Off unless this
+  # block is set. A tool is queued only if `checks` says how to read its item back.
+  # queue:
+  #   hours: 24
+  #   max_waiting: 10
+  #   checks:
+  #     - {entries: "outline-*", tools: [delete_document], read: {tool: fetch, args: {resource: document, id: "{id}"}}}
+  #     - {entries: "tududi-*", tools: [delete_task], read: {tool: get_task, args: {id: "{id}"}}}
 
   # Used when a person has no notify block of their own. ntfy, with no Home Assistant involved:
   #   {kind: ntfy, url: "http://ntfy.example:8080", topic: novak-approvals}

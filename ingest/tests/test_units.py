@@ -92,6 +92,20 @@ class IdleTests(unittest.TestCase):
         calls = iter([False, False, True])
         self.assertFalse(busy.wait(lambda: next(calls)))
 
+    def test_keyhole_probe_is_busy_while_a_request_runs(self):
+        import io
+        from unittest import mock
+        for seen, idle_now in (({"in_flight": 1, "last_use": None}, False),
+                               ({"in_flight": 0, "last_use": 900}, False),
+                               ({"in_flight": 0, "last_use": 100}, True),
+                               ({"in_flight": 0, "last_use": None}, True)):
+            with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(seen).encode())):
+                g = idle.IdleGate(idle.keyhole_probe("http://k"), 180, 1, clock=lambda: 1000)
+                g.own_last = 999   # even just after our own call, a running request is someone else's
+                if seen["last_use"]:
+                    g.own_last = 0
+                self.assertEqual(g.is_idle(), idle_now, seen)
+
     def test_unreachable_probe_is_not_idle(self):
         def boom():
             raise OSError("down")

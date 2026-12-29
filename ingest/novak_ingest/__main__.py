@@ -14,8 +14,12 @@ from .worker import Worker
 
 def build_gate(s):
     cfg = s.cfg["idle"]
-    probe = (idle.ollama_probe(s.ollama_url, s.keep_alive_s)
-             if cfg["probe"] == "ollama" else idle.always_idle_probe())
+    if cfg["probe"] == "ollama":
+        probe = idle.ollama_probe(s.ollama_url, s.keep_alive_s)
+    elif cfg["probe"] == "keyhole":
+        probe = idle.keyhole_probe(s.activity_url)
+    else:
+        probe = idle.always_idle_probe()
     return idle.IdleGate(probe, cfg["quiet_s"], cfg["poll_s"])
 
 
@@ -72,7 +76,7 @@ def main():
         gate = build_gate(s)
         last = gate.last_foreign_use()
         print("idle" if gate.is_idle() else "busy",
-              "| last model use:", "never" if last is None else f"{time.time() - last:.0f}s ago",
+              "| last model use:", "never" if last is None else f"{max(0.0, time.time() - last):.0f}s ago",
               f"| quiet window {gate.quiet_s:.0f}s")
     elif cmd == "mcp-tools":  # verify a sink's tool names against the live server
         import os

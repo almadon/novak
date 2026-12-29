@@ -28,7 +28,7 @@ class Env:
         cfg = _merge(__import__("copy").deepcopy(DEFAULTS), {"sinks": sinks or []})   # tests edit cfg in place
         self.settings = Settings(
             data=self.dir, token="secret", public_url="http://spire:13409", stt_url="http://stt",
-            llm_base_url="http://router", llm_api_key="none", ollama_url="http://ollama",
+            llm_base_url="http://router", llm_api_key="none", ollama_url="http://ollama", activity_url="http://keyhole:8001",
             keep_alive_s=86400, ha_url="http://ha", ha_token="t", ha_target="mobile_app_x",
             ticker_category="general",
             max_upload_mb=1, cfg=cfg)

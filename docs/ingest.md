@@ -31,6 +31,10 @@ only when no model has been used for a quiet window (180 seconds by default).
   unit during a long answer, and Whisper runs at the lowest CPU share. It does
   not cover a single request longer than the quiet window (a `deep` answer
   that thinks for over three minutes). A router-side in-flight counter would.
+- **On Keyhole there is no Ollama to ask.** Set `idle.probe: keyhole` in the deployed
+  `registry/ingest.yaml`. The key check in front of Keyhole then reports how many requests are running and
+  when the last one ended, so a request in flight counts as busy. Model lists and health checks do not.
+  If llama.cpp or Keyhole is not answering this, ingest waits.
 - **Summaries use the `chat` role, not `deep`.** `chat` is already resident.
   Loading the 27B `deep` model evicts the chat and task models (decision #56),
   which would make the next Open WebUI turn pay a reload. Change `summary.role`

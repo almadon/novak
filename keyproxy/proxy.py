@@ -9,21 +9,31 @@ engines changes no client. The file is read again when it changes: removing a li
 One request per connection, both ways, so no request can follow a checked one unchecked. The reply is
 passed on as it arrives, which keeps streaming, and a client that goes away closes the upstream
 connection, which stops the generation.
+
+A second port, not published, says whether the model is in use, so passive work such as ingest can wait.
 """
 import asyncio
 import hmac
+import json
 import os
+import time
 
 KEYS_FILE = os.environ.get("KEYPROXY_KEYS_FILE", "/appconfig/api-keys.txt")
 UPSTREAM_KEY_FILE = os.environ.get("KEYPROXY_UPSTREAM_KEY_FILE", "/keyhole-data/internal-key")
 UPSTREAM_HOST = os.environ.get("KEYPROXY_UPSTREAM_HOST", "keyhole-engine")
 UPSTREAM_PORT = int(os.environ.get("KEYPROXY_UPSTREAM_PORT", "8000"))
 LISTEN_PORT = int(os.environ.get("KEYPROXY_PORT", "8000"))
+ACTIVITY_PORT = int(os.environ.get("KEYPROXY_ACTIVITY_PORT", "8001"))
 OPEN_PATHS = ("/health", "/v1/health")   # open on llama.cpp too
 MAX_HEAD = 64 * 1024
 HEAD_TIMEOUT = 30
 
 _keys_cache = (None, [])
+
+# Requests being answered, and when the last one ended. Only checked POSTs count: health checks and model
+# lists are not use of the model.
+_in_flight = 0
+_last_use = None
 
 
 def client_keys() -> list:
@@ -178,7 +188,15 @@ async def handle(reader, writer):
         if len(lengths) > 1 or (lengths and any(n == b"transfer-encoding" for n, _ in headers)):
             await reply(writer, "400 Bad Request", "ambiguous request length")
             return
-        await forward(reader, writer, first, headers)
+        global _in_flight, _last_use
+        counted = method == b"POST"
+        _in_flight += counted
+        try:
+            await forward(reader, writer, first, headers)
+        finally:
+            if counted:
+                _in_flight -= 1
+                _last_use = time.time()
     except (ValueError, asyncio.LimitOverrunError):
         try:
             await reply(writer, "400 Bad Request", "bad request")
@@ -190,8 +208,24 @@ async def handle(reader, writer):
         writer.close()
 
 
+async def activity(reader, writer):
+    """Any request is answered with the counts: nothing in them is private enough to need a key."""
+    try:
+        await asyncio.wait_for(read_head(reader), HEAD_TIMEOUT)
+        body = json.dumps({"in_flight": _in_flight, "last_use": _last_use}).encode()
+        writer.write(f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+                     f"Connection: close\r\n\r\n".encode() + body)
+        await writer.drain()
+    except (ValueError, asyncio.LimitOverrunError, ConnectionError, asyncio.IncompleteReadError,
+            asyncio.TimeoutError):
+        pass
+    finally:
+        writer.close()
+
+
 async def main():
     server = await asyncio.start_server(handle, "0.0.0.0", LISTEN_PORT, limit=MAX_HEAD)
+    await asyncio.start_server(activity, "0.0.0.0", ACTIVITY_PORT, limit=MAX_HEAD)
     print(f"keyproxy: listening on {LISTEN_PORT}, {len(client_keys())} client key(s)", flush=True)
     async with server:
         await server.serve_forever()

@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from . import directory, guard as guard_mod, notify as notify_mod, slim, status
 from .auth import Identity
 from .changes import Changes
+from .signin import Shared as SigninShared, SignIn, default_http
 from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
 from .tasks import ALIAS as TASKS_ALIAS, Tasks
@@ -45,7 +46,8 @@ class Gateway:
     def __init__(self, registry_dir, audit, approvals, public_url, env=os.environ,
                  notifier=notify_mod.send, upstream_factory=Upstream, clock=time.time,
                  helper_reader=notify_mod.read_state, helper_poll_s=1.5, publisher=notify_mod._post,
-                 ha_factory=HAClient, mail_factory=MailFlowClient, informer=notify_mod.inform):
+                 ha_factory=HAClient, mail_factory=MailFlowClient, informer=notify_mod.inform,
+                 signin_http=default_http):
         self.registry_dir = Path(registry_dir)
         self.audit, self.approvals = audit, approvals
         self.public_url, self.env, self.notifier = public_url.rstrip("/"), env, notifier
@@ -56,6 +58,7 @@ class Gateway:
         self._tools: dict[str, tuple[float, list]] = {}
         self.ha_factory = ha_factory
         self.informer = informer
+        self.signin_http, self._signin_shared = signin_http, SigninShared()
         self.mail_factory = mail_factory
         self._down: dict[str, tuple[float, str]] = {}
         self.mail = Mail(self)
@@ -417,7 +420,8 @@ class Gateway:
 
     def _confirm(self, identity, entry, tool, args, title=None, summary=None, park=None) -> str:
         pending = self.approvals.create(identity.name, entry.name, tool, args)
-        url = f"{self.public_url}/approve/{pending['token']}"
+        review = self.signin()
+        url = f"{review.base if review else self.public_url}/approve/{pending['token']}"
         person = identity.person
         try:
             groups = self.dir.settings.get("notify_groups") or {}
@@ -459,6 +463,14 @@ class Gateway:
         finally:
             if shown:
                 self._clear_pending(shown, pending)
+
+    def signin(self):
+        """Pocket ID sign-in for the review page, or None when `signin:` is not set up. The page lives on the
+        approval address when there is one, so it works away from the tailnet."""
+        base = (self.env.get("GATEWAY_APPROVAL_URL", "") or self.public_url).rstrip("/")
+        s = SignIn(self.dir.settings.get("signin") or {}, self.env, base, self._signin_shared, self.dir.find_person,
+                   self.signin_http, self.clock, self.dir.settings.get("username_claim", "preferred_username"))
+        return s if s.configured else None
 
     # Queued requests ----------------------------------------------------------
     def _queue_plan(self, identity, entry, tool, args):

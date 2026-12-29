@@ -12,6 +12,10 @@ gateway:
   # updates and moves.
   confirm: [destructive]
   confirm_timeout_s: 180
+  # Sign in to the approval review page with Pocket ID (docs/gateway.md, "Signing in to the review page").
+  # signin:
+  #   issuer: https://pocket-id.example
+  #   client_id: <the Pocket ID client for this page>
   # An unanswered request can wait for a later yes (docs/gateway.md, "Queued approvals"). Off unless this
   # block is set. A tool is queued only if `checks` says how to read its item back.
   # queue:

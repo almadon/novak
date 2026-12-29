@@ -6,6 +6,7 @@ import time
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from .signin import SignInError
 from .auth import AuthError, authenticate
 from .changes import ChangeError
 from .directory import key_matches, validate
@@ -48,7 +49,11 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                                         "bearer_methods_supported": ["header"]})
             if path == "/admin/today":
                 return self._admin_today()
+            if path == "/auth/callback":
+                return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
+                if not self._review_allowed(m.group(1)):
+                    return
                 return self._approval_page(m.group(1))
             if path.startswith("/mcp"):
                 return self._send(405, {"error": "this endpoint takes POST"}, headers={"Allow": "POST"})
@@ -97,6 +102,48 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 return self._send(exc.status, {"error": exc.message})
             self._send(202, {"status": "asked"})
 
+        def _redirect(self, to, headers=None):
+            self._send(302, b"", "text/plain", {"Location": to, "Cache-Control": "no-store", **(headers or {})})
+
+        def _review_allowed(self, token, post=False) -> bool:
+            """With Pocket ID sign-in on, the review page and its buttons are for the person the request
+            belongs to. Sends the reply itself when the answer is no."""
+            a = gw.approvals.by_token(token)
+            if not a:
+                self._send(404, "Not found", "text/plain")
+                return False
+            si = gw.signin()
+            if not si:
+                return True
+            who = si.person_from(self.headers.get("Cookie", ""))
+            if who == a["person"]:
+                return True
+            if who:
+                self._send(403, "This request is not yours to answer.", "text/plain")
+            elif post:
+                self._send(401, "Sign in first: open the review link again.", "text/plain")
+            else:
+                try:
+                    self._redirect(si.start(f"/approve/{token}"))
+                except Exception:
+                    self._send(503, "Sign-in is not available right now.", "text/plain")
+            return False
+
+        def _signin_callback(self):
+            si = gw.signin()
+            if not si:
+                return self._send(404, "Not found", "text/plain")
+            q = parse_qs(urlsplit(self.path).query)
+            try:
+                if q.get("error"):
+                    raise SignInError("sign-in was cancelled or refused")
+                person, back = si.finish((q.get("code") or [""])[0], (q.get("state") or [""])[0])
+            except SignInError as exc:
+                return self._send(400, f"Could not sign in: {exc}", "text/plain")
+            except Exception:
+                return self._send(502, "Could not sign in: Pocket ID did not answer properly.", "text/plain")
+            self._redirect(si.base + back, {"Set-Cookie": si.cookie_header(person)})
+
         def _approval_page(self, token, note=""):
             a = gw.approvals.by_token(token)
             if not a:
@@ -132,9 +179,9 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 done = gw.decide(a["id"], m.group(2) == "approve")
                 return self._send(200 if done else 409, "Recorded." if done else "Already decided.", "text/plain")
             if m := re.fullmatch(r"/approve/([\w-]+)/(approve|deny)", path):
+                if not self._review_allowed(m.group(1), post=True):
+                    return
                 a = gw.approvals.by_token(m.group(1))
-                if not a:
-                    return self._send(404, "Not found", "text/plain")
                 done = gw.decide(a["id"], m.group(2) == "approve")
                 return self._approval_page(m.group(1), "Recorded." if done else f"Already {a['status']}.")
             if path == "/admin/changes":

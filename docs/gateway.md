@@ -314,7 +314,7 @@ signin:
 1. In Pocket ID, add an OIDC client for the gateway. Its callback URL is `<address>/auth/callback`, where
    `<address>` is `GATEWAY_APPROVAL_URL` if you set one, else `GATEWAY_PUBLIC_URL`. Use a secret (not a public
    client). Restrict it to the people who approve.
-2. `novak secret set GATEWAY_SIGNIN_CLIENT_SECRET`, then `novak up`.
+2. `novak secret set GATEWAY_APPROVALS_CLIENT_SECRET`, then `novak up`.
 3. The review link in each notification now uses that address, so it works away from the tailnet if the
    address is public. The proxy in front must pass `GET /approve/<token>`, `POST /approve/<token>/approve|deny`
    and `GET /auth/callback`, as well as `POST /decide/<token>/approve|deny`.

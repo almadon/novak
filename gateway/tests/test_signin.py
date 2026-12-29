@@ -18,7 +18,7 @@ class SigninCase(unittest.TestCase):
         self.addCleanup(self.idp.shutdown)
         self.iss = f"http://127.0.0.1:{self.idp.server_port}"
         self.w = World(self, settings={"signin": {"issuer": self.iss, "client_id": "novak-review"}})
-        self.w.env["GATEWAY_SIGNIN_CLIENT_SECRET"] = "client-secret-value"
+        self.w.env["GATEWAY_APPROVALS_CLIENT_SECRET"] = "client-secret-value"
         self.gw = self.w.gw
         self.gw.signin_http = self.idp_http
         self.challenge, self.who = None, "tmeuze"

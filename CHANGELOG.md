@@ -9,6 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: an optional memory proxy gives an agent its own key to the memory engine, limited to the banks
+  you name.
 - **Added**: `GATEWAY_APPROVAL_URL` lets ntfy's approval buttons work from outside the tailnet, through a
   path that only decides.
 - **Added**: Ingest can wait for Keyhole to be quiet (`idle.probe: keyhole`). Without it, ingest on a host

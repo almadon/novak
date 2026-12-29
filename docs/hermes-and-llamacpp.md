@@ -46,3 +46,19 @@ Without their own Tailscale, both are reached on the host's address and the port
   reverse proxy in front: a name such as `hermes.example.com` that resolves to the host's Tailscale IP,
   forwarding to `HERMES_BIND:HERMES_PORT` with WebSockets allowed, and use that name as `webapp.public_url`.
 - Hermes reaches the gateway at `http://gateway:8000/mcp`.
+
+## Limiting Hermes to some memory banks
+
+Hindsight has one key and it opens every bank, so do not give it to Hermes. The memory proxy holds it and
+gives Hermes a second key that reaches only the banks you name.
+
+1. In `.env`: `MEMORY_PROXY_ENABLED=true` and `MEMORY_PROXY_BANKS=<your bank>,household`. If `NOVAK_SERVICES`
+   is set, add `memory-proxy` to it.
+2. `openssl rand -hex 32`, then `novak secret set MEMORY_PROXY_KEY` with that value, then `novak up`.
+3. In Hermes' data folder: set `api_url` in `hindsight/config.json` to `http://memory-proxy:8000`, and
+   `HINDSIGHT_API_KEY` in `.env` to the proxy key. Restart Hermes.
+
+With the proxy key Hermes can save, recall and reflect in those banks. It cannot delete, export, copy a bank
+or add a webhook, and it cannot list other banks. Refused calls are logged by the proxy. Hermes can still
+reach the engine's own port, which refuses it without the shared key, so remove that key from every file
+Hermes can read.

@@ -320,6 +320,9 @@ if [ "$(envval KEYHOLE_ENABLED)" = "true" ]; then
     profiles+=(keyhole)
   fi
 fi
+if [ "$(envval MEMORY_PROXY_ENABLED)" = "true" ]; then
+  profiles+=(memory-proxy)
+fi
 if [ "$(envval HERMES_ENABLED)" = "true" ]; then
   profiles+=(hermes)
 fi
@@ -361,12 +364,13 @@ if [ ${#ui_skipped_names[@]} -gt 0 ]; then
 fi
 
 # Bind-mounted code (see lib/rev.sh): a pull that changes it must recreate its service.
-export GATEWAY_CODE_REV INGEST_CODE_REV PERSONA_CODE_REV ROUTER_CODE_REV KEYPROXY_CODE_REV
+export GATEWAY_CODE_REV INGEST_CODE_REV PERSONA_CODE_REV ROUTER_CODE_REV KEYPROXY_CODE_REV MEMPROXY_CODE_REV
 GATEWAY_CODE_REV="$(code_rev gateway/novak_gateway gateway/Dockerfile)"
 INGEST_CODE_REV="$(code_rev ingest/novak_ingest ingest/Dockerfile)"
 PERSONA_CODE_REV="$(code_rev persona/server.py)"
 ROUTER_CODE_REV="$(code_rev router)"
 KEYPROXY_CODE_REV="$(code_rev keyproxy)"
+MEMPROXY_CODE_REV="$(code_rev memproxy keyproxy)"
 
 # llama.cpp and Keyhole each expect the whole GPU, and can share a network name. Compose leaves a service
 # whose profile was switched off running, so the one not chosen is stopped here.

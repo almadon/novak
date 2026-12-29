@@ -376,7 +376,7 @@ case " ${profiles[*]-} " in
     _n="$(envval LLAMACPP_CONTAINER_NAME)"; _other_engine=("${_n:-novak-llamacpp}") ;;
   *" llamacpp "*)
     _n="$(envval KEYHOLE_CONTAINER_NAME)"; _m="$(envval KEYHOLE_ENGINE_CONTAINER_NAME)"
-    _other_engine=("${_n:-novak-keyhole}" "${_m:-novak-keyhole-engine}") ;;
+    _other_engine=("${_n:-novak-accessproxy}" "${_m:-novak-keyhole-engine}") ;;
 esac
 for _c in ${_other_engine[@]+"${_other_engine[@]}"}; do
   if [ "$(docker inspect -f '{{.State.Running}}' "$_c" 2>/dev/null)" = "true" ]; then

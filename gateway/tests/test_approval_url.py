@@ -14,7 +14,8 @@ class ButtonAddressTests(unittest.TestCase):
         notify.send({}, {"kind": "ntfy", "url": "http://n", "topic": "t", **cfg}, "", "", "T", "B",
                     "http://gw/approve/abc", post=lambda *a: sent.append(a))
         body = sent[0][3]
-        return body["click"], [a["url"] for a in body["actions"]]
+        return [a["url"] for a in body["actions"] if a["action"] == "view"][0], \
+            [a["url"] for a in body["actions"] if a["action"] == "http"]
 
     def test_buttons_use_their_own_address_and_the_review_page_does_not(self):
         click, buttons = self.send(buttons_url="https://pub/decide/abc")

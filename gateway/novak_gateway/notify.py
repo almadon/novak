@@ -80,9 +80,10 @@ def send(person_notify: dict, default: dict, ha_url: str, ha_token: str,
         decide = cfg.get("buttons_url") or url
         actions = [{"action": "http", "label": label, "url": f"{decide}/{verb}", "method": "POST", "clear": True}
                    for label, verb in (("Approve", "approve"), ("Deny", "deny"))]
+        # A tap on the notification itself opens the ntfy app (no `click`); the review page is a third button.
+        actions.append({"action": "view", "label": "Review", "url": url})
         post(cfg["url"], cfg.get("token", ""), "/",
-             {"topic": cfg["topic"], "title": title, "message": message, "priority": 4,
-              "click": url, "actions": actions})
+             {"topic": cfg["topic"], "title": title, "message": message, "priority": 4, "actions": actions})
         return f"ntfy:{cfg['topic']}"
     if not (ha_url and ha_token and kind):
         return "no notification channel configured"

@@ -46,6 +46,14 @@ class QueueCase(unittest.TestCase):
         row = self.gw.approvals.db.execute("SELECT id,token FROM approvals ORDER BY id DESC LIMIT 1").fetchone()
         return self.gw.decide(row["id"], True), row["id"]
 
+    def told(self, secs=5):
+        """The last notification to the person (it follows the outcome by a moment)."""
+        end = time.time() + secs
+        while time.time() < end and not self.informed:
+            time.sleep(0.02)
+        self.assertTrue(self.informed, "the person was never told")
+        return self.informed[-1][5]
+
     def wait_outcome(self, aid, secs=5):
         end = time.time() + secs
         while time.time() < end:
@@ -71,7 +79,7 @@ class QueueTests(QueueCase):
         self.assertEqual(self.wait_outcome(aid), "done")
         self.assertEqual(len(self.deletes()), 1)
         self.assertEqual(self.deletes()[0]["arguments"], {"id": "d1"})
-        self.assertIn("Done", self.informed[-1][5])
+        self.assertIn("Done", self.told())
         self.assertFalse(self.gw.decide(aid, True))              # a second tap does nothing
         self.gw.run_queued(aid)
         self.assertEqual(len(self.deletes()), 1)
@@ -83,7 +91,7 @@ class QueueTests(QueueCase):
         self.assertTrue(ok)
         self.assertTrue(self.wait_outcome(aid).startswith("skipped"))
         self.assertEqual(self.deletes(), [])
-        self.assertIn("changed", self.informed[-1][5])
+        self.assertIn("changed", self.told())
 
     def test_a_late_no_runs_nothing(self):
         self.delete()

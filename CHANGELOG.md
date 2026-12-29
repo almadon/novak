@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: an ntfy approval's tap now opens the ntfy app, and the review page is a third button, Review.
 - **Added**: queued approvals. With a `queue` block in `gateway.yaml`, a removal nobody answered within three
   minutes stays open for hours and runs on a later yes, if the item is unchanged; the person is told the result.
 - **Changed**: a removal whose notification cannot be sent now fails at once instead of waiting out its timeout.

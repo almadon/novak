@@ -422,8 +422,10 @@ class NtfyChannelTests(unittest.TestCase):
         self.assertEqual(out, "ntfy:t")
         url, token, path, body = sent[0]
         self.assertEqual((url, token, path, body["topic"]), ("http://n", "tk", "/", "t"))
-        self.assertEqual([(a["action"], a["method"], a["url"]) for a in body["actions"]],
-                         [("http", "POST", "http://gw/approve/abc/approve"), ("http", "POST", "http://gw/approve/abc/deny")])
+        self.assertEqual([(a["action"], a.get("method"), a["url"]) for a in body["actions"]],
+                         [("http", "POST", "http://gw/approve/abc/approve"), ("http", "POST", "http://gw/approve/abc/deny"),
+                          ("view", None, "http://gw/approve/abc")])
+        self.assertNotIn("click", body)
 
     def test_missing_topic_is_an_error(self):
         with self.assertRaises(RuntimeError):

@@ -309,7 +309,8 @@ notify_default: {kind: ntfy, url: "http://ntfy.example:8080", topic: novak-appro
 ```
 
 The notification has Approve and Deny buttons that POST to `GATEWAY_PUBLIC_URL/approve/<token>/...`, so the
-phone has to be able to reach the gateway (on the tailnet, say). If the server requires a login, give the
+phone has to be able to reach the gateway (on the tailnet, say), and a Review button that opens the review page.
+Tapping the notification itself opens the ntfy app. If the server requires a login, give the
 gateway a token that may publish: `novak secret set GATEWAY_NTFY_TOKEN`.
 
 ### Answering from outside the tailnet
@@ -322,7 +323,7 @@ POST /decide/<token>/approve
 POST /decide/<token>/deny
 ```
 
-The buttons then use that address. A tap on the notification still opens the review page at
+The buttons then use that address. The Review button still opens the page at
 `GATEWAY_PUBLIC_URL`, which stays private, and `/decide/` answers with no detail about the request. The token
 is the only credential: it is long and random, decides once, and expires with the request. Anyone who can read
 the topic can use it from anywhere, so the topic's access rules matter more here.

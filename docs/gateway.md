@@ -299,6 +299,33 @@ queue:
 - **When nobody can be asked** (the notification fails, or no channel is set), the caller gets an error at
   once, whether or not queueing is on.
 
+## Signing in to the review page
+
+The review page says what is being asked for, so it can open only for the person it belongs to. With
+`signin:` in `gateway.yaml` it sends anyone who is not signed in to Pocket ID first, then shows the page only
+if the person who signed in is the one the request is for. Answering from the page needs the same sign-in.
+
+```yaml
+signin:
+  issuer: https://pocket-id.example
+  client_id: <client id>
+```
+
+1. In Pocket ID, add an OIDC client for the gateway. Its callback URL is `<address>/auth/callback`, where
+   `<address>` is `GATEWAY_APPROVAL_URL` if you set one, else `GATEWAY_PUBLIC_URL`. Use a secret (not a public
+   client). Restrict it to the people who approve.
+2. `novak secret set GATEWAY_SIGNIN_CLIENT_SECRET`, then `novak up`.
+3. The review link in each notification now uses that address, so it works away from the tailnet if the
+   address is public. The proxy in front must pass `GET /approve/<token>`, `POST /approve/<token>/approve|deny`
+   and `GET /auth/callback`, as well as `POST /decide/<token>/approve|deny`.
+
+The phone's Approve and Deny buttons do not sign in: a notification button cannot. They carry the request's
+one-time token and use `/decide/`, so anyone who can read your ntfy topic can still answer from the button.
+A session is a cookie that lasts eight hours and is signed with a key made when the gateway starts, so a
+restart signs everyone out. People are matched to Novak's directory by their Pocket ID username or email,
+the same way as a signed-in tool connection. If `signin:` is set but the secret is missing, the page stays as
+before (open by its link) and does not half-protect.
+
 ## Approvals through ntfy
 
 A held action can be approved without Home Assistant. In `gateway.yaml` (or a person's `notify` in

@@ -162,6 +162,7 @@ DEFAULT_SETTINGS = {
     "oidc": {},
     "notify_default": {},
     "queue": {},
+    "signin": {},
 }
 
 

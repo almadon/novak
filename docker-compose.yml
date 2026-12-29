@@ -732,6 +732,11 @@ services:
     environment:
       HOME: /data
       TZ: "${TZ:-UTC}"
+      # The engine keeps one conversation's context. Without parking, any request with another prompt (a chat
+      # title, the router, ingest) makes it read the agent's long conversation again from the start, a minute
+      # for 45,000 tokens. Parking holds that many other contexts in RAM and puts one back in about a second.
+      KEYHOLE_PARK: "${KEYHOLE_PARK:-2}"
+      KEYHOLE_PARK_GB: "${KEYHOLE_PARK_GB:-32}"
     volumes:
       - ${KEYHOLE_APP_DIR:-keyhole-app}:/app
       - ${KEYHOLE_MODELS_DIR:-keyhole-models}:/models

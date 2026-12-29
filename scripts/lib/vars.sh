@@ -28,6 +28,7 @@ SECRET_VARS=(
   INGEST_APPRISE_KEY
   HINDSIGHT_LLM_API_KEY
   INGEST_GATEWAY_KEY
+  MEMORY_PROXY_KEY
   INGEST_HA_TOKEN
   INGEST_TOKEN
   LLAMACPP_API_KEY
@@ -122,6 +123,7 @@ EXTERNAL_SECRETS=(
   HERMES_DASHBOARD_PASSWORD
   INGEST_APPRISE_KEY
   INGEST_GATEWAY_KEY
+  MEMORY_PROXY_KEY
   INGEST_HA_TOKEN
   OIDC_CLIENT_SECRET
   OMLX_API_KEY
@@ -184,6 +186,7 @@ secret_desc() {
     OWUI_ADMIN_API_KEY)         echo "Open WebUI: an admin's API key, for 'novak owui' (Settings, Account, API keys)" ;;
     OWUI_GATEWAY_KEY)           echo "Open WebUI: the gateway client key it presents (novak gateway client open-webui)" ;;
     INGEST_APPRISE_KEY)         echo "Ingest: Apprise configuration key for plain notices (made in Apprise's panel)" ;;
+    MEMORY_PROXY_KEY)           echo "Memory proxy: the key an agent presents; it opens only MEMORY_PROXY_BANKS" ;;
     INGEST_GATEWAY_KEY)         echo "Ingest: trusted gateway client key (novak gateway client ingest)" ;;
     INGEST_HA_TOKEN)            echo "Ingest: Home Assistant token for approval notifications" ;;
     GATEWAY_HA_TOKEN)           echo "Gateway: Home Assistant token for removal-confirmation notifications" ;;

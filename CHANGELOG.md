@@ -12,6 +12,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 - **Added**: queued approvals. With a `queue` block in `gateway.yaml`, a removal nobody answered within three
   minutes stays open for hours and runs on a later yes, if the item is unchanged; the person is told the result.
 - **Changed**: a removal whose notification cannot be sent now fails at once instead of waiting out its timeout.
+- **Added**: an optional memory proxy gives an agent its own key to the memory engine, limited to the banks
+  you name.
 - **Changed**: the Keyhole key proxy's container is now `novak-accessproxy`, so it is not mistaken for the model server (`novak-keyhole-engine`). Its service name and network name are unchanged.
 - **Added**: `GATEWAY_APPROVAL_URL` lets ntfy's approval buttons work from outside the tailnet, through a
   path that only decides.

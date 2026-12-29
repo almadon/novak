@@ -769,6 +769,29 @@ services:
     volumes:
       - ${HERMES_DATA_DIR:-hermes-data}:/opt/data
 
+  # ── Memory proxy (optional) ────────────────────────────────────────────
+  # Hindsight's one key opens every bank, so an agent is not given it. This holds it and lets a second key
+  # reach only the named banks (memproxy/memproxy.py, docs/hermes-and-llamacpp.md).
+  memory-proxy:
+    profiles: ["memory-proxy"]
+    image: python@sha256:df4a11766eb1fc814c2c6ee97f40f2b1344721187b8ba625cd4339577823c1c3
+    container_name: "${MEMORY_PROXY_CONTAINER_NAME:-novak-memproxy}"
+    restart: unless-stopped
+    command: ["python", "-u", "/app/memproxy.py"]
+    environment:
+      MEMPROXY_KEY: "${MEMORY_PROXY_KEY:-}"
+      MEMPROXY_BANKS: "${MEMORY_PROXY_BANKS:-}"
+      MEMPROXY_UPSTREAM_KEY: "${HINDSIGHT_API_KEY:-}"
+      MEMPROXY_CODE_REV: "${MEMPROXY_CODE_REV:-}"   # see scripts/lib/rev.sh
+    volumes:
+      - ${REPO_DIR}/keyproxy/proxy.py:/app/proxy.py:ro
+      - ${REPO_DIR}/memproxy/memproxy.py:/app/memproxy.py:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+
   # ── Ollama (Linux/GPU engine) ──────────────────────────────────────────
   # Optional sibling to oMLX (decision #28/#33): oMLX only runs on Apple
   # Silicon (Metal/MLX cannot run in Docker, hence it living on the host

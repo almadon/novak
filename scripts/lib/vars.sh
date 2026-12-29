@@ -19,7 +19,7 @@ SECRET_VARS=(
   CONSOLE_GATEWAY_KEY
   GATEWAY_HA_TOKEN
   GATEWAY_NTFY_TOKEN
-  GATEWAY_SIGNIN_CLIENT_SECRET
+  GATEWAY_APPROVALS_CLIENT_SECRET
   HA_1_ADMIN_API_TOKEN
   HA_DRIFT_TOKEN
   HERMES_API_SERVER_KEY
@@ -115,7 +115,7 @@ EXTERNAL_SECRETS=(
   CONSOLE_GATEWAY_KEY
   GATEWAY_HA_TOKEN
   GATEWAY_NTFY_TOKEN
-  GATEWAY_SIGNIN_CLIENT_SECRET
+  GATEWAY_APPROVALS_CLIENT_SECRET
   HINDSIGHT_LLM_API_KEY
   LLAMACPP_API_KEY
   HA_1_ADMIN_API_TOKEN
@@ -174,7 +174,7 @@ secret_desc() {
     HERMES_DASHBOARD_PASSWORD)  echo "Hermes: password for its web login" ;;
     HERMES_DASHBOARD_AUTH_SECRET) echo "Hermes: signs its web login sessions" ;;
     BRAVE_API_KEY)              echo "Brave Search: key for the web-search tool" ;;
-    GATEWAY_SIGNIN_CLIENT_SECRET) echo "Gateway: Pocket ID client secret for signing in to the approval review page" ;;
+    GATEWAY_APPROVALS_CLIENT_SECRET) echo "Gateway: Pocket ID client secret for signing in to the approval review page" ;;
     GATEWAY_NTFY_TOKEN)         echo "Gateway: ntfy access token that may publish approvals (blank if the server needs none)" ;;
     OPEN_TERMINAL_API_KEY)      echo "Open Terminal (code sandbox): also pasted into Open WebUI" ;;
     CONSOLE_GATEWAY_CHANGE_KEY) echo "Konzol (console): key to ask the gateway for a change, each held for a phone yes (novak gateway change-key)" ;;

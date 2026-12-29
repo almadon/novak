@@ -51,7 +51,7 @@ def needed_names(registry_dir: Path) -> list[str]:
     if any(n.get("kind") == "ntfy" for n in notifies):
         names.add("GATEWAY_NTFY_TOKEN")
     if (load("gateway.yaml").get("gateway") or {}).get("signin"):
-        names.add("GATEWAY_SIGNIN_CLIENT_SECRET")       # the review page's Pocket ID sign-in
+        names.add("GATEWAY_APPROVALS_CLIENT_SECRET")       # the review page's Pocket ID sign-in
     return sorted(names | set(OWN))
 
 

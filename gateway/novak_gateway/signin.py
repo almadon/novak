@@ -56,7 +56,7 @@ class SignIn:
         cfg = settings or {}
         self.issuer = str(cfg.get("issuer") or "").rstrip("/")
         self.client_id = str(cfg.get("client_id") or "")
-        self.client_secret = env.get("GATEWAY_SIGNIN_CLIENT_SECRET", "")
+        self.client_secret = env.get("GATEWAY_APPROVALS_CLIENT_SECRET", "")
         self.base, self.shared, self.find_person = base.rstrip("/"), shared, find_person
         self.http, self.clock, self.claim = http, clock, claim
         self.secure = self.base.startswith("https://")

@@ -450,6 +450,7 @@ services:
     environment:
       GATEWAY_PUBLIC_URL: "${GATEWAY_PUBLIC_URL:-http://${HOST_NAME:-localhost}:${GATEWAY_PORT:-13410}}"
       GATEWAY_HA_URL: "${GATEWAY_HA_URL:-${HA_URL:-}}"
+      GATEWAY_APPROVAL_URL: "${GATEWAY_APPROVAL_URL:-}"   # public address for ntfy buttons (docs/gateway.md)
       GATEWAY_OIDC_ISSUER: "${GATEWAY_OIDC_ISSUER:-}"
       GATEWAY_OIDC_AUDIENCE: "${GATEWAY_OIDC_AUDIENCE:-}"
       TZ: "${INGEST_TZ:-UTC}"          # what "today" means for the tasks snapshot

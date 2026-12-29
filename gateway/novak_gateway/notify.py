@@ -76,7 +76,9 @@ def send(person_notify: dict, default: dict, ha_url: str, ha_token: str,
         # topic must be private: whoever can read it can answer (decision #96).
         if not (cfg.get("url") and cfg.get("topic")):
             raise RuntimeError("ntfy channel needs a url and a topic")
-        actions = [{"action": "http", "label": label, "url": f"{url}/{verb}", "method": "POST", "clear": True}
+        # `buttons_url` is a second, narrower address for the buttons only; a tap on the body still opens `url`.
+        decide = cfg.get("buttons_url") or url
+        actions = [{"action": "http", "label": label, "url": f"{decide}/{verb}", "method": "POST", "clear": True}
                    for label, verb in (("Approve", "approve"), ("Deny", "deny"))]
         post(cfg["url"], cfg.get("token", ""), "/",
              {"topic": cfg["topic"], "title": title, "message": message, "priority": 4,

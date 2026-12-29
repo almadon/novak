@@ -416,7 +416,9 @@ class Gateway:
                 if cfg.get("kind") == "supernotify":
                     return {**cfg, "page": page}              # Supernotify always carries buttons
                 if cfg.get("kind") == "ntfy":
-                    return {**cfg, "token": self.env.get("GATEWAY_NTFY_TOKEN", "")}
+                    base = self.env.get("GATEWAY_APPROVAL_URL", "").rstrip("/")
+                    return {**cfg, "token": self.env.get("GATEWAY_NTFY_TOKEN", ""),
+                            "buttons_url": f"{base}/decide/{pending['token']}" if base else ""}
                 return cfg
             sent = self.notifier(channel(person.notify if person else {}),
                                  channel(self.dir.settings.get("notify_default") or {}),

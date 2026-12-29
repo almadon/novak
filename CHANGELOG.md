@@ -9,6 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `GATEWAY_APPROVAL_URL` lets ntfy's approval buttons work from outside the tailnet, through a
+  path that only decides.
 - **Added**: Ingest can wait for Keyhole to be quiet (`idle.probe: keyhole`). Without it, ingest on a host
   with no Ollama never processed anything.
 - **Added**: Optional `keyhole` engine in place of `llamacpp`, with a key check that accepts llama.cpp's keys.

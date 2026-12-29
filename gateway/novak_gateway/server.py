@@ -104,7 +104,7 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
             args = json.loads(a["args"] or "{}")
             shown = html.escape(json.dumps(args, indent=2)[:1500])
             buttons = ""
-            if a["status"] == "pending":
+            if a["status"] in ("pending", "queued"):
                 buttons = "".join(
                     f'<form method="post" action="/approve/{token}/{x}"><button>{x.title()}</button></form>'
                     for x in ("approve", "deny"))
@@ -129,13 +129,13 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 a = gw.approvals.by_token(m.group(1))
                 if not a:
                     return self._send(404, "Not found", "text/plain")
-                done = gw.approvals.decide(a["id"], m.group(2) == "approve")
+                done = gw.decide(a["id"], m.group(2) == "approve")
                 return self._send(200 if done else 409, "Recorded." if done else "Already decided.", "text/plain")
             if m := re.fullmatch(r"/approve/([\w-]+)/(approve|deny)", path):
                 a = gw.approvals.by_token(m.group(1))
                 if not a:
                     return self._send(404, "Not found", "text/plain")
-                done = gw.approvals.decide(a["id"], m.group(2) == "approve")
+                done = gw.decide(a["id"], m.group(2) == "approve")
                 return self._approval_page(m.group(1), "Recorded." if done else f"Already {a['status']}.")
             if path == "/admin/changes":
                 return self._admin_change()

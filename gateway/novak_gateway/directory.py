@@ -161,6 +161,7 @@ DEFAULT_SETTINGS = {
     "admin": {},
     "oidc": {},
     "notify_default": {},
+    "queue": {},
 }
 
 
@@ -229,6 +230,14 @@ def mtimes(registry_dir: Path) -> tuple:
 def validate(d: Directory) -> list[str]:
     """Problems worth reporting at startup and by `check`; not fatal."""
     problems = list(d.problems)
+    queue = d.settings.get("queue") or {}
+    if queue:
+        if not isinstance(queue.get("hours"), (int, float)) or not 0 < queue["hours"] <= 168:
+            problems.append("queue.hours must be a number of hours from 1 to 168, so nothing is queued")
+        for i, check in enumerate(queue.get("checks") or []):
+            if not (isinstance(check, dict) and check.get("entries") and check.get("tools")
+                    and (check.get("read") or {}).get("tool")):
+                problems.append(f"queue.checks[{i}] needs entries, tools and read.tool, so it is ignored")
     for k in d.keys:
         if not k.revoked and (k.person not in d.people or k.role not in d.roles):
             problems.append(f"key '{k.id}': unknown {'person' if k.person not in d.people else 'role'}, so it is refused")

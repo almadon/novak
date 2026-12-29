@@ -270,6 +270,35 @@ The call's shape was checked against a live install, because a wrong guess is no
 `delivery` and `dry_run` go at the **top level** of the call (inside `advanced` they are passed to the phone
 as plain data), and `delivery.mobile_push.target` is a list. A simulated call (`dry_run: simulate`) sends
 nothing and is not recorded.
+## Queued approvals
+
+A held removal waits `confirm_timeout_s` (three minutes) for your answer. By default silence means no and the
+caller is told to ask again. With a `queue` block in `gateway.yaml`, an unanswered request stays open for
+`hours` instead, and a later yes runs it:
+
+```yaml
+queue:
+  hours: 24
+  max_waiting: 10
+  checks:
+    - {entries: "outline-*", tools: [delete_document], read: {tool: fetch, args: {resource: document, id: "{id}"}}}
+    - {entries: "tududi-*", tools: [delete_task], read: {tool: get_task, args: {id: "{id}"}}}
+```
+
+- **Only what can be checked is queued.** A `check` names the tool that reads the item back (`{id}` is
+  filled from the call's arguments). The gateway hashes that answer when it holds the request, and again
+  when you approve. If the item changed or is gone, or cannot be read, nothing runs and you are told.
+  House actions, mail changes and any tool without a check are never queued: silence still means no.
+- **The caller is told** that nothing has changed and that it is waiting, and not to ask again. A repeat of
+  the same request does not add another, and a person has at most `max_waiting` waiting.
+- **You are told what happened**, through your notify channel, after a late yes runs: done, failed, or
+  skipped with the reason. It runs once. If the gateway restarts mid-run, the result is recorded as
+  unknown and it is not run again.
+- **Answering later.** The notification's buttons (ntfy) and the review page keep working. Home Assistant
+  action buttons stop after the first three minutes, so for those use the review page.
+- **When nobody can be asked** (the notification fails, or no channel is set), the caller gets an error at
+  once, whether or not queueing is on.
+
 ## Approvals through ntfy
 
 A held action can be approved without Home Assistant. In `gateway.yaml` (or a person's `notify` in

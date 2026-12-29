@@ -401,6 +401,7 @@ services:
       INGEST_LLM_BASE_URL: "${INGEST_LLM_BASE_URL:-http://router:4000/v1}"
       INGEST_LLM_API_KEY: "${INGEST_LLM_API_KEY:-${ROUTER_API_KEY:-none}}"
       INGEST_OLLAMA_URL: "${INGEST_OLLAMA_URL:-http://ollama:11434}"
+      INGEST_ACTIVITY_URL: "${INGEST_ACTIVITY_URL:-http://keyhole:8001}"   # idle probe "keyhole"
       OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-20m}"
       INGEST_HA_URL: "${INGEST_HA_URL:-${HA_URL:-}}"
       INGEST_HA_TOKEN: "${INGEST_HA_TOKEN:-}"

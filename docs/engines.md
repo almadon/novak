@@ -105,6 +105,9 @@ Clients need no change. The `keyhole` service takes llama.cpp's address, port an
 `api-keys.txt`. If clients used the name `llamacpp` and no alias is set, set `KEYHOLE_NETWORK_ALIAS=llamacpp`.
 The router keeps its `llamacpp` engine entry: Keyhole answers to whatever model name a request gives.
 
+If `NOVAK_SERVICES` is set, name `keyhole` and `keyhole-engine` in it in place of `llamacpp`. With ingest
+on, also set `idle.probe: keyhole` ([ingest.md](ingest.md)).
+
 To go back, set `KEYHOLE_ENABLED=false` and `LLAMACPP_ENABLED=true`, and run `novak up`.
 
 ### Keys

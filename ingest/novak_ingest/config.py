@@ -64,8 +64,8 @@ def _merge(base: dict, over: dict) -> dict:
 
 
 def validate(cfg: dict) -> dict:
-    if cfg["idle"]["probe"] not in ("ollama", "none"):
-        raise ConfigError("idle.probe must be 'ollama' or 'none'")
+    if cfg["idle"]["probe"] not in ("ollama", "keyhole", "none"):
+        raise ConfigError("idle.probe must be 'ollama', 'keyhole' or 'none'")
     if cfg["idle"]["quiet_s"] < 0 or cfg["stt"]["chunk_s"] < 10:
         raise ConfigError("idle.quiet_s must be >= 0 and stt.chunk_s >= 10")
     if cfg["tasks"]["mode"] not in ("auto", "confirm"):
@@ -114,6 +114,7 @@ class Settings:
     llm_base_url: str
     llm_api_key: str
     ollama_url: str
+    activity_url: str
     keep_alive_s: float
     ha_url: str
     ha_token: str
@@ -137,6 +138,7 @@ class Settings:
             llm_base_url=e("INGEST_LLM_BASE_URL", "http://router:4000/v1"),
             llm_api_key=e("INGEST_LLM_API_KEY", "none"),
             ollama_url=e("INGEST_OLLAMA_URL", "http://ollama:11434"),
+            activity_url=e("INGEST_ACTIVITY_URL", "http://keyhole:8001"),
             # Must match Ollama's OLLAMA_KEEP_ALIVE (the idle probe reads it back
             # from expires_at). Ollama's own default is 5 minutes.
             keep_alive_s=parse_duration(

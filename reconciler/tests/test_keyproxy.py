@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -22,6 +23,7 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
         proxy.KEYS_FILE, proxy.UPSTREAM_KEY_FILE = str(self.keys), str(internal)
         proxy.UPSTREAM_HOST, proxy.UPSTREAM_PORT = "127.0.0.1", self.upstream.sockets[0].getsockname()[1]
         proxy._keys_cache = (None, [])
+        proxy._in_flight, proxy._last_use = 0, None
         self.server = await asyncio.start_server(proxy.handle, "127.0.0.1", 0)
         self.port = self.server.sockets[0].getsockname()[1]
 
@@ -90,6 +92,29 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_key_file_accepts_nothing(self):
         os.remove(self.keys)
         self.assertIn(b"401", await self.send(self.request()))
+
+    async def activity_now(self):
+        server = await asyncio.start_server(proxy.activity, "127.0.0.1", 0)
+        self.addCleanup(server.close)
+        reader, writer = await asyncio.open_connection("127.0.0.1", server.sockets[0].getsockname()[1])
+        writer.write(b"GET /activity HTTP/1.1\r\nHost: x\r\n\r\n")
+        data = await asyncio.wait_for(reader.read(), 5)
+        writer.close()
+        return json.loads(data.split(b"\r\n\r\n", 1)[1])
+
+    async def test_activity_counts_running_and_finished_requests_only(self):
+        await self.send(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n")
+        await self.send(self.request(auth="Authorization: Bearer nope"))
+        self.assertEqual(await self.activity_now(), {"in_flight": 0, "last_use": None})
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+        writer.write(self.request(path="/slow"))
+        await asyncio.wait_for(reader.readuntil(b"data: one\n\n"), 5)
+        self.assertEqual((await self.activity_now())["in_flight"], 1)
+        writer.close()
+        await asyncio.wait_for(self.dropped.wait(), 5)
+        now = await self.activity_now()
+        self.assertEqual(now["in_flight"], 0)
+        self.assertIsNotNone(now["last_use"])
 
     async def test_health_is_open(self):
         self.assertIn(b"200 OK", await self.send(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n"))

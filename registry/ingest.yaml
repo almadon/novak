@@ -12,7 +12,7 @@
 
 ingest:
   idle:
-    probe: ollama       # ollama | none (none = never wait; only for a dedicated box)
+    probe: ollama       # ollama | keyhole | none (none = never wait; only for a dedicated box)
     quiet_s: 180        # how long the models must be unused before passive work starts
     poll_s: 15
   stt:

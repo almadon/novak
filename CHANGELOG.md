@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: the Keyhole engine now parks up to two other conversations' contexts in RAM (`KEYHOLE_PARK`, `KEYHOLE_PARK_GB`), so a long agent conversation is not read again from the start each time another caller's request comes between. Restart the engine to apply.
 - **Added**: the approval review page can require a Pocket ID sign-in (`signin:` in `gateway.yaml`), and opens only for the person the request is for.
 - **Changed**: an ntfy approval's tap now opens the ntfy app, and the review page is a third button, Review.
 - **Added**: queued approvals. With a `queue` block in `gateway.yaml`, a removal nobody answered within three

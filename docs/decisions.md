@@ -4281,3 +4281,26 @@ a console button that makes keys is deliberately left out until there is a safe 
 
 Revoking a key from the console (no secret involved) as one more fixed host action (#105).
 
+---
+
+## 108. An Overview page: is the stack up
+
+**Date:** 2026-12-29. Builds on #104 and #105.
+
+### What was decided
+
+The console's Overview page (admins only) answers one question first: is everything running. Containers cannot be seen
+from inside the gateway, so the host writes `status/overview.json` (`reconciler/overview_report.py`: name, state,
+health, uptime text and short image name of this project's containers, nothing else). `novak up` writes it and the
+helper (`novak actions watch`) refreshes it every minute. The gateway passes it on at `GET /admin/overview` with what it
+sees itself: what it left out when loading its files, approvals waiting, and counts of people and entries.
+
+### What it costs
+
+The container part is only as fresh as the helper. Without `KONZOL_ACTIONS=true` it is as old as the last `novak up`, and
+the page says when it was checked. Drift and the engine's loaded model are not shown yet.
+
+### What would make it worth revisiting
+
+Wanting alerts, not a page to look at: then the helper should push a notice when a service goes down.
+

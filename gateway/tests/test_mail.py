@@ -62,14 +62,14 @@ class MailToolTests(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(self.dir, ignore_errors=True))
         (self.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": [
-            {"name": "hindsight-tmeuze", "kind": "external", "url": "http://hs/mcp", "enabled": True}]}))
+            {"name": "hindsight-alice", "kind": "external", "url": "http://hs/mcp", "enabled": True}]}))
         (self.dir / "people.yaml").write_text(yaml.safe_dump({
-            "people": {"tmeuze": {"names": ["tmeuze"], "entries": ["hindsight-tmeuze"]},
-                       "ushy": {"names": ["ushy"], "entries": []}},
+            "people": {"alice": {"names": ["alice"], "entries": ["hindsight-alice"]},
+                       "bob": {"names": ["bob"], "entries": []}},
             "household": {"entries": []}}))
         (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {
-            "mail": {"instance": 1, "url": "https://mail.example", "people": ["tmeuze"]},
-            "house": {"ha": 1, "people": ["tmeuze"]}}}))
+            "mail": {"instance": 1, "url": "https://mail.example", "people": ["alice"]},
+            "house": {"ha": 1, "people": ["alice"]}}}))
         self.mc = FakeMailClient()
         made = self.made = []
 
@@ -83,13 +83,13 @@ class MailToolTests(unittest.TestCase):
             made.append((url, token))
             return self.mc
         self.gw = Gateway(self.dir, Audit(str(self.dir / "a.db")), Approvals(str(self.dir / "p.db")), "http://gw",
-                          {"MAILFLOW_1_TMEUZE_API_TOKEN": "mfat_x", "GATEWAY_HA_URL": "http://ha", "HA_1_ADMIN_API_TOKEN": "t"},
+                          {"MAILFLOW_1_ALICE_API_TOKEN": "mfat_x", "GATEWAY_HA_URL": "http://ha", "HA_1_ADMIN_API_TOKEN": "t"},
                           notifier=lambda *a: "x", upstream_factory=lambda u, t: Up(), mail_factory=factory,
                           ha_factory=lambda u, t: FakeHA())
-        self.me = Identity("person", "tmeuze", "key", self.gw.dir.find_person("tmeuze"))
+        self.me = Identity("person", "alice", "key", self.gw.dir.find_person("alice"))
         self.me.scope = ("mail", "tasks", "profile")
-        self.ushy = Identity("person", "ushy", "key", self.gw.dir.find_person("ushy"))
-        self.ushy.scope = ("mail",)
+        self.bob = Identity("person", "bob", "key", self.gw.dir.find_person("bob"))
+        self.bob.scope = ("mail",)
 
     def names(self, who):
         return {t["name"] for t in self.gw.list_tools(who)}
@@ -106,12 +106,12 @@ class MailToolTests(unittest.TestCase):
             self.me.scope = scope
             self.assertFalse({n for n in self.names(self.me) if n.startswith("mail__")}, scope)
             self.assertTrue(self.call("mail_state")[1], scope)
-        self.assertEqual(self.names(self.ushy) & {"mail__mail_state"}, set())
+        self.assertEqual(self.names(self.bob) & {"mail__mail_state"}, set())
         hh = Identity("household", "household", "key", scope=("mail",))
         self.assertTrue(self.call("mail_state", who=hh)[1])
 
     def test_without_a_token_or_an_address_there_are_no_mail_tools(self):
-        self.gw.env.pop("MAILFLOW_1_TMEUZE_API_TOKEN")
+        self.gw.env.pop("MAILFLOW_1_ALICE_API_TOKEN")
         self.assertFalse({n for n in self.names(self.me) if n.startswith("mail__")})
 
     def test_it_uses_the_persons_token_and_the_configured_address(self):
@@ -122,15 +122,15 @@ class MailToolTests(unittest.TestCase):
     def test_a_mail_connection_offers_only_reads_even_if_the_scope_includes_other_things(self):
         self.me.scope = ("mail", "hindsight-*", "house")
         names = self.names(self.me)
-        self.assertIn("hindsight_tmeuze__recall", names)
-        self.assertNotIn("hindsight_tmeuze__retain", names)
-        self.assertNotIn("hindsight_tmeuze__delete_document", names)
+        self.assertIn("hindsight_alice__recall", names)
+        self.assertNotIn("hindsight_alice__retain", names)
+        self.assertNotIn("hindsight_alice__delete_document", names)
         self.assertIn("house__house_state", names)
         self.assertNotIn("house__lights_set", names)
 
     def test_and_refuses_a_change_even_when_called_directly(self):
         self.me.scope = ("mail", "hindsight-*", "house")
-        for tool, args in (("hindsight_tmeuze__retain", {"content": "x"}), ("hindsight_tmeuze__delete_document", {}),
+        for tool, args in (("hindsight_alice__retain", {"content": "x"}), ("hindsight_alice__delete_document", {}),
                            ("house__lights_set", {"where": "all", "state": "off"})):
             r = self.gw.call_tool(self.me, tool, args)
             self.assertTrue(r["isError"], tool)
@@ -139,7 +139,7 @@ class MailToolTests(unittest.TestCase):
 
     def test_the_same_person_without_mail_keeps_their_other_tools(self):
         self.me.scope = ()
-        self.assertIn("hindsight_tmeuze__retain", self.names(self.me))
+        self.assertIn("hindsight_alice__retain", self.names(self.me))
 
     # what comes back --------------------------------------------------------------------------------
     def test_state_separates_what_needs_the_person_from_bulk_and_is_marked_as_data(self):
@@ -199,7 +199,7 @@ class MailToolTests(unittest.TestCase):
         self.assertIn("expired", text)
         self.mc.fail = None
         self.call("mail_search", {"query": "private words"})
-        rows = str(self.gw.audit.recent("tmeuze"))
+        rows = str(self.gw.audit.recent("alice"))
         self.assertNotIn("private words", rows)
         self.assertNotIn("appointment", rows)
 

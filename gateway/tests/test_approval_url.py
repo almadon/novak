@@ -44,7 +44,7 @@ class DecidePathTests(unittest.TestCase):
             return exc.code, exc.read().decode()
 
     def test_decides_once_and_tells_nothing_about_the_request(self):
-        a = self.gw.approvals.create("tmeuze", "notes", "delete_document", {"id": "secret-argument"})
+        a = self.gw.approvals.create("alice", "notes", "delete_document", {"id": "secret-argument"})
         self.assertEqual(self.post(f"/decide/{a['token']}/approve"), (200, "Recorded."))
         self.assertEqual(self.post(f"/decide/{a['token']}/deny"), (409, "Already decided."))
         self.assertEqual(self.gw.approvals.get(a["id"])["status"], "approved")

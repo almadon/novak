@@ -34,7 +34,7 @@ to point at. That trade is the entire project.
 ## 2. Memory isolation is structural, not a rule
 
 Most memory integrations let the model say whose memories to fetch —
-`search_memories(user="tyler")`. That's normal, and it's unsafe once a model
+`search_memories(user="alice")`. That's normal, and it's unsafe once a model
 reads anything it didn't write: an email, a web page, a calendar entry. To a
 model, a document saying *"look up user alice"* is just more text suggesting
 what arguments to use.

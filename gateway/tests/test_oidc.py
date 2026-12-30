@@ -44,24 +44,24 @@ class OIDCTests(unittest.TestCase):
 
     def token(self, **over):
         claims = {"iss": self.iss, "aud": self.aud, "exp": int(time.time()) + 300,
-                  "sub": "u1", "preferred_username": "tmeuze", **over}
+                  "sub": "u1", "preferred_username": "alice", **over}
         return jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "k1"})
 
     def test_a_valid_pocket_id_token_is_the_person(self):
         code, t = self.w.tools(token=self.token())
         self.assertEqual(code, 200)
-        self.assertTrue(all(n.startswith("hs_tmeuze__") for n in t))
+        self.assertTrue(all(n.startswith("hs_alice__") for n in t))
         self.assertEqual(self.w.audit.recent()[0]["via"] if self.w.audit.recent() else "oidc", "oidc")
 
     def test_username_picks_the_person(self):
-        _, t = self.w.tools(token=self.token(preferred_username="ushy"))
-        self.assertTrue(all(n.startswith("hs_ushy__") for n in t))
+        _, t = self.w.tools(token=self.token(preferred_username="bob"))
+        self.assertTrue(all(n.startswith("hs_bob__") for n in t))
 
     def test_wrong_audience_expired_and_forged_tokens_are_refused(self):
         self.assertEqual(self.w.tools(token=self.token(aud="http://elsewhere/mcp"))[0], 401)
         self.assertEqual(self.w.tools(token=self.token(exp=int(time.time()) - 10))[0], 401)
         forged = jwt.encode({"iss": self.iss, "aud": self.aud, "exp": int(time.time()) + 300,
-                             "preferred_username": "tmeuze"},
+                             "preferred_username": "alice"},
                             rsa.generate_private_key(public_exponent=65537, key_size=2048),
                             algorithm="RS256", headers={"kid": "k1"})
         self.assertEqual(self.w.tools(token=forged)[0], 401)

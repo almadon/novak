@@ -1053,7 +1053,7 @@ been caught on the second write, not the first.
 ### What was verified, end to end
 
 Against the real deployment: `outline-everything`, `hindsight-household`,
-and `hindsight-tmeuze` all report `200`, genuinely reachable and
+and `hindsight-alice` all report `200`, genuinely reachable and
 authenticating (the latter two only true after #23's follow-up fixed
 their `EDIT-ME` placeholders to the real Tailscale address). A wrong
 token against `hindsight-household` correctly reports `401`. A made-up
@@ -2472,7 +2472,7 @@ conformIT's own stated default "for an application not intended for reuse
 and the goal is that people can fork, self-host, and modify freely, not
 that the code become a dependency.
 
-Added a `LICENSE` file (standard MIT text, copyright Tyler Meuse, 2026 —
+Added a `LICENSE` file (standard MIT text, copyright the author, 2026 —
 each repo's first commit) and a `## Licence` section to each repo's
 `README.md`, pointing at `docs/credits.md` in `novak`'s case since several
 of *its* dependencies carry their own, more restrictive terms (AGPL-3.0,
@@ -3208,7 +3208,7 @@ separate sender in each means two sets of channel credentials and two places to 
 Apprise (its API, run by the fleet project at `notify.example.com`, admin panel on the LAN and tailnet only)
 is the shared layer for plain notices. A call names a saved configuration key and one tag; Apprise maps
 the tag to channels set in its panel, so Novak never holds a Pushover token. Novak uses its own key with
-only `novak-*` tags (`novak-tmeuze`, `novak-ushy` for a person's notices, `novak-admin` for a problem the
+only `novak-*` tags (`novak-alice`, `novak-bob` for a person's notices, `novak-admin` for a problem the
 admin should know about), so the Novak key cannot trigger the fleet's alerts and the reverse. Ingest sends
 through it now (`INGEST_APPRISE_URL`, `INGEST_APPRISE_KEY`): "tasks added" goes to the owner's `notice_tag`,
 and a recording that fails for good goes to `admin_tag`. A refused or unreachable Apprise falls back to Home
@@ -3416,7 +3416,7 @@ Date: 2026-10-26
 
 `house_state` and `lights_set` no longer go through the `ha-mcp` server. The gateway calls HA's REST API itself
 (`POST /api/template`, `POST /api/services/light/...`) with `HA_<id>_ADMIN_API_TOKEN`, the token of a dedicated
-admin user, not a person's account. `<id>` is the instance number, as for Outline and Tududi (`OUTLINE_1_TMEUZE_API_KEY`):
+admin user, not a person's account. `<id>` is the instance number, as for Outline and Tududi (`OUTLINE_1_ALICE_API_KEY`):
 `HA_1_ADMIN_API_TOKEN` is instance 1 (the first Home Assistant host). `ADMIN` is in the user slot because it is a service account. The
 people who get the tools are listed in `gateway.yaml` (`house: {ha: 1, people: [...]}`). This is a step to removing
 `ha-mcp`, which is rated dangerous (it edits config and automations and keeps its secret in a URL) and is no longer
@@ -3882,7 +3882,7 @@ would let it stay loaded.
 
 The owner wanted somewhere to say everything and be understood, with nothing leaving the house. The Journal
 preset runs on the local `chat` role only (never a hosted model) and has no web, house, task or mail tools.
-Its memory is a separate Hindsight bank, `journal-tmeuze`, reached through a registry entry that no other
+Its memory is a separate Hindsight bank, `journal-alice`, reached through a registry entry that no other
 preset's tool list can reach: the name does not start with `hindsight` or `code-memory`, the connection's
 scope is `journal-*`, and the gateway offers only `recall`, `retain` and `reflect` on it. There are no edit or
 delete tools, so a model cannot erase a journal; removal is done on the console.

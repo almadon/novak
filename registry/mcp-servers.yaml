@@ -104,7 +104,7 @@ servers:
         - "Sends the query text to Brave's API — a real disclosure, same
            shape as any other external tool, not a chat-content leak to
            an LLM vendor."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-08-27
 
   # Outline serves MCP itself — no wrapper container, no supergateway, no
@@ -191,21 +191,21 @@ servers:
            another person's history."
         - "27 tools including delete. VERIFY whether Hindsight has a trash
            before trusting deletes to be recoverable."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-08-19
 
   # One of these per person. The bank name is what scopes it — keep them
   # distinct and keep them out of the voice pipeline.
-  - name: hindsight-tmeuze
+  - name: hindsight-alice
     kind: external
     # EDIT THIS HOST. Use the Mac's Tailscale name or 100.x address,
     # matching HOST_NAME — works regardless of where Open WebUI runs. If
     # it's in this same compose project (a monolithic deployment), the
-    # docker-internal service name (http://hindsight:8888/mcp/tmeuze/,
+    # docker-internal service name (http://hindsight:8888/mcp/alice/,
     # same as the console already uses) also works and skips a network
     # hop; the Tailscale address is the safer default here specifically
     # because it keeps working if Open WebUI ever moves off-host again.
-    url: http://EDIT-ME:8888/mcp/tmeuze/
+    url: http://EDIT-ME:8888/mcp/alice/
     auth: HINDSIGHT_API_KEY
     enabled: true
     # Deliberately NOT home-assistant: a voice satellite cannot tell who is
@@ -219,16 +219,16 @@ servers:
       why:
         - "Personal memories. Registering this in a shared client would expose
            them to everyone using it."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-08-19
 
   # A second bank per person for coding knowledge only (decision #75): project layout, decisions,
   # commands, fixes. The Code preset may run on a hosted model, so it reaches this bank and never
   # `hindsight-<name>`. The name must not start with `hindsight`, or the personal presets' tool
   # allowlist would pick it up too.
-  - name: code-memory-tmeuze
+  - name: code-memory-alice
     kind: external
-    url: http://hindsight:8888/mcp/code-tmeuze/
+    url: http://hindsight:8888/mcp/code-alice/
     auth: HINDSIGHT_API_KEY
     enabled: true
     clients: [open-webui]
@@ -239,15 +239,15 @@ servers:
       level: standard
       why:
         - "Holds code-project notes only; the prompt forbids personal content, but a model can slip."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-10-24
 
   # A private journal bank per person (decision #92), for the Journal preset only. The name must not start
   # with `hindsight` or `code-memory`, so no other preset's tool list reaches it. Nothing here is offered to
   # voice, mail or code. The Journal preset runs on the local chat model with no web tool.
-  - name: journal-tmeuze
+  - name: journal-alice
     kind: external
-    url: http://hindsight:8888/mcp/journal-tmeuze/
+    url: http://hindsight:8888/mcp/journal-alice/
     auth: HINDSIGHT_API_KEY
     enabled: true
     clients: [open-webui]
@@ -258,7 +258,7 @@ servers:
       level: elevated
       why:
         - "The person's private thoughts, in their own words. A client given this entry reads all of it."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-12-06
 
   - name: vikunja
@@ -280,7 +280,7 @@ servers:
       level: elevated
       why:
         - "Vikunja has no trash or undo — a delete is permanent."
-      accepted_by: tmeuze
+      accepted_by: alice
       accepted_on: 2026-08-16
 
   # A sandboxed terminal + file browser Open WebUI can hand a model access

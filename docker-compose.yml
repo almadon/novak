@@ -238,7 +238,7 @@ services:
   #
   # To add one, add a registry entry — not a service block here. Two kinds:
   #   kind: container  we run it (memory, vikunja)
-  #   kind: external   it already speaks MCP (Outline at https://et.a64.one/mcp)
+  #   kind: external   it already speaks MCP (Outline at https://outline.example.com/mcp)
   # Prefer external whenever a service has its own MCP endpoint.
 
   # ── Shared long-term memory (Hindsight) ───────────────────────────────

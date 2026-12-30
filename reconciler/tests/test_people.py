@@ -16,7 +16,7 @@ sys.path.insert(0, str(REPO / "gateway"))
 REGISTRY = {"servers": [
     {"name": "outline-everything", "kind": "external", "url": "https://w.example/mcp", "auth": "OUTLINE_EVERYTHING_API_KEY", "enabled": True},
     {"name": "tududi-tui", "kind": "external", "url": "https://t.example/api/mcp", "auth": "TUDUDI_TUI_API_TOKEN", "enabled": True},
-    {"name": "tududi-ushy", "kind": "external", "url": "https://t.example/api/mcp", "auth": "TUDUDI_USHY_API_TOKEN", "enabled": True},
+    {"name": "tududi-bob", "kind": "external", "url": "https://t.example/api/mcp", "auth": "TUDUDI_BOB_API_TOKEN", "enabled": True},
     {"name": "hindsight-household", "kind": "external", "url": "http://hs:8888/mcp/household/", "auth": "HINDSIGHT_API_KEY", "enabled": True},
     {"name": "brave-search", "image": "node", "port": 8299, "enabled": True,
      "risk": {"level": "standard"}},
@@ -46,35 +46,35 @@ class PersonTests(unittest.TestCase):
     def test_add_person_keeps_the_header_and_stores_only_a_hash(self):
         h = Home(self)
         before = h.people.read_text()
-        r = h.run("add", "tmeuze", "--yes", "--emails", "t@example.com", "--entries", "outline-everything,tududi-tui",
-                  "--ticker", "Novak tmeuze")
+        r = h.run("add", "alice", "--yes", "--emails", "t@example.com", "--entries", "outline-everything,tududi-tui",
+                  "--ticker", "Novak alice")
         self.assertEqual(r.returncode, 0, r.stderr)
         text = h.people.read_text()
         self.assertTrue(text.startswith(before.rstrip("\n").rsplit("\npeople:", 1)[0]))      # comments intact
         key = [l.strip() for l in r.stderr.splitlines() if l.strip() and len(l.strip()) > 30 and " " not in l.strip()][0]
         self.assertNotIn(key, text)                                                          # never stored
-        p = h.load()["people"]["tmeuze"]
+        p = h.load()["people"]["alice"]
         self.assertEqual(p["key_sha256"], hashlib.sha256(key.encode()).hexdigest())
-        self.assertEqual((p["names"], p["emails"], p["entries"]), (["tmeuze"], ["t@example.com"], ["outline-everything", "tududi-tui"]))
-        self.assertEqual(p["notify"], {"kind": "ticker", "category": "Novak tmeuze"})
+        self.assertEqual((p["names"], p["emails"], p["entries"]), (["alice"], ["t@example.com"], ["outline-everything", "tududi-tui"]))
+        self.assertEqual(p["notify"], {"kind": "ticker", "category": "Novak alice"})
 
     def test_two_people_can_be_added_and_listed(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes", "--entries", "tududi-tui")
-        h.run("add", "ushy", "--yes", "--entries", "tududi-ushy")
-        self.assertEqual(sorted(h.load()["people"]), ["tmeuze", "ushy"])
+        h.run("add", "alice", "--yes", "--entries", "tududi-tui")
+        h.run("add", "bob", "--yes", "--entries", "tududi-bob")
+        self.assertEqual(sorted(h.load()["people"]), ["alice", "bob"])
         out = h.run("list").stderr
-        self.assertIn("tmeuze", out); self.assertIn("ushy", out)
+        self.assertIn("alice", out); self.assertIn("bob", out)
 
     def test_an_entry_belongs_to_one_person(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes", "--entries", "tududi-tui")
-        r = h.run("add", "ushy", "--yes", "--entries", "tududi-tui")
+        h.run("add", "alice", "--yes", "--entries", "tududi-tui")
+        r = h.run("add", "bob", "--yes", "--entries", "tududi-tui")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("already owned", r.stderr + r.stdout)
-        self.assertNotIn("ushy", (h.load().get("people") or {}))
-        h.run("add", "ushy", "--yes")
-        r = h.run("attach", "ushy", "tududi-tui")
+        self.assertNotIn("bob", (h.load().get("people") or {}))
+        h.run("add", "bob", "--yes")
+        r = h.run("attach", "bob", "tududi-tui")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("one credential stands for one person", r.stderr + r.stdout)
 
@@ -84,18 +84,18 @@ class PersonTests(unittest.TestCase):
 
     def test_attach_detach_and_key_rotation(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes")
-        h.run("attach", "tmeuze", "outline-everything", "tududi-tui")
-        self.assertEqual(h.load()["people"]["tmeuze"]["entries"], ["outline-everything", "tududi-tui"])
-        h.run("detach", "tmeuze", "tududi-tui")
-        self.assertEqual(h.load()["people"]["tmeuze"]["entries"], ["outline-everything"])
-        old = h.load()["people"]["tmeuze"]["key_sha256"]
-        h.run("key", "tmeuze")
-        self.assertNotEqual(h.load()["people"]["tmeuze"]["key_sha256"], old)
+        h.run("add", "alice", "--yes")
+        h.run("attach", "alice", "outline-everything", "tududi-tui")
+        self.assertEqual(h.load()["people"]["alice"]["entries"], ["outline-everything", "tududi-tui"])
+        h.run("detach", "alice", "tududi-tui")
+        self.assertEqual(h.load()["people"]["alice"]["entries"], ["outline-everything"])
+        old = h.load()["people"]["alice"]["key_sha256"]
+        h.run("key", "alice")
+        self.assertNotEqual(h.load()["people"]["alice"]["key_sha256"], old)
 
     def test_household_share_refuses_a_personal_entry(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes", "--entries", "tududi-tui")
+        h.run("add", "alice", "--yes", "--entries", "tududi-tui")
         self.assertEqual(h.run("share", "brave-search", "hindsight-household").returncode, 0)
         self.assertEqual(h.load()["household"]["entries"], ["brave-search", "hindsight-household"])
         self.assertNotEqual(h.run("share", "tududi-tui").returncode, 0)
@@ -146,19 +146,19 @@ class PersonTests(unittest.TestCase):
         from novak_gateway import directory
         from novak_gateway.auth import authenticate
         h = Home(self)
-        r = h.run("add", "ushy", "--yes", "--entries", "tududi-ushy")
+        r = h.run("add", "bob", "--yes", "--entries", "tududi-bob")
         key = [l.strip() for l in r.stderr.splitlines() if l.strip() and len(l.strip()) > 30 and " " not in l.strip()][0]
         d = directory.load(h.dir / "registry")
         ident = authenticate(d, {"Authorization": f"Bearer {key}"}, None)
-        self.assertEqual((ident.kind, ident.name), ("person", "ushy"))
-        self.assertEqual([e.name for e in d.entries_for(ident.person)], ["tududi-ushy"])
+        self.assertEqual((ident.kind, ident.name), ("person", "bob"))
+        self.assertEqual([e.name for e in d.entries_for(ident.person)], ["tududi-bob"])
         self.assertEqual(directory.validate(d), [])
 
 
 class GatewayEnvTests(unittest.TestCase):
     def test_only_the_credentials_the_directory_names_reach_the_file(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes", "--entries", "outline-everything")
+        h.run("add", "alice", "--yes", "--entries", "outline-everything")
         h.run("share", "hindsight-household")
         env = {"OUTLINE_EVERYTHING_API_KEY": "outline-secret", "HINDSIGHT_API_KEY": "hs-secret",
                "TUDUDI_TUI_API_TOKEN": "not-listed-for-anyone", "BRAVE_API_KEY": "unrelated",
@@ -195,11 +195,11 @@ class BankTests(unittest.TestCase):
                 self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
             def do_GET(self):
                 calls.append(("GET", self.path, self.headers["Authorization"]))
-                self._reply({"banks": [{"bank_id": "tmeuze"}]})
+                self._reply({"banks": [{"bank_id": "alice"}]})
             def do_PUT(self):
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 calls.append(("PUT", self.path, self.headers["Authorization"]))
-                self._reply({"bank_id": "ushy"})
+                self._reply({"bank_id": "bob"})
 
         srv = HTTPServer(("127.0.0.1", 0), H)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -207,14 +207,14 @@ class BankTests(unittest.TestCase):
         h = Home(self)
         base = f"http://127.0.0.1:{srv.server_port}"
         reg = yaml.safe_load((h.dir / "registry" / "mcp-servers.yaml").read_text())
-        reg["servers"] += [{"name": "hindsight-tmeuze", "kind": "external", "url": f"{base}/mcp/tmeuze/", "auth": "HINDSIGHT_API_KEY", "enabled": True},
-                           {"name": "hindsight-ushy", "kind": "external", "url": f"{base}/mcp/ushy/", "auth": "HINDSIGHT_API_KEY", "enabled": True}]
+        reg["servers"] += [{"name": "hindsight-alice", "kind": "external", "url": f"{base}/mcp/alice/", "auth": "HINDSIGHT_API_KEY", "enabled": True},
+                           {"name": "hindsight-bob", "kind": "external", "url": f"{base}/mcp/bob/", "auth": "HINDSIGHT_API_KEY", "enabled": True}]
         (h.dir / "registry" / "mcp-servers.yaml").write_text(yaml.safe_dump(reg))
         r = h.run("banks", env={"HINDSIGHT_API_KEY": "tenant-key"})
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("Created Hindsight bank 'ushy'", r.stderr)
+        self.assertIn("Created Hindsight bank 'bob'", r.stderr)
         puts = [c for c in calls if c[0] == "PUT"]
-        self.assertEqual([c[1] for c in puts], ["/v1/default/banks/ushy"])          # tmeuze already existed
+        self.assertEqual([c[1] for c in puts], ["/v1/default/banks/bob"])          # alice already existed
         self.assertTrue(all(c[2] == "Bearer tenant-key" for c in calls))
 
     def test_no_key_means_a_clear_note_and_no_failure(self):
@@ -227,28 +227,28 @@ class ExistingBankTests(unittest.TestCase):
     def test_adding_a_person_whose_bank_entry_already_exists_reuses_it(self):
         h = Home(self)
         reg = yaml.safe_load((h.dir / "registry" / "mcp-servers.yaml").read_text())
-        reg["servers"].append({"name": "hindsight-ushy", "kind": "external", "url": "http://hs:8888/mcp/ushy/",
+        reg["servers"].append({"name": "hindsight-bob", "kind": "external", "url": "http://hs:8888/mcp/bob/",
                                "auth": "HINDSIGHT_API_KEY", "enabled": True})
         (h.dir / "registry" / "mcp-servers.yaml").write_text(yaml.safe_dump(reg))
-        r = h.run("add", "ushy", "--yes", "--bank", env={"HINDSIGHT_API_KEY": ""})
+        r = h.run("add", "bob", "--yes", "--bank", env={"HINDSIGHT_API_KEY": ""})
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("Using the existing memory bank entry hindsight-ushy", r.stderr)
-        self.assertEqual(h.load()["people"]["ushy"]["entries"], ["hindsight-ushy"])
+        self.assertIn("Using the existing memory bank entry hindsight-bob", r.stderr)
+        self.assertEqual(h.load()["people"]["bob"]["entries"], ["hindsight-bob"])
         self.assertEqual(sum(1 for e in yaml.safe_load((h.dir / "registry" / "mcp-servers.yaml").read_text())["servers"]
-                             if e["name"] == "hindsight-ushy"), 1)
+                             if e["name"] == "hindsight-bob"), 1)
 
     def test_set_changes_emails_and_channel_without_touching_entries_or_key(self):
         h = Home(self)
-        h.run("add", "tmeuze", "--yes", "--entries", "tududi-tui")
-        before = h.load()["people"]["tmeuze"]
-        r = h.run("set", "tmeuze", "--emails", "a@example.com,b@example.com", "--ticker", "Novak")
+        h.run("add", "alice", "--yes", "--entries", "tududi-tui")
+        before = h.load()["people"]["alice"]
+        r = h.run("set", "alice", "--emails", "a@example.com,b@example.com", "--ticker", "Novak")
         self.assertEqual(r.returncode, 0, r.stderr)
-        p = h.load()["people"]["tmeuze"]
+        p = h.load()["people"]["alice"]
         self.assertEqual(p["emails"], ["a@example.com", "b@example.com"])
         self.assertEqual(p["notify"], {"kind": "ticker", "category": "Novak"})
         self.assertEqual((p["entries"], p["key_sha256"]), (before["entries"], before["key_sha256"]))
-        h.run("set", "tmeuze", "--no-notify")
-        self.assertNotIn("notify", h.load()["people"]["tmeuze"])
+        h.run("set", "alice", "--no-notify")
+        self.assertNotIn("notify", h.load()["people"]["alice"])
 
 
 class GatewayEnvUrlTests(unittest.TestCase):
@@ -257,7 +257,7 @@ class GatewayEnvUrlTests(unittest.TestCase):
         reg = yaml.safe_load((h.dir / "registry" / "mcp-servers.yaml").read_text())
         reg["servers"].append({"name": "ha-mcp", "kind": "external", "url_env": "HA_MCP_URL", "enabled": True})
         (h.dir / "registry" / "mcp-servers.yaml").write_text(yaml.safe_dump(reg))
-        h.run("add", "tmeuze", "--yes", "--entries", "ha-mcp")
+        h.run("add", "alice", "--yes", "--entries", "ha-mcp")
         r = subprocess.run([sys.executable, str(REPO / "reconciler" / "gateway_env.py")], capture_output=True, text=True,
                            env={**os.environ, "NOVAK_HOME": str(h.dir), "HA_MCP_URL": "http://x:1/private_zzz"})
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -267,7 +267,7 @@ class GatewayEnvUrlTests(unittest.TestCase):
 class RenameTests(unittest.TestCase):
     def legacy(self, h):
         # tududi-tui (auth TUDUDI_TUI_API_TOKEN) is already in the fixture registry, in the old naming.
-        h.run("add", "tmeuze", "--yes", "--entries", "tududi-tui")
+        h.run("add", "alice", "--yes", "--entries", "tududi-tui")
         (h.dir / "registry" / "gateway.yaml").write_text(
             (h.dir / "registry" / "gateway.yaml").read_text().replace("    ha-mcp: {ha_call_service: destructive, ha_bulk_control: destructive}",
                      "    ha-mcp: {ha_call_service: destructive, ha_bulk_control: destructive}\n    tududi-tui: {delete_task: destructive}"))
@@ -275,25 +275,25 @@ class RenameTests(unittest.TestCase):
     def test_rename_updates_the_registry_the_person_and_the_gateway_overrides(self):
         h = Home(self)
         self.legacy(h)
-        r = h.run("rename", "tududi-tui", "tududi-1-tmeuze", "--auth", "TUDUDI_1_TMEUZE_API_TOKEN",
-                  "--service", "tududi", "--instance", "1", "--user", "tmeuze")
+        r = h.run("rename", "tududi-tui", "tududi-1-alice", "--auth", "TUDUDI_1_ALICE_API_TOKEN",
+                  "--service", "tududi", "--instance", "1", "--user", "alice")
         self.assertEqual(r.returncode, 0, r.stderr)
         e = {x["name"]: x for x in yaml.safe_load((h.dir / "registry" / "mcp-servers.yaml").read_text())["servers"]}
         self.assertNotIn("tududi-tui", e)
-        self.assertEqual((e["tududi-1-tmeuze"]["auth"], e["tududi-1-tmeuze"]["service"], e["tududi-1-tmeuze"]["instance"],
-                          e["tududi-1-tmeuze"]["user"]), ("TUDUDI_1_TMEUZE_API_TOKEN", "tududi", "1", "tmeuze"))
-        self.assertEqual(h.load()["people"]["tmeuze"]["entries"], ["tududi-1-tmeuze"])
-        self.assertIn("tududi-1-tmeuze:", (h.dir / "registry" / "gateway.yaml").read_text())
+        self.assertEqual((e["tududi-1-alice"]["auth"], e["tududi-1-alice"]["service"], e["tududi-1-alice"]["instance"],
+                          e["tududi-1-alice"]["user"]), ("TUDUDI_1_ALICE_API_TOKEN", "tududi", "1", "alice"))
+        self.assertEqual(h.load()["people"]["alice"]["entries"], ["tududi-1-alice"])
+        self.assertIn("tududi-1-alice:", (h.dir / "registry" / "gateway.yaml").read_text())
         self.assertNotIn("tududi-tui", (h.dir / "registry" / "gateway.yaml").read_text())
-        self.assertEqual(r.stdout.strip(), "MOVE_SECRET: TUDUDI_TUI_API_TOKEN TUDUDI_1_TMEUZE_API_TOKEN")
+        self.assertEqual(r.stdout.strip(), "MOVE_SECRET: TUDUDI_TUI_API_TOKEN TUDUDI_1_ALICE_API_TOKEN")
 
     def test_rename_keeps_the_comments_around_other_entries(self):
         h = Home(self)
         self.legacy(h)
         before = (h.dir / "registry" / "mcp-servers.yaml").read_text()
-        h.run("rename", "tududi-tui", "tududi-1-tmeuze")
+        h.run("rename", "tududi-tui", "tududi-1-alice")
         after = (h.dir / "registry" / "mcp-servers.yaml").read_text()
-        self.assertEqual(after.replace("tududi-1-tmeuze", "tududi-tui"), before)                 # nothing else moved
+        self.assertEqual(after.replace("tududi-1-alice", "tududi-tui"), before)                 # nothing else moved
 
     def test_rename_refuses_a_name_in_use_or_a_missing_entry_and_changes_nothing(self):
         h = Home(self)
@@ -307,6 +307,6 @@ class RenameTests(unittest.TestCase):
         from novak_gateway import directory
         h = Home(self)
         self.legacy(h)
-        h.run("rename", "tududi-tui", "tududi-1-ushy", "--service", "tududi", "--instance", "1", "--user", "ushy")
+        h.run("rename", "tududi-tui", "tududi-1-bob", "--service", "tududi", "--instance", "1", "--user", "bob")
         problems = directory.validate(directory.load(h.dir / "registry"))
-        self.assertTrue(any("is ushy's account, not tmeuze's" in p for p in problems), problems)
+        self.assertTrue(any("is bob's account, not alice's" in p for p in problems), problems)

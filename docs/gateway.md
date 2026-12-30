@@ -9,10 +9,10 @@ and records who did what.
 ## What a person gets
 
 - **Their own tools only.** Tool names carry the entry they belong to:
-  `hindsight_tmeuze__recall`, `outline_everything__create_document`,
+  `hindsight_alice__recall`, `outline_everything__create_document`,
   `tududi_tui__create_task`. A person never sees, and cannot call, another
   person's entries, even by guessing a name.
-- **Their own credentials downstream.** The service sees `tmeuze`'s key, so
+- **Their own credentials downstream.** The service sees `alice`'s key, so
   Outline and Tududi attribute the action to the right account. The caller
   never holds that key. The gateway does.
 - **Adding is immediate, removing is confirmed.** Create, add and retain run at
@@ -61,7 +61,7 @@ household-key`), for satellites.
    not the drift or ingest token). Then `novak up`, which builds the image,
    writes `gateway.env` (only the credentials the directory names, mode 600) and
    starts the gateway.
-2. Everyone is a person: `novak person add tmeuze` asks for their sign-in name,
+2. Everyone is a person: `novak person add alice` asks for their sign-in name,
    the email Open WebUI knows them by, a Ticker category (or Home Assistant
    notify service) for confirmations, and whether to create their Hindsight
    bank, then which existing entries are theirs. Credentials for each entry are
@@ -97,7 +97,7 @@ novak role list
 ```
 
 ```bash
-novak key create tmeuze --role code-memory --label "Cursor on laptop" --expires 180d
+novak key create alice --role code-memory --label "Cursor on laptop" --expires 180d
 ```
 
 The key is shown once. The gateway keeps only its hash, in `registry/keys.yaml`, and rereads that file by
@@ -376,7 +376,7 @@ its instructions and invents arguments.
 - **The house tools** (`house__house_state`, `house__lights_set` and the four in
   [Thermostats, fans, media and scenes](#thermostats-fans-media-and-scenes); their definitions are about
   2,900 characters, roughly 700 tokens, VERIFY) are built
-  into the gateway and call Home Assistant's REST API directly (`house: {ha: 1, people: [tmeuze]}` in
+  into the gateway and call Home Assistant's REST API directly (`house: {ha: 1, people: [alice]}` in
   `gateway.yaml`; blank turns them off). `ha` is the instance id: the gateway reads `GATEWAY_HA_URL` (the
   address of that instance) and the secret `HA_1_ADMIN_API_TOKEN`, a long-lived token of a dedicated admin user (HA
   lets only an admin render the template that finds floors and areas). Only the listed people get them, the
@@ -385,7 +385,7 @@ its instructions and invents arguments.
   lights themselves, and an unknown name returns an error that lists the real ones. Lights need no
   confirmation. A change shows in Home Assistant's state a few seconds later, so the
   prompt tells the model to trust the result of `lights_set` instead of re-reading straight away.
-- **Profiles** (`<username>__profile`, for example `tmeuze__profile`, about 60 tokens) serve a person's
+- **Profiles** (`<username>__profile`, for example `alice__profile`, about 60 tokens) serve a person's
   standing instructions: how to talk to them, how to plan with them, what to hold them to. The text is one
   file per person, `profiles/<username>.md` in the registry directory on the host (private, never in the
   repo; `registry/profiles/example.md` is a model). It is read each time, so an edit takes effect at once.
@@ -409,7 +409,7 @@ them. The limits are enforced by the gateway (decision #87):
 ```yaml
   house:
     ha: 1
-    people: [tmeuze]
+    people: [alice]
     climate:
       entities: [climate.l1_thermostat, climate.l2_thermostat]   # globs; none listed means no thermostats
       # min: 60                      # default 60 to 80 Fahrenheit, or 16 to 27 Celsius
@@ -482,9 +482,9 @@ text. Messages are cut at about 2,500 characters and links are replaced with `[l
    or Read and Draft if the model should save drafts. MailFlow then refuses anything else, sending included. Tokens expire (the longest choice is a year), so
    note the date.
 2. In `gateway.yaml` on the host, set the address and who gets the tools:
-   `mail: {instance: 1, url: "https://your-mailflow", people: [tmeuze]}`. `instance` numbers your
+   `mail: {instance: 1, url: "https://your-mailflow", people: [alice]}`. `instance` numbers your
    MailFlow, and the address is the one the gateway container can reach.
-3. `novak secret set MAILFLOW_1_TMEUZE_API_TOKEN` (the name follows the instance number and the person),
+3. `novak secret set MAILFLOW_1_ALICE_API_TOKEN` (the name follows the instance number and the person),
    then `novak up` and `novak owui apply`.
 4. In Open WebUI, pick the **Mail** preset and ask what needs you.
 
@@ -524,7 +524,7 @@ one, and a short excerpt. The gateway never opens a result.
 **Set it up:**
 
 1. `novak secret set BRAVE_API_KEY` (a key from Brave's search API).
-2. In `gateway.yaml` on the host, list who may search: `web: {people: [tmeuze]}`.
+2. In `gateway.yaml` on the host, list who may search: `web: {people: [alice]}`.
 3. `novak up`, then `novak owui apply`.
 
 **Who has it.** A listed person, on a connection whose `X-Novak-Tools` names `web__`. A catch-all such as

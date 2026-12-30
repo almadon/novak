@@ -128,7 +128,7 @@ Also: `GET /v1/recordings`, `GET /v1/recordings/<id>`,
    - `novak gateway client ingest` makes a trusted client key (shown once);
      store it with `novak secret set INGEST_GATEWAY_KEY`, then `novak up`.
    - Under `owners:` name the default person, map recorder labels to people
-     (`sources: {omi-ushy: ushy}`), and give each person their `vars` (an
+     (`sources: {omi-bob: bob}`), and give each person their `vars` (an
      Outline collection id) and `ticker_category`.
    - Each sink names a `service` and a `tool`. The gateway resolves them to
      the owner's own account (`outline-1-<name>`, `hindsight-<name>`,
@@ -164,7 +164,7 @@ Also: `GET /v1/recordings`, `GET /v1/recordings/<id>`,
 ## Notice tags and the email fallback
 
 Plain notices go through Apprise (decision #70), one tag per call. The tags were agreed with the person who
-runs the Apprise server. `novak-tmeuze` and `novak-ushy` push to that person's own phone through a Home
+runs the Apprise server. `novak-alice` and `novak-bob` push to that person's own phone through a Home
 Assistant webhook. `novak-admin` pushes to the admin's phone and also emails them, and is used for Novak's own
 failures. `novak-<name>-mail` emails that person only. If a person's push call does not return 2xx, Novak retries
 once on `<tag>-mail`, because the push route runs through Home Assistant and a notice about Home

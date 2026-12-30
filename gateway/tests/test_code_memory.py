@@ -23,18 +23,18 @@ class CodeMemoryTests(unittest.TestCase):
         self.servers = {t["id"]: t for t in owui["tool_servers"]}
         self.models = {m["id"]: m for m in owui["models"]}
         self.gateway = yaml.safe_load((ROOT / "registry/gateway.yaml").read_text())["gateway"]
-        self.code_alias = "code-memory-tmeuze".replace("-", "_")
-        self.personal_alias = "hindsight-tmeuze".replace("-", "_")
+        self.code_alias = "code-memory-alice".replace("-", "_")
+        self.personal_alias = "hindsight-alice".replace("-", "_")
 
     def test_the_code_preset_gets_only_the_code_connection(self):
         self.assertEqual(self.models["code"]["tools"], ["novak-code"])
         h = self.servers["novak-code"]["headers"]
-        self.assertTrue(match(h["X-Novak-Scope"], "code-memory-tmeuze"))
-        self.assertFalse(match(h["X-Novak-Scope"], "hindsight-tmeuze"))
+        self.assertTrue(match(h["X-Novak-Scope"], "code-memory-alice"))
+        self.assertFalse(match(h["X-Novak-Scope"], "hindsight-alice"))
         self.assertTrue(match(h["X-Novak-Tools"], f"{self.code_alias}{SEP}recall"))
         self.assertTrue(match(h["X-Novak-Tools"], f"{self.code_alias}{SEP}retain"))
         self.assertFalse(match(h["X-Novak-Tools"], f"{self.personal_alias}{SEP}recall"))
-        self.assertFalse(match(h["X-Novak-Tools"], f"tududi_1_tmeuze{SEP}list_tasks"))
+        self.assertFalse(match(h["X-Novak-Tools"], f"tududi_1_alice{SEP}list_tasks"))
 
     def test_the_personal_presets_do_not_pick_up_the_code_bank(self):
         tools = self.servers["novak-gateway"]["headers"]["X-Novak-Tools"]
@@ -46,8 +46,8 @@ class CodeMemoryTests(unittest.TestCase):
     def test_the_code_bank_gets_the_same_trimmed_tool_list_as_the_personal_ones(self):
         allowed = lambda e, t: directory.tool_allowed(self.gateway["tool_filters"], e, t)
         for tool in ("recall", "retain"):
-            self.assertTrue(allowed("code-memory-tmeuze", tool))
-        self.assertFalse(allowed("code-memory-tmeuze", "delete_bank"))
+            self.assertTrue(allowed("code-memory-alice", tool))
+        self.assertFalse(allowed("code-memory-alice", "delete_bank"))
 
     def test_the_prompt_forbids_personal_content(self):
         text = (ROOT / "prompts/novak-code.md").read_text()

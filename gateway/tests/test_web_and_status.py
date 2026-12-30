@@ -13,8 +13,8 @@ NOVAK = ("house__*", "tasks__*", "web__*", "*__profile", "hs_*__recall")
 
 class Case(unittest.TestCase):
     def setUp(self):
-        self.w = World(self, settings={"web": {"people": ["tmeuze"]},
-                                       "mail": {"instance": 1, "url": "https://m", "people": ["tmeuze"]}})
+        self.w = World(self, settings={"web": {"people": ["alice"]},
+                                       "mail": {"instance": 1, "url": "https://m", "people": ["alice"]}})
         self.w.env["BRAVE_API_KEY"] = "brave-secret"
         self.gw = self.w.gw
         self.now, self.slept, self.sent = 1000.0, [], []
@@ -22,7 +22,7 @@ class Case(unittest.TestCase):
         self.gw.web.sleep = self.slept.append
         self.gw.web.fetch = lambda q, k: self.sent.append((q, k)) or RESULT
 
-    def who(self, name="tmeuze", tools=NOVAK, scope=(), kind="person"):
+    def who(self, name="alice", tools=NOVAK, scope=(), kind="person"):
         person = self.gw.dir.people.get(name)
         return Identity(kind, name, "client:open-webui", person, scope, tools)
 
@@ -44,7 +44,7 @@ class WebAccessTests(Case):
                          self.who(tools=("house__*",)),            # Home
                          self.who(scope=("code-memory-*",)),       # Code narrows it away
                          self.who(tools=("mail__*", "web__*"), scope=("mail", "web")),   # mail never searches
-                         self.who(name="ushy"),                    # not listed
+                         self.who(name="bob"),                    # not listed
                          self.who(name="household", kind="household")):
             self.assertNotIn("web__search", self.names(identity), identity)
             self.assertTrue(self.search(identity)[1], identity)
@@ -93,15 +93,15 @@ class WebSearchTests(Case):
 
     def test_the_audit_never_keeps_the_query(self):
         self.search(self.who(), "a very particular phrase")
-        row = self.w.audit.recent("tmeuze", 1)[0]
+        row = self.w.audit.recent("alice", 1)[0]
         self.assertEqual((row["entry"], row["tool"], row["arg_names"]), ("web", "search", '["query"]'))
         self.assertNotIn("particular", str(row))
 
 
 class ServiceStatusTests(Case):
     def break_backend(self):
-        self.w.srvs["hs-tmeuze"].shutdown()
-        self.w.srvs["hs-tmeuze"].server_close()
+        self.w.srvs["hs-alice"].shutdown()
+        self.w.srvs["hs-alice"].server_close()
 
     def notice(self, identity):
         return next((t for t in self.gw.list_tools(identity) if t["name"] == status.TOOL), None)
@@ -112,10 +112,10 @@ class ServiceStatusTests(Case):
     def test_a_narrowed_connection_is_told_what_is_down(self):
         self.break_backend()
         tool = self.notice(self.who())
-        self.assertIn("hs-tmeuze", tool["description"])
+        self.assertIn("hs-alice", tool["description"])
         self.assertIn("never say the action was done", tool["description"])
         said = self.gw.call_tool(self.who(), status.TOOL, {})["content"][0]["text"]
-        self.assertIn("hs-tmeuze", said)
+        self.assertIn("hs-alice", said)
 
     def test_a_connection_that_never_uses_the_service_is_not_told(self):
         self.break_backend()
@@ -123,7 +123,7 @@ class ServiceStatusTests(Case):
 
     def test_calling_a_dead_service_says_unavailable_and_claims_nothing(self):
         self.break_backend()
-        r = self.gw.call_tool(self.who(tools=()), "hs_tmeuze__retain", {})
+        r = self.gw.call_tool(self.who(tools=()), "hs_alice__retain", {})
         self.assertTrue(r["isError"])
         self.assertIn("UNAVAILABLE", r["content"][0]["text"])
         self.assertIn("Do not say that anything was done", r["content"][0]["text"])
@@ -144,8 +144,8 @@ class ServiceStatusTests(Case):
         self.assertEqual(len(tries), 2)
 
     def test_the_label_says_what_the_service_is_for(self):
-        self.assertEqual(status.label("tududi-1-tmeuze"), "tasks (tududi-1-tmeuze)")
-        self.assertEqual(status.label("code-memory-tmeuze"), "code project memory (code-memory-tmeuze)")
+        self.assertEqual(status.label("tududi-1-alice"), "tasks (tududi-1-alice)")
+        self.assertEqual(status.label("code-memory-alice"), "code project memory (code-memory-alice)")
 
 
 if __name__ == "__main__":

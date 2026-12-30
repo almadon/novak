@@ -65,7 +65,7 @@ One bank per person, plus one shared:
 | Bank | For | Registered in |
 |---|---|---|
 | `household` | voice — everyone | Home Assistant |
-| `tmeuze` | one person's memories | Open WebUI, that person's account |
+| `alice` | one person's memories | Open WebUI, that person's account |
 
 **Home Assistant finally works properly here.** Its MCP client cannot send an
 `Authorization` header, which is why the previous backend forced voice into a
@@ -85,7 +85,7 @@ satellite would reach it.
       answers, the tenant extension is not configured and every bank is open.
 - [ ] Store a memory while watching the logs; confirm the model call goes to
       oMLX and not outward.
-- [ ] Register `hindsight-tmeuze` in Open WebUI, ask it to remember something,
+- [ ] Register `hindsight-alice` in Open WebUI, ask it to remember something,
       start a new conversation, ask about it.
 - [ ] Confirm the household bank and a personal bank do not see each other's
       memories.

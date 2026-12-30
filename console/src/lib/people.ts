@@ -1,5 +1,5 @@
 /**
- * Who is who. The gateway names a person by a short username (`tmeuze`); the console knows the
+ * Who is who. The gateway names a person by a short username (`alice`); the console knows the
  * signed-in person by their Pocket ID email. registry/people.yaml is where the two meet, so this
  * reads it and nothing else decides who a person is.
  *

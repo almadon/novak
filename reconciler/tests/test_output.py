@@ -28,7 +28,7 @@ class ReconcilerOutputTests(unittest.TestCase):
         self.assertNotIn(ESC, out)
         self.assertNotIn("━", out)
         self.assertRegex(out, r"(?m)^external: outline-everything -> https://\S+  \[token: OUTLINE_EVERYTHING_API_KEY\]$")
-        self.assertRegex(out, r"(?m)^  ! hindsight-tmeuze: elevated — accepted by tmeuze on 2026-08-19$")
+        self.assertRegex(out, r"(?m)^  ! hindsight-alice: elevated — accepted by alice on 2026-08-19$")
         # the same parsing `novak registry --check` does
         m = re.search(r"^external: ([a-z0-9-]+) -> ([^ ]+).*\[token: ([A-Z_]+)\]", out, re.M)
         self.assertEqual((m.group(1), m.group(3)), ("outline-everything", "OUTLINE_EVERYTHING_API_KEY"))
@@ -39,7 +39,7 @@ class ReconcilerOutputTests(unittest.TestCase):
         self.assertIn(ESC, out)
         self.assertIn("🔌  MCP servers", plain)
         self.assertIn("⚠️   Accepted risk", plain)
-        self.assertRegex(plain, r"⚠️\s+elevated\s+hindsight-tmeuze\s+accepted by tmeuze on 2026-08-19")
+        self.assertRegex(plain, r"⚠️\s+elevated\s+hindsight-alice\s+accepted by alice on 2026-08-19")
         self.assertIn("↳ Personal memories", plain)           # reasons indented under their entry
         self.assertIn("🔗 external", plain)
 

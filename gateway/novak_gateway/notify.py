@@ -124,13 +124,13 @@ def send(person_notify: dict, default: dict, ha_url: str, ha_token: str,
     if kind == "supernotify":
         # Supernotify (a Home Assistant integration) picks the person's phones from HA's own
         # people and carries the buttons through. Fields are top level in the call; the target is
-        # a person entity (person.tyler_meuse) or several. Verified against a live install
+        # a person entity (person.alex) or several. Verified against a live install
         # (decision #72): actions, clickAction and tag reach the Companion app unchanged.
         token = url.rstrip("/").rsplit("/", 1)[-1]
         target = cfg.get("target") or []
         target = [target] if isinstance(target, str) else list(target)
         if not target:
-            raise RuntimeError("supernotify channel needs a target (a person entity such as person.tyler_meuse)")
+            raise RuntimeError("supernotify channel needs a target (a person entity such as person.alex)")
         mobile = {"tag": f"novak-{token[:16]}"}
         if cfg.get("page"):
             # Android reads clickAction, iOS reads url: a tap on the notification body opens this page

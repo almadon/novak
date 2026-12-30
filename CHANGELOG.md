@@ -46,7 +46,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 - **Added**: Hindsight can use a model server outside the stack (`HINDSIGHT_LLM_API_KEY`, `ENGINE_NETWORK`).
 - **Fixed**: On Unraid, `novak down` left the gateway and ingest running.
 - **Added**: A Journal preset in Open WebUI: a private place to talk, on the local chat model with no internet,
-  house, task or mail tools, and a separate Hindsight bank (`journal-tmeuze`) that no other preset can reach.
+  house, task or mail tools, and a separate Hindsight bank (`journal-alice`) that no other preset can reach.
   A host needs the registry entry, the `people.yaml` line and `novak owui apply`; see decision #92.
 - **Changed**: The `deep` model on Spire is now Qwen3.6-35B-A3B (Unsloth 4-bit), about twice as fast as the
   27B it replaces. It loads on demand and evicts chat and voice, so the next chat waits 10 to 20 seconds.
@@ -69,7 +69,7 @@ shipped under a version. The reasoning behind most designs is in [docs/decisions
 - **Changed (breaking)**: The router requires a key, `ROUTER_API_KEY`, which every client of it presents,
   because LiteLLM 1.105 refuses to start without one. ([#94](https://github.com/almadon/novak/pull/94))
 - **Changed (breaking)**: Credentials are named service, instance and user (for example
-  `TUDUDI_1_USHY_API_TOKEN`), because the old names did not say whether a part was an instance or a person.
+  `TUDUDI_1_BOB_API_TOKEN`), because the old names did not say whether a part was an instance or a person.
   ([#98](https://github.com/almadon/novak/pull/98))
 - **Changed (breaking)**: `HA_MCP_TOKEN`, `TUDUDI_API_TOKEN` and the single-account `tududi` entry are gone,
   since nothing used them. ([#101](https://github.com/almadon/novak/pull/101))

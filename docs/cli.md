@@ -128,10 +128,10 @@ off and `FORCE_COLOR=1` forces it on (useful over `ssh` without a terminal).
 the registry. Run it bare for a menu, or name what you want:
 
 ```bash
-novak add hindsight ushy               # a memory bank for another person
-novak add tududi tmeuze                # tmeuze's account on a Tududi instance
-novak add tududi ushy                  # ushy's account on the same instance
-novak add outline tmeuze               # an account on an Outline wiki
+novak add hindsight bob               # a memory bank for another person
+novak add tududi alice                # alice's account on a Tududi instance
+novak add tududi bob                  # bob's account on the same instance
+novak add outline alice               # an account on an Outline wiki
 novak add vikunja partner              # another Vikunja (its own container)
 novak add super-productivity home
 novak add mcp                          # any other MCP server, by URL
@@ -154,18 +154,18 @@ shows the entry without writing it.
 Naming: a credential is told apart by three separate facts, and every name says
 all three in the same order: the **service** (`tududi`), the **instance** (which
 server: `1`, or a short name such as `tui`) and the **user** (whose account:
-`ushy`). So the entry is `tududi-1-ushy`, its credential is
-`TUDUDI_1_USHY_API_TOKEN`, and `tududi-1-tmeuze` / `TUDUDI_1_TMEUZE_API_TOKEN` is the
+`bob`). So the entry is `tududi-1-bob`, its credential is
+`TUDUDI_1_BOB_API_TOKEN`, and `tududi-1-alice` / `TUDUDI_1_ALICE_API_TOKEN` is the
 same server for someone else. Nothing tells you what "instance 1" is except the
 registry, so `novak instances` lists each instance with its address and whose
-accounts are on it, and `novak secret list` describes each variable ("ushy's tududi
+accounts are on it, and `novak secret list` describes each variable ("bob's tududi
 account on instance 1 (tui.example.com)"). The entry also records `service`,
 `instance` and `user` as fields, and the gateway refuses to list an account entry for
 anyone but its user. A Hindsight bank is the one exception: its credential is the
 shared tenant key, so it is just `hindsight-<person>`.
 
 Entries made before this scheme (`tududi-tui`, `outline-everything`) keep working.
-`novak rename OLD NEW --auth NEWVAR --service tududi --instance 1 --user tmeuze`
+`novak rename OLD NEW --auth NEWVAR --service tududi --instance 1 --user alice`
 converts one: it renames the registry entry, each person's list and any gateway
 override that names it, and moves the credential's value to the new variable
 without printing it. Then `novak up`.

@@ -47,13 +47,13 @@ ingest:
   notices:
     admin_tag: novak-admin
   owners:
-    default: ""                    # e.g. tmeuze
-    sources: {}                    # e.g. {omi-ushy: ushy}
+    default: ""                    # e.g. alice
+    sources: {}                    # e.g. {omi-bob: bob}
     people: {}
     # people:
-    #   tmeuze:
-    #     ticker_category: Novak tmeuze       # where their task approvals go (Home Assistant)
-    #     notice_tag: novak-tmeuze            # their plain notices, through Apprise
+    #   alice:
+    #     ticker_category: Novak alice       # where their task approvals go (Home Assistant)
+    #     notice_tag: novak-alice            # their plain notices, through Apprise
     #     vars: {outline_collection: "<collection id from list_collections>"}
 
   # A sink names a service and a tool, never an endpoint or a credential: which

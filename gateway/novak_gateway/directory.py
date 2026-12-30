@@ -43,7 +43,7 @@ class Entry:
     user: str | None = None        # whose account the credential is, when the entry says
 
     @property
-    def alias(self) -> str:        # tool-name prefix: hindsight-tmeuze -> hindsight_tmeuze
+    def alias(self) -> str:        # tool-name prefix: hindsight-alice -> hindsight_alice
         return self.name.replace("-", "_")
 
 

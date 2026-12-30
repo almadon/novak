@@ -6,12 +6,12 @@ const sample = {
   now: 1000,
   gateway: { people: 2, entries: 9, problems: ["x: entry 'y' is not enabled"] },
   approvals: {
-    pending: [{ id: 3, person: "tmeuze", entry: "hs", tool: "delete_document", status: "pending", created_at: 900, decided_at: null, token: "LEAK" }],
-    recent: [{ id: 2, person: "ushy", entry: "hs", tool: "delete_note", status: "denied", created_at: 100, decided_at: 120 }],
+    pending: [{ id: 3, person: "alice", entry: "hs", tool: "delete_document", status: "pending", created_at: 900, decided_at: null, token: "LEAK" }],
+    recent: [{ id: 2, person: "bob", entry: "hs", tool: "delete_note", status: "denied", created_at: 100, decided_at: 120 }],
   },
   activity: {
-    since: 0, calls: 3, errors: 1, by_decision: { allowed: 2, denied: 1 }, by_person: { tmeuze: 3 },
-    recent: [{ ts: 990, person: "tmeuze", via: "key", entry: "hs", tool: "recall", kind: "read", decision: "allowed", outcome: "", ms: 12, arg_names: "[\"query\"]" }],
+    since: 0, calls: 3, errors: 1, by_decision: { allowed: 2, denied: 1 }, by_person: { alice: 3 },
+    recent: [{ ts: 990, person: "alice", via: "key", entry: "hs", tool: "recall", kind: "read", decision: "allowed", outcome: "", ms: 12, arg_names: "[\"query\"]" }],
   },
 };
 
@@ -45,9 +45,9 @@ test("sends the key as a bearer token and the person as a query", async () => {
     seen = { url, auth: new Headers(init.headers).get("authorization") };
     return new Response(JSON.stringify(sample));
   }) as unknown as typeof fetch;
-  const r = await fetchToday("tmeuze", { GATEWAY_URL: "http://g:8000/", GATEWAY_ADMIN_KEY: "k" }, f);
+  const r = await fetchToday("alice", { GATEWAY_URL: "http://g:8000/", GATEWAY_ADMIN_KEY: "k" }, f);
   assert.equal(r.state, "ok");
-  assert.equal(seen.url, "http://g:8000/admin/today?person=tmeuze");
+  assert.equal(seen.url, "http://g:8000/admin/today?person=alice");
   assert.equal(seen.auth, "Bearer k");
 });
 
@@ -67,7 +67,7 @@ test("ago and describe read like sentences", () => {
   assert.equal(ago(1000, 700), "5 min ago");
   assert.equal(ago(100000, 90000), "2 h ago");
   const row = parseToday(sample).activity.recent[0];
-  assert.equal(describe(row), "tmeuze used recall (hs)");
-  assert.equal(describe({ ...row, decision: "denied" }), "tmeuze was refused recall");
-  assert.equal(describe({ ...row, tool: "tools/list", entry: "tududi-1-tmeuze", decision: "error" }), "tududi-1-tmeuze could not list its tools for tmeuze");
+  assert.equal(describe(row), "alice used recall (hs)");
+  assert.equal(describe({ ...row, decision: "denied" }), "alice was refused recall");
+  assert.equal(describe({ ...row, tool: "tools/list", entry: "tududi-1-alice", decision: "error" }), "tududi-1-alice could not list its tools for alice");
 });

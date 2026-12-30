@@ -11,8 +11,8 @@ satellites go through the gateway with the household identity. See "Decisions ta
 
 ## The goal
 
-A signed-in person is the same person in every part of Novak. `tmeuze` sees
-Outline, Tududi and memory as `tmeuze`, `ushy` sees theirs, and neither session
+A signed-in person is the same person in every part of Novak. `alice` sees
+Outline, Tududi and memory as `alice`, `bob` sees theirs, and neither session
 can reach the other's data. Shared things (the household bank, voice satellites)
 are shared on purpose and said so. One experience, not a different rule per
 client.
@@ -199,7 +199,7 @@ household:
 Keys are stored as hashes (`key_sha256`), never as the key. The real file lives on the host, because it names
 real people.
 
-`novak add` stays what it is: it adds a connection. `novak person add ushy` sits above it, creating the
+`novak add` stays what it is: it adds a connection. `novak person add bob` sits above it, creating the
 bank, asking for that person's keys, and recording what belongs to them. Each entry belongs to one person,
 and an entry listed under `household` is shared on purpose.
 
@@ -207,8 +207,8 @@ and an entry listed under `household` is shared on purpose.
 
 Where each step stands:
 
-0. **Now, no code.** In Open WebUI, restrict `hindsight-tmeuze` to the user `tmeuze` and `hindsight-ushy` to
-   `ushy` with Access Control. The shared key is still underneath, but only that person can invoke that
+0. **Now, no code.** In Open WebUI, restrict `hindsight-alice` to the user `alice` and `hindsight-bob` to
+   `bob` with Access Control. The shared key is still underneath, but only that person can invoke that
    connection. *Superseded by step 3.*
 1. People directory and `novak person add`, plus `owner` on entries. *Done.*
 2. The gateway spike, then the choice. *Done: a small Novak gateway was built (decision #58).*

@@ -6,6 +6,35 @@ is inference — different hardware wants a different engine, and this doc is
 where that choice is supposed to live. See decision #28 in
 [decisions.md](decisions.md) for why this exists and what it replaced.
 
+## The engine interface, and where an engine is swapped
+
+An engine is anything that answers OpenAI-style `/v1/chat/completions` on an address the router can reach. Nothing
+else in Novak knows which one it is. These are the places an engine touches the rest of the stack, so these are
+the places to look when one is replaced:
+
+| Swap point | What it holds |
+|---|---|
+| `registry/engines.yaml` | One entry per engine: the variables holding its address and key (`base_url_var`, `api_key_var`) and which model serves each role (`chat`, `ha-voice`, `code`, `task`, `deep`), with `thinking: off` where the engine honours it. `novak router apply` turns it into the router's `config.yaml`. |
+| The engine's container, and `NOVAK_SERVICES` | An engine is a compose service behind its own switch (`LLAMACPP_ENABLED`, `KEYHOLE_ENABLED`, the `ollama` profile); a host starts only what `NOVAK_SERVICES` names (decision #94). |
+| The network name | `LLAMACPP_NETWORK_ALIAS` and `KEYHOLE_NETWORK_ALIAS` let the replacement answer to the old address, so clients keep theirs. |
+| The key file | llama.cpp and Keyhole read one key per client from `api-keys.txt`. Removing a line revokes it. |
+| Ingest | `idle.probe` says how ingest asks whether the engine is busy (Ollama's list of loaded models, or the key proxy's activity port for Keyhole). |
+| Hindsight's extraction model | `HINDSIGHT_LLM_BASE_URL` and `HINDSIGHT_LLM_MODEL` point at whichever engine you use. |
+| Warming | `novak warm` sends each model an empty request after a restart so the first request does not wait. |
+
+What each integration looked like, from the repository's own record:
+
+- **oMLX** (decision #28's Mac side) runs natively on macOS because Metal cannot run in a Linux container. Novak
+  writes its settings as oMLX's own JSON files (`novak omlx apply`), because holding oMLX's admin credential
+  would undo the property that makes the appliers safe.
+- **Ollama** is an ordinary container with the GPU device passed through, plus a small `warmup` container that
+  loads the models after a restart.
+- **llama.cpp** (decision #97) is an optional container with one API key per client, on a network name that older
+  clients can keep using.
+- **Keyhole** (decision #98) took llama.cpp's place without a client change. It accepts one key, so a small key
+  proxy sits in front, reads the same key file, and keeps llama.cpp's address and port. Parking
+  ([decision #102](decisions.md)) and the activity port for ingest came after.
+
 ## The contract
 
 An engine is anything that serves an OpenAI-compatible
@@ -145,24 +174,15 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
 ```
 
-(Illustrative — the actual `DEFAULT_ENGINE_BASE_URL`/`OMLX_API_KEY` wiring in this
-repo's `docker-compose.yml` and `.env.example` hasn't been generalized to a
-multi-host, multi-engine registry yet. See "Not built yet" below.)
+(Illustrative. The shipped way to write this is `registry/engines.yaml`, above.)
 
 ## Choosing at setup time
 
-**Not built yet.** `bootstrap.sh` and the `novak` CLI still assume macOS +
-OrbStack + oMLX end to end — this section describes the intended shape, not
-a shipped mechanism. Filed as an open item from decision #28, not
-implemented here.
-
-The intended shape: a declarative engine registry, the same pattern
-`registry/mcp-servers.yaml` already uses for MCP servers — one entry per
-engine, its host, its reachable models, applied and drift-checked the same
-way. `bootstrap.sh` would ask which engine(s) this deployment uses (or read
-it from that registry) instead of assuming oMLX is always present. Until
-that lands, wiring a second engine in means hand-editing
-`router/config.yaml` directly, as done here.
+Engines are declared in `registry/engines.yaml`, the same pattern `registry/mcp-servers.yaml` uses for MCP
+servers: one entry per engine, applied with `novak router apply` and checked by drift. `NOVAK_SERVICES` and the
+engine's own switch say which engine containers start. What is still manual is the first choice: `bootstrap.sh`
+and the `novak` setup flow were written for macOS and oMLX and do not yet ask which engine you use, so on Linux
+you set the engine's variables in `.env` by hand (see the sections above).
 
 ## Adding another engine
 
@@ -170,7 +190,7 @@ Nothing here is oMLX/Ollama-specific in principle. Any engine that speaks
 OpenAI-compatible `/v1/chat/completions` qualifies — vLLM, a raw
 `llama-server`, a hosted-but-self-controlled endpoint, whatever fits the
 hardware in question. Give it its own settings doc (sibling to
-`omlx-settings.md` and this one), point a `router/config.yaml` entry at it,
+`omlx-settings.md` and this one), add it to `registry/engines.yaml`,
 and it's a real Novak engine — no code in the router itself changes.
 
 ## A real gotcha when adding a model to Open WebUI (decision #38)

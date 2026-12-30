@@ -59,6 +59,24 @@ The assistant is **Novak** wherever it is reached. The persona encodes the secur
 
 Konzol ([console/](../console/README.md)) is a web view over the stack, and it is optional. It reads status from the gateway with one key and sends the gateway change requests with another, and it reads memories from Hindsight on the server. It never talks to Docker, never decides an approval and never calls a tool for you. When it asks for a change, the gateway sends Approve and Deny to that person's phone (through ntfy, Supernotify or Home Assistant), and nothing happens until they approve (decisions #64, #72, #79 and #96). It signs people in through Pocket ID and maps each to their own bank.
 
+## What each piece is for
+
+Some of Novak's pieces are other people's software (Open WebUI, Hindsight, LiteLLM, Hermes, Keyhole, whisper.cpp,
+ntfy). These are Novak's own, and each has one job.
+
+| Piece | Where | What it is for |
+|---|---|---|
+| **Registry** | `registry/*.yaml`, applied by `reconciler/` | The single source of truth: which MCP servers exist, which models serve which roles, what Open WebUI shows, what the gateway lets each role do. The reconciler is the only part with control over containers. It reads a file, validates it strictly, writes a compose override and runs `docker compose`. It has no network listener, so a compromised web page cannot reach it. |
+| **Config drift check** | `novak drift`, `novak owui drift`, `reconciler/*_apply.py` | Compares what the repository says with what is live (the registry, the router, Open WebUI's presets, the persona Home Assistant pulls) and reports differences. Appliers diff first, change only what differs, and read back the result. Nothing is applied unless asked. |
+| **Gateway** | `gateway/`, container `novak-gateway` | One MCP endpoint that knows who is asking. It shows each person only their own tools, adds their own credentials on the way to each service, holds removals until they confirm on their phone (ntfy, Supernotify or Home Assistant), queues unanswered ones, and logs each call by name, never by value. Open WebUI, Hermes and coding agents all reach tools through it. |
+| **Router** | `router/`, container `novak-router` | LiteLLM with a small hook that adds the persona to each request. It maps a model role (`chat`, `deep`, `ha-voice`, `task`, `code`) to whichever engine serves it, and holds the one key clients use for models. |
+| **Engine key proxy** | `keyproxy/`, container `novak-accessproxy` | A key check in front of Keyhole, which accepts a single key. A client presents its own key, and the proxy swaps in the engine's, so no client key reaches the engine or its log and switching engines changes no client. A second, unpublished port says whether the model is in use, so ingest can wait. |
+| **Memory proxy** | `memproxy/`, container `novak-memproxy` | A bank limit in front of Hindsight for an agent that must not hold Hindsight's shared key (Hermes). Its own key reaches only the banks named and only the listed calls. |
+| **Ingest** | `ingest/`, container `novak-ingest` | Recordings in, notes and proposed tasks out, only while the models are idle. Uses the speech-to-text container for transcripts. |
+| **Persona server** | `persona/` (optional) | Serves the voice persona read-only so Home Assistant can pull it, which keeps `prompts/` the only copy. |
+| **Console (Konzol)** | `console/` (optional) | A web page for today's activity, your own memories and approvals. It never decides an approval and never calls a tool for you; it shows and asks. |
+| **Approvals** | part of the gateway | The hold, the notification (Approve, Deny and Review buttons), the queue and the Pocket ID-protected review page ([gateway.md](gateway.md)). It is not a container of its own. |
+
 ## Configuration as data
 
 Three declarative inputs live in this repository, and each is applied by something simple instead of being typed into a web page. A file in git is validated strictly, applied idempotently, and git is the audit log.

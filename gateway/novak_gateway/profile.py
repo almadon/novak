@@ -3,7 +3,7 @@
 One file per person, `profiles/<name>.md` in the registry directory (private, never in the repo), says who
 the assistant should be for that person: how to talk, how to plan, what to hold them to. Every client reaches
 it the same way, through the gateway, which already knows who is asking: the tool `<name>__profile`
-(`tmeuze__profile`). The tool's description tells the model to read it once at the start of a conversation
+(`alice__profile`). The tool's description tells the model to read it once at the start of a conversation
 and follow it, so no shared prompt has to name a per-person tool.
 
 Offered only to the person it belongs to, and only when their file exists. Read at call time, so an edit

@@ -2,7 +2,7 @@
 import hashlib
 import unittest
 
-from novak_gateway import guard
+from novak_gateway import guard, roles
 from novak_gateway.approvals import Approvals
 from novak_gateway.auth import authenticate
 from test_web_and_status import NOVAK, Case
@@ -91,3 +91,49 @@ class ConversationIdTests(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AfterSearchApproveTests(Case):
+    """A role with `after_search: approve` goes on after a search: reads run, changes ask the phone (decision #103)."""
+
+    def chat(self, chat="c1", message="m1", **kw):
+        identity = self.who(**kw)
+        identity.chat, identity.message = chat, message
+        return identity
+
+    def refused(self, identity, tool):
+        return self.gw.call_tool(identity, tool, {})["content"][0]["text"] == guard.REFUSED
+
+    def agent(self, mode="approve"):
+        identity = self.chat(tools=("web__*", "hs_alice__*", "house__*", "tasks__*", "alice__*", "mail__*"))
+        identity.role = roles.Role("agent", "", ("*",), roles.BUILTINS, roles.KINDS, (), mode)
+        return identity
+
+    def test_reads_go_on_and_the_gateways_own_tools_stay_refused(self):
+        me = self.agent()
+        self.assertFalse(self.search(me)[1])
+        self.assertFalse(self.refused(me, "hs_alice__recall"))
+        for tool in ("house__lights_set", "house__house_state", "tasks__tasks_state", "alice__profile", "mail__mail_state"):
+            self.assertTrue(self.refused(me, tool), tool)
+
+    def test_a_change_asks_the_phone_first_and_does_not_run_unless_approved(self):
+        me = self.agent()
+        self.search(me)
+        asked = []
+        self.gw._confirm = lambda identity, entry, tool, args, **kw: asked.append((tool, kw["title"])) or "denied"
+        self.gw._upstream = lambda *a: self.fail("reached a service")
+        out = self.gw.call_tool(me, "hs_alice__retain", {})
+        self.assertEqual(len(asked), 1, out)
+        self.assertIn("web search", asked[0][1])
+
+    def test_a_role_that_did_not_ask_for_it_is_still_refused(self):
+        me = self.agent("refuse")
+        self.search(me)
+        self.assertTrue(self.refused(me, "hs_alice__recall"))
+
+    def test_the_setting_is_checked(self):
+        built, problems = roles.build({"agent": {"entries": ["*"], "after_search": "sometimes"}})
+        self.assertNotIn("agent", built)
+        self.assertTrue(problems)
+        built, problems = roles.build({"agent": {"entries": ["*"], "after_search": "approve"}})
+        self.assertEqual((built["agent"].after_search, problems), ("approve", []))

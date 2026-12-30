@@ -461,6 +461,7 @@ services:
       - ${GATEWAY_DATA_DIR:-gateway-data}:/data
       - ${REPO_DIR}/gateway/novak_gateway:/app/novak_gateway:ro
       - ./registry:/registry:ro
+      - ./status:/status:ro          # what `novak clients report` writes, passed on to the console
 
   # ── Portal (single glass pane over Open WebUI and Konzol) ─────────────
   # Optional, and gated behind a compose profile for the same reason the

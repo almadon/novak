@@ -1,0 +1,17 @@
+# What you expect each client to have switched on (decision #104). `novak clients report` reads Hermes and
+# Open WebUI and flags anything that is ENABLED here but not listed below; it never changes a client. A client
+# with no `expected` block is only reported. Names are the ones the report shows, so run it once first.
+#
+# clients:
+#   hermes:
+#     platforms: [cli, api_server]       # which Hermes platforms to read
+#     expected:
+#       toolsets: [terminal, file, code_execution]
+#       mcp: [novak]
+#       plugins: []
+#   openwebui:
+#     expected:
+#       tools: []
+#       functions: []
+#       tool_servers: [novak]
+clients: {}

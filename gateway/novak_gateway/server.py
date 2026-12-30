@@ -1,8 +1,10 @@
 """HTTP surface: the MCP endpoints, the approval page, and OAuth discovery."""
 import html
 import json
+import os
 import re
 import time
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -49,6 +51,8 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                                         "bearer_methods_supported": ["header"]})
             if path == "/admin/today":
                 return self._admin_today()
+            if path == "/admin/clients":
+                return self._admin_clients()
             if path == "/auth/callback":
                 return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
@@ -79,6 +83,20 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                             "problems": [] if person else validate(gw.dir)},
                 "approvals": gw.approvals.listing(person), "activity": summary},
                 headers={"Cache-Control": "no-store"})
+
+        def _admin_clients(self):
+            """What Hermes and Open WebUI have installed, as `novak clients report` last wrote it. Read-only, same
+            key as /admin/today (decision #104). The file is made on the host; this only passes it on."""
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            if not key_matches(token, (gw.dir.settings.get("admin") or {}).get("key_sha256")):
+                return self._send(401, {"error": "admin key required"})
+            path = Path(os.environ.get("GATEWAY_STATUS_DIR", "/status")) / "clients.json"
+            try:
+                data = json.loads(path.read_text())
+            except (OSError, ValueError):
+                return self._send(404, {"error": "no clients report yet: run `novak clients report`"})
+            self._send(200, {"now": int(time.time()), "report": data}, headers={"Cache-Control": "no-store"})
 
         def _admin_change(self):
             """The console asking for a change on a person's behalf. Held for that person's yes on their phone."""

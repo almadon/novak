@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: a Clients page in the console (admins only) and `novak clients report`, which read what Hermes and Open WebUI have installed and enabled and flag anything `registry/clients.yaml` does not list. Read-only.
 - **Added**: a role may set `after_search: approve`, so an agent that sends no chat id can go on after a web search: reads run, changes ask the phone first. The default is unchanged.
 - **Changed**: documentation brought in line with the running host: the README, architecture, state notes, engines, CLI reference, docs index and the architecture diagram now cover Keyhole, Hermes, the memory proxy and ntfy approvals; decisions #99 to #102 record the memory proxy, queued approvals, the review page's sign-in and engine parking; example domains and storage paths are placeholders. The compose comment on Open WebUI's pin no longer claims 0.13.5.
 - **Added**: `novak hermes` declares and checks Hermes Agent's settings in `registry/hermes.yaml`: `drift` reports differences, `apply` changes only what the file names (copies first, read back, restart, undo on failure) and `rollback` puts a copy back. `novak up` applies it when the file exists.

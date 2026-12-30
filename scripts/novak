@@ -61,6 +61,8 @@
 #   novak router apply        apply registry/engines.yaml -> router/config.yaml
 #   novak owui [drift|apply|reset|keep]  check, or make, Open WebUI match registry/openwebui.yaml
 #   novak hermes [drift|apply|rollback|backups|init]  check, or make, Hermes match registry/hermes.yaml
+#   novak clients [report|show]  what Hermes and Open WebUI have installed and enabled; flags what
+#                             registry/clients.yaml does not list (the console shows it)
 #   novak key [list]          keys made for apps, with their role, expiry and when each was last used
 #   novak key create PERSON --role ROLE --label "Cursor on laptop" [--expires 90d|YYYY-MM-DD]
 #   novak key rotate ID       a new secret for the same key; the old one stops at once
@@ -476,6 +478,24 @@ cmd_hermes() {
   [ "$sub" = init ] && return 0
   HERMES_DATA_DIR="$(envval HERMES_DATA_DIR)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)" \
     NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/hermes_apply.py" "$@"
+}
+
+# What the clients have installed (decision #104). `report` reads Hermes and Open WebUI and writes
+# $NOVAK_HOME/status/clients.json, which the gateway passes to the console; `show` prints it.
+cmd_clients() {
+  need_env
+  local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
+  local sub="${1:-report}"
+  case "$sub" in
+    report|"") ;;
+    show) "$py" "$REPO_DIR/reconciler/clients_report.py" --stdout; return $? ;;
+    *) red "unknown: novak clients $sub"; dim "  novak clients report | show"; exit 1 ;;
+  esac
+  mkdir -p "$NOVAK_HOME/status"
+  HERMES_ENABLED="$(envval HERMES_ENABLED)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)" \
+    OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY)" OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" \
+    OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
+    "$py" "$REPO_DIR/reconciler/clients_report.py"
 }
 
 # Pi (https://pi.dev), a terminal coding agent, pointed at the router (decision #73).
@@ -1656,6 +1676,7 @@ case "${1:-menu}" in
   router)   shift; cmd_router "$@" ;;
   owui)     shift; cmd_owui "$@" ;;
   hermes)   shift; cmd_hermes "$@" ;;
+  clients)  shift; cmd_clients "$@" ;;
   pi)       shift; cmd_pi "$@" ;;
   backup)   shift; cmd_backup "$@" ;;
   warm)     shift; cmd_warm "$@" ;;

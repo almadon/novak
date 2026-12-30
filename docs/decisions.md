@@ -4174,28 +4174,32 @@ Keyhole serving several conversations at once, or saving contexts to disk across
 
 ---
 
-## 103. A role may let an agent go on after a web search, with the phone asked first
+## 104. The console reports what each client has installed, read-only first
 
-**Date:** 2026-12-29. Changes #86 for roles that ask for it.
+**Date:** 2026-12-29. Builds on #79 and #103.
 
 ### What was decided
 
-Decision #86 refuses every other tool once search results reach a chat. An agent that sends no chat id is held
-for half an hour, which would stop Hermes using Outline, Tududi or the house after one search. A custom role may
-now set `after_search: approve`. For that role, reads go on, an entry's changes (add, modify, remove) are held for
-the person's yes with a notice that a search ran, and the gateway's own mail, house, tasks and profile tools stay
-refused. The default stays `refuse`, so Open WebUI and every existing role behave as before.
+Hermes and Open WebUI keep their own tools, plugins and functions, which the gateway cannot see. A host command,
+`novak clients report` (also run at the end of `novak up`), reads them through the clients' own interfaces
+(`hermes tools list`, `hermes plugins list --json`, `hermes mcp list`, and Open WebUI's admin API) and writes one
+JSON file, `$NOVAK_HOME/status/clients.json`. The gateway passes it on at `GET /admin/clients`, with the same
+read-only admin key as `/admin/today`, and the console's Clients page (admins only) shows it. An optional
+`registry/clients.yaml` lists what is expected; anything enabled that it does not list is flagged. Nothing is
+changed in a client, and a client with no expected list is only reported.
+
+The write path comes next and is not built: the console asks the gateway, the person approves on their phone, the
+gateway records the request, and a small host-side helper with a fixed list of actions (toggle a Hermes toolset,
+apply the registry) carries it out and reports back. The gateway and console never get Docker.
 
 ### What it costs
 
-- A result written by a stranger can still steer an agent's reads, and the person is asked to approve what it then
-  tries to change. Decision #86 rejected asking for this reason: a hostile page can write a convincing request.
-  Here the request is the tool call and its arguments, shown on the review page, not text from the page.
-- It controls the gateway's tools only. A client's own tools (Hermes' terminal, browser and files) are outside it.
-- Approvals can pile up if an agent searches often and then changes things.
+- The Hermes reading parses the text of `hermes tools list` and `hermes mcp list`, which Hermes may change in a
+  release (VERIFY). The plugin list is JSON.
+- The report is a snapshot, as old as the last `novak clients report`.
+- Open WebUI's tools and functions routes were read from its source, not run (VERIFY with a real admin key).
 
 ### What would make it worth revisiting
 
-Reading search results in a separate model call with no tools and no personal data (decision #86's own wish), which
-would make the lock unnecessary.
+Hermes offering a JSON form of its tool list, or a push from either client when something changes.
 

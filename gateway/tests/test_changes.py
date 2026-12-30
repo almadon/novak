@@ -250,3 +250,33 @@ class AdminAccessTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             self.get(w, CHANGE)
         self.assertEqual(cm.exception.code, 401)
+
+
+class AdminOverviewTests(unittest.TestCase):
+    """The overview (decision #108): the host's report passed on, plus what the gateway itself sees."""
+
+    def get(self, w, key):
+        req = urllib.request.Request(w.base + "/admin/overview", headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_without_a_host_report_the_gateway_part_still_answers(self):
+        import os, tempfile
+        os.environ["GATEWAY_STATUS_DIR"] = tempfile.mkdtemp()
+        self.addCleanup(os.environ.pop, "GATEWAY_STATUS_DIR", None)
+        data = self.get(world(self), ADMIN)
+        self.assertIsNone(data["host"])
+        self.assertEqual(data["gateway"]["pending_approvals"], 0)
+        self.assertGreater(data["gateway"]["people"], 0)
+
+    def test_passes_on_the_host_report_and_needs_the_admin_key(self):
+        import os, tempfile
+        d = tempfile.mkdtemp()
+        open(f"{d}/overview.json", "w").write(json.dumps({"services": [{"name": "gateway"}]}))
+        os.environ["GATEWAY_STATUS_DIR"] = d
+        self.addCleanup(os.environ.pop, "GATEWAY_STATUS_DIR", None)
+        w = world(self)
+        self.assertEqual(self.get(w, ADMIN)["host"]["services"][0]["name"], "gateway")
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get(w, CHANGE)
+        self.assertEqual(cm.exception.code, 401)

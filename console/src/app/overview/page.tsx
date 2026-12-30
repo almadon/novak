@@ -1,0 +1,60 @@
+/**
+ * Overview: is the stack up, in one place. Containers come from the host's report (refreshed every minute while
+ * the helper runs), the rest from the gateway itself (decision #108). Read-only. Admins only.
+ */
+import { requireAdmin, AuthzError } from "@/lib/authz";
+import { fetchOverview, headline, serviceStatus } from "@/lib/overview";
+import { ago } from "@/lib/today";
+
+export const dynamic = "force-dynamic";
+
+export default async function OverviewPage() {
+  try {
+    await requireAdmin({ revalidate: false });
+  } catch (err) {
+    if (err instanceof AuthzError) {
+      return <main className="page"><h1>Admins only</h1><p>This page is for Novak admins. Ask whoever runs Novak if you need access.</p></main>;
+    }
+    throw err;
+  }
+  const r = await fetchOverview();
+  return (
+    <main className="page">
+      <h1>Overview</h1>
+      {r.state === "unconfigured" && <p className="notice warn">The console has no read key for the gateway yet (<code>novak gateway admin-key</code>).</p>}
+      {r.state === "down" && <p className="notice danger" role="alert">{r.reason}</p>}
+      {r.state === "ok" && (() => {
+        const o = r.data, h = headline(o);
+        return (
+          <>
+            <p className={`notice ${h.ok ? "ok" : "warn"}`} role="status">{h.text}{o.hostAt !== null && <> <span className="meta">Checked {ago(o.now, o.hostAt)}.</span></>}</p>
+            <section className="stack" aria-labelledby="services">
+              <h2 id="services">Services</h2>
+              {o.services.length === 0 ? <p className="empty">Nothing reported.</p> : (
+                <ul className="list">
+                  {o.services.map((s) => {
+                    const st = serviceStatus(s);
+                    return (
+                      <li key={s.name} className="row">
+                        <span><strong>{s.name}</strong> <span className="meta">{s.image}, {s.up}</span></span>
+                        <span className={`pill ${st.ok ? "approved" : "denied"}`}>{st.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+            <section className="stack" aria-labelledby="gateway">
+              <h2 id="gateway">Gateway</h2>
+              <p className="meta">{o.gateway.people} people, {o.gateway.entries} entries, {o.gateway.pendingApprovals} approvals waiting.</p>
+              {o.gateway.problems.length > 0 && (
+                <ul className="list">{o.gateway.problems.map((p, i) => <li key={i} className="notice warn">{p}</li>)}</ul>
+              )}
+              {o.hostProblems.length > 0 && <ul className="list">{o.hostProblems.map((p, i) => <li key={i} className="notice warn">{p}</li>)}</ul>}
+            </section>
+          </>
+        );
+      })()}
+    </main>
+  );
+}

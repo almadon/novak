@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import clients_report  # noqa: E402
+import overview_report  # noqa: E402
 
 PLATFORM_RE = re.compile(r"^[a-z][a-z_]{1,29}$")
 TOOLSET_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,39}$")
@@ -95,6 +96,7 @@ class Host:
         rc = clients_report.main([], env, self._run)
         if rc != 0:
             raise ActionError("the clients report failed")
+        overview_report.write(overview_report.collect(env, self._run), self.home)
         return "report refreshed"
 
 
@@ -174,9 +176,13 @@ def main(argv=None, env=None, run=subprocess.run) -> int:
     if not args.watch:
         print(f"{run_once(host, outbox)} handled")
         return 0
+    last = 0.0
     while True:                                  # a bad request must not stop the helper
         try:
             run_once(host, outbox)
+            if time.time() - last >= 60:         # the Overview page's health, once a minute (decision #108)
+                last = time.time()
+                overview_report.write(overview_report.collect(env, run), host.home)
         except Exception as exc:                 # noqa: BLE001
             print(f"error: {exc}", file=sys.stderr, flush=True)
         time.sleep(args.interval)

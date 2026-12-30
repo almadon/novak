@@ -9,7 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
-- **Added**: `docs/components.md` (what each bespoke component does, how it fails and how to test it) and `docs/extending.md` (recipes for adding a tool, built-in tool, model, engine, memory bank, person, key and role, approval channel, ingest sink, console page and host action).
+- **Changed**: the console image pin moves to the build for commit a8b2dda, which adds the Overview and Access pages.
+- **Added**: an Overview page in the console (admins only) and `GET /admin/overview` on the gateway: whether each container is running and healthy, what the gateway left out when loading, and approvals waiting. The host writes the container report (`reconciler/overview_report.py`) at `novak up` and every minute while `novak actions watch` runs.
 - **Changed**: the console image pin moves to the build for commit 8dfefd6, which adds the Tools page.
 - **Added**: an Access page in the console (admins only) and `GET /admin/access` on the gateway: people, the keys issued for apps (never the keys) and what each role allows. Read-only.
 - **Added**: a Tools page in the console (admins only) and `GET /admin/tools` on the gateway: every entry, who has it, which roles reach it, and its use in the last 7 days. Read-only.

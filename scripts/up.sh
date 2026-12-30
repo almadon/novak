@@ -491,6 +491,9 @@ if _clients_out="$(HERMES_ENABLED="$(envval HERMES_ENABLED)" HERMES_CONTAINER_NA
   ui_dim "clients report: ${_clients_out##*/}"
 fi
 
+# What the console's Overview page shows about the containers (decision #108). Non-fatal.
+"$NOVAK_HOME/.venv/bin/python" "$REPO_DIR/reconciler/overview_report.py" >/dev/null 2>&1 || true
+
 # The helper for the console's approved requests (decision #105). Off unless KONZOL_ACTIONS=true.
 mkdir -p "$NOVAK_HOME/outbox" 2>/dev/null || true
 if [ "$(envval KONZOL_ACTIONS)" = "true" ]; then

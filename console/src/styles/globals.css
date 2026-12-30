@@ -200,3 +200,5 @@ legend { font-weight: var(--weight-bold); font-size: var(--text-lg); padding: 0;
   .nav a { padding: 0 var(--space-2); font-size: var(--text-sm); }
   .masthead-inner { gap: 0 var(--space-4); }
 }
+
+form.inline { display: inline; margin-left: var(--space-2); }

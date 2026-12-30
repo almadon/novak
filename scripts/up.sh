@@ -491,6 +491,13 @@ if _clients_out="$(HERMES_ENABLED="$(envval HERMES_ENABLED)" HERMES_CONTAINER_NA
   ui_dim "clients report: ${_clients_out##*/}"
 fi
 
+# The helper for the console's approved requests (decision #105). Off unless KONZOL_ACTIONS=true.
+mkdir -p "$NOVAK_HOME/outbox" 2>/dev/null || true
+if [ "$(envval KONZOL_ACTIONS)" = "true" ]; then
+  ui_section "🛎" "Console requests"
+  "$REPO_DIR/scripts/novak" actions start 2>&1 | while read -r _l; do ui_dim "$_l"; done
+fi
+
 # Warm the resident models now: recreating Ollama (a new image, a changed setting) empties it.
 if wanted ollama && printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
   ui_section "🔥" "Warm-up"

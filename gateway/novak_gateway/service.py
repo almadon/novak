@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from . import directory, guard as guard_mod, notify as notify_mod, slim, status
 from .auth import Identity
 from .changes import Changes
+from .hostactions import HostActions
 from .signin import Shared as SigninShared, SignIn, default_http
 from .house import ALIAS as HOUSE_ALIAS, READ_ONLY as HOUSE_READS, House
 from .profile import Profile, SEP as PROFILE_SEP, TOOL as PROFILE_TOOL
@@ -67,6 +68,7 @@ class Gateway:
         self.house = House(self)
         self.tasks = Tasks(self)
         self.profile = Profile(self)
+        self.host = HostActions(self)
         self.changes = Changes(self)
         self.usage = KeyUse(approvals.db, approvals.lock, lambda: self.clock())
 

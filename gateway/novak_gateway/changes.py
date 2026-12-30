@@ -10,7 +10,10 @@ here, and the entry it touches must be one of that person's own.
 import re
 import threading
 
+from types import SimpleNamespace
+
 from .auth import Identity
+from .hostactions import ACTIONS as HOST_ACTIONS, HostActionError
 
 MEMORY_ID_RE = re.compile(r"^[0-9a-fA-F-]{8,64}$")
 MAX_PENDING_PER_PERSON = 3
@@ -43,6 +46,8 @@ class Changes:
         person = self.gw.dir.people.get(person_name)
         if not person:
             raise ChangeError(404, "no such person")
+        if action in HOST_ACTIONS:
+            return self._request_host(person, action, params or {})
         method = self.ACTIONS.get(action)
         if not method:
             raise ChangeError(400, "unknown action")
@@ -58,6 +63,39 @@ class Changes:
             threading.Thread(target=job, daemon=True).start()
         else:
             job()
+
+    def _request_host(self, person, action, params):
+        """A thing for the host to do (decision #105). Held for the person's yes unless it only reads."""
+        host = self.gw.host
+        try:
+            checked, needs_yes, title, summary = host.check(person.name, action, params)
+        except HostActionError as exc:
+            raise ChangeError(exc.status, exc.message)
+        pending = self.gw.approvals.listing(person.name)["pending"]
+        if needs_yes and len(pending) >= MAX_PENDING_PER_PERSON:
+            raise ChangeError(429, "too many requests are waiting for a yes")
+        job = lambda: self._run_host(person, action, checked, needs_yes, title, summary)
+        if self.run_async:
+            threading.Thread(target=job, daemon=True).start()
+        else:
+            job()
+
+    def _run_host(self, person, action, params, needs_yes, title, summary):
+        gw = self.gw
+        ident = Identity("person", person.name, "console", person)
+        t0 = gw.clock()
+        if needs_yes:
+            verdict = gw._confirm(ident, SimpleNamespace(name="host"), action, params, title=title, summary=summary)
+            if verdict != "approved":
+                gw.audit.record(ident, "host", action, "destructive", verdict, ms=(gw.clock() - t0) * 1000, args=params)
+                return
+        try:
+            rid = gw.host.queue(person.name, action, params)
+            outcome, decision = f"queued for the host: {rid}", "approved" if needs_yes else "allowed"
+        except OSError as exc:
+            outcome, decision = f"error: {exc}", "approved" if needs_yes else "allowed"
+        gw.audit.record(ident, "host", action, "destructive" if needs_yes else "read", decision, outcome,
+                        (gw.clock() - t0) * 1000, params)
 
     def _run(self, person, entry, tool, args, title, summary):
         gw = self.gw

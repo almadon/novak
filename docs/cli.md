@@ -79,6 +79,7 @@ works identically on both platforms.
 | `novak add [KIND] [NAME]` | add another account or instance of an integration (see "More than one of anything" below) |
 | `novak instances` | which instance of each service is which, and whose accounts are on it |
 | `novak rename OLD NEW` | rename a registry entry everywhere it is named and move its credential |
+| `novak actions [run\|watch\|start\|stop\|status]` | the host helper that does the console's approved requests ([gateway.md](gateway.md#asking-the-host-to-act-the-consoles-write-path)) |
 | `novak clients [report\|show]` | what Hermes and Open WebUI have installed and enabled, flagging what `registry/clients.yaml` does not list; the console's Clients page shows it |
 | `novak guided-setup` | prompt for whatever is still unconfigured |
 | `novak checklist` | walk through [deploy-checklist.md](deploy-checklist.md) phase by phase, with real checks where they are possible |

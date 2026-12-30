@@ -580,3 +580,19 @@ local model does.
 | [home-assistant.md](home-assistant.md) | Connecting Home Assistant agents and the approvals dashboard |
 | [ingest.md](ingest.md) | The service that adds notes and tasks through the gateway as a person |
 | [decisions.md](decisions.md) | Why each piece is the way it is, one entry per choice |
+
+## Asking the host to act (the console's write path)
+
+The console can ask for a short list of host changes: switch a Hermes toolset on or off, apply the registry, refresh the
+clients report (decision #105). Nothing here gives the gateway or the console Docker.
+
+1. In `gateway.yaml`, name who may ask: `admin: {host_actions: {people: [alice]}}`. Without it every host action is
+   refused.
+2. In `.env`: `KONZOL_ACTIONS=true`. `novak up` then keeps `novak actions watch` running on the host
+   (`novak actions status|start|stop`; the log is `actions.log` in the Novak folder).
+3. `novak up`. The gateway writes approved requests to `outbox/` and the helper writes `<id>.result.json` beside each.
+
+A toolset switch or an apply is held for a yes on the person's phone first, like a removal. A refresh only reads, so it
+asks nobody. The helper checks each file again, refuses anything not on its list or older than an hour, copies Hermes'
+config before a change and puts it back if the change does not read back.
+

@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""
+The host's half of the console's write path (decision #105).
+
+The console asks the gateway, the person says yes on their phone, and the gateway writes one small JSON
+file into `$NOVAK_HOME/outbox`. This reads those files and does what they ask, from a fixed list, then writes
+`<id>.result.json` beside the request. It trusts nothing in the file beyond its own checks: the gateway is a
+container, so a file in this folder is a request, not an order. Every parameter is checked again here, a
+request older than an hour is refused, and an action that is not on this list is refused.
+
+    host_actions.py --once      handle what is waiting, then stop
+    host_actions.py --watch     keep doing that every few seconds (what `novak actions watch` runs)
+
+Actions:
+  client_toolset   switch one Hermes toolset on or off on one platform. The config is copied first, the change
+                   is read back, and the copy is put back if the read-back disagrees.
+  apply_registry   `novak up`, so the running stack matches the registry files.
+  clients_report   refresh the report the console's Clients page shows.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import clients_report  # noqa: E402
+
+PLATFORM_RE = re.compile(r"^[a-z][a-z_]{1,29}$")
+TOOLSET_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,39}$")
+MAX_AGE_S = 3600
+MAX_FILE = 8192
+
+
+class ActionError(Exception):
+    pass
+
+
+def _check_toolset(p: dict) -> dict:
+    if set(p) != {"client", "platform", "toolset", "enabled"} or p["client"] != "hermes" \
+            or not PLATFORM_RE.match(str(p["platform"])) or not TOOLSET_RE.match(str(p["toolset"])) \
+            or not isinstance(p["enabled"], bool):
+        raise ActionError("not a toolset change")
+    return p
+
+
+def _takes_none(p: dict) -> dict:
+    if p:
+        raise ActionError("takes no parameters")
+    return {}
+
+
+ALLOWED = {"client_toolset": _check_toolset, "apply_registry": _takes_none, "clients_report": _takes_none}
+
+
+class Host:
+    """What the actions touch. Tests replace this with a fake."""
+
+    def __init__(self, env, run=subprocess.run, clock=time.time):
+        self.env, self._run, self.clock = env, run, clock
+        self.home = Path(env.get("NOVAK_HOME") or Path.home() / ".novak")
+        self.container = env.get("HERMES_CONTAINER_NAME") or "novak-hermes"
+        self.data = Path(env.get("HERMES_DATA_DIR") or "/mnt/user/appdata/hermes-agent")
+
+    def hermes(self, *args, timeout=120) -> str:
+        r = self._run(["docker", "exec", "-e", "HERMES_HOME=/opt/data", self.container, "hermes", *args],
+                      capture_output=True, text=True, timeout=timeout)
+        if r.returncode != 0:
+            raise ActionError(f"hermes {' '.join(args[:3])} failed: {((r.stdout or '') + (r.stderr or '')).strip()[-200:]}")
+        return r.stdout or ""
+
+    def backup(self) -> Path:
+        src = self.data / "config.yaml"
+        dst = self.data / f"config.yaml.bak-konzol-{int(self.clock())}"
+        shutil.copy2(src, dst)
+        return dst
+
+    def restore(self, path: Path) -> None:
+        shutil.copy2(path, self.data / "config.yaml")
+
+    def novak_up(self) -> str:
+        r = self._run(["novak", "up"], capture_output=True, text=True, timeout=1500,
+                      env={**os.environ, "NOVAK_HOME": str(self.home)})
+        text = ((r.stdout or "") + (r.stderr or "")).strip()
+        if r.returncode != 0:
+            raise ActionError("novak up failed: " + text[-300:])
+        return text[-200:]
+
+    def report(self) -> str:
+        env = dict(self.env)
+        rc = clients_report.main([], env, self._run)
+        if rc != 0:
+            raise ActionError("the clients report failed")
+        return "report refreshed"
+
+
+def do_toolset(host: Host, p: dict) -> str:
+    verb = "enable" if p["enabled"] else "disable"
+    backup = host.backup()
+    try:
+        host.hermes("tools", verb, "--platform", p["platform"], p["toolset"])
+        rows = clients_report.parse_tools(host.hermes("tools", "list", "--platform", p["platform"]))
+        now = {r["name"]: r["enabled"] for r in rows}
+        if now.get(p["toolset"]) is not p["enabled"]:
+            raise ActionError(f"read back: {p['toolset']} is not {'on' if p['enabled'] else 'off'} after the change")
+    except Exception:
+        host.restore(backup)
+        raise
+    try:
+        host.report()
+    except ActionError:
+        pass                                   # the change is made; the report catches up at the next refresh
+    return f"{p['toolset']} is now {'on' if p['enabled'] else 'off'} for {p['platform']} (new sessions; config copied to {backup.name})"
+
+
+def handle(host: Host, req: dict) -> str:
+    action = req.get("action")
+    check = ALLOWED.get(action)
+    if not check:
+        raise ActionError("not an action this host does")
+    params = check(req.get("params") if isinstance(req.get("params"), dict) else {})
+    if host.clock() - float(req.get("at") or 0) > MAX_AGE_S:
+        raise ActionError("too old: ask again")
+    if action == "client_toolset":
+        return do_toolset(host, params)
+    if action == "apply_registry":
+        return host.novak_up()
+    return host.report()
+
+
+def run_once(host: Host, outbox: Path) -> int:
+    """Handle every request without a result. Returns how many were handled."""
+    n = 0
+    for path in sorted(outbox.glob("*.json")):
+        if path.name.endswith(".result.json"):
+            continue
+        result = path.with_name(path.name[:-5] + ".result.json")
+        if result.exists():
+            continue
+        try:
+            if path.stat().st_size > MAX_FILE:
+                raise ActionError("request too large")
+            req = json.loads(path.read_text())
+            if not isinstance(req, dict) or not re.fullmatch(r"[0-9]+-[0-9a-f]{8}", str(req.get("id", ""))) \
+                    or path.name != f"{req['id']}.json":
+                raise ActionError("malformed request")
+            status, message = "done", handle(host, req)
+        except (ActionError, ValueError, OSError, subprocess.SubprocessError) as exc:
+            status, message = "failed", str(exc)[:300]
+        result.write_text(json.dumps({"status": status, "message": message, "at": int(host.clock())}))
+        n += 1
+    return n
+
+
+def main(argv=None, env=None, run=subprocess.run) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--once", action="store_true")
+    ap.add_argument("--watch", action="store_true")
+    ap.add_argument("--interval", type=float, default=5.0)
+    args = ap.parse_args(argv)
+    env = os.environ if env is None else env
+    host = Host(env, run)
+    outbox = host.home / "outbox"
+    outbox.mkdir(parents=True, exist_ok=True)
+    if not args.watch:
+        print(f"{run_once(host, outbox)} handled")
+        return 0
+    while True:                                  # a bad request must not stop the helper
+        try:
+            run_once(host, outbox)
+        except Exception as exc:                 # noqa: BLE001
+            print(f"error: {exc}", file=sys.stderr, flush=True)
+        time.sleep(args.interval)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

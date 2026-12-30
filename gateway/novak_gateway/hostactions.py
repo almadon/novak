@@ -45,7 +45,33 @@ def _clients_report(params):
     return {}, False, "Refresh the clients report", ""
 
 
-ACTIONS = {"client_toolset": _client_toolset, "apply_registry": _apply_registry, "clients_report": _clients_report}
+KEY_ID_RE = re.compile(r"^k-[0-9a-f]{8}$")
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def _revoke_key(params, gw):
+    kid = str(params.get("id", ""))
+    key = next((k for k in gw.dir.keys if k.id == kid), None) if KEY_ID_RE.match(kid) else None
+    if not key or key.revoked:
+        raise HostActionError(400, "not a key that can be revoked")
+    what = key.label or kid
+    return ({"id": kid}, True, f"Revoke the key {what}",
+            f"Turn off {what} (role {key.role}, {key.person})? The app that uses it stops working from its next request. Make a new key to undo.")
+
+
+def _entry_access(params, gw):
+    who, entry, grant = str(params.get("who", "")), str(params.get("entry", "")), params.get("grant")
+    if not (NAME_RE.match(who) and who in gw.dir.people and NAME_RE.match(entry) and entry in gw.dir.entries and isinstance(grant, bool)):
+        raise HostActionError(400, "not an access change")
+    has = entry in gw.dir.people[who].entries
+    if grant == has:
+        raise HostActionError(400, f"{who} {'already has' if has else 'does not have'} {entry}")
+    verb = "Give" if grant else "Take"
+    return ({"who": who, "entry": entry, "grant": grant}, True, f"{verb} {entry} {'to' if grant else 'from'} {who}",
+            f"{verb} {who} {'access to' if grant else 'away from'} {entry}? It can be changed back.")
+
+
+ACTIONS = {"revoke_key": _revoke_key, "entry_access": _entry_access, "client_toolset": _client_toolset, "apply_registry": _apply_registry, "clients_report": _clients_report}
 
 
 class HostActions:
@@ -61,7 +87,8 @@ class HostActions:
         """(params, needs_approval, title, summary), or HostActionError."""
         if not self.allowed(person_name):
             raise HostActionError(403, "host actions are not enabled for this person")
-        return ACTIONS[action](params or {})
+        fn = ACTIONS[action]
+        return fn(params or {}, self.gw) if fn in (_revoke_key, _entry_access) else fn(params or {})
 
     def queue(self, person_name: str, action: str, params: dict) -> str:
         """After the yes. Written whole, so the helper never reads half a file."""

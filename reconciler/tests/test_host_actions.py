@@ -33,6 +33,10 @@ class FakeHost(ha.Host):
         self.up += 1
         return "up done"
 
+    def script(self, name, *args):
+        self.scripts = getattr(self, "scripts", []) + [(name, *args)]
+        return "ok"
+
     def report(self):
         return "report refreshed"
 
@@ -104,6 +108,28 @@ class HostActionTests(unittest.TestCase):
         (self.outbox / f"{req['id']}.claim").write_text("")
         self.assertEqual(ha.run_once(host, self.outbox), 0)
         self.assertEqual(host.up, 0)
+
+    def test_a_key_is_revoked_and_access_changed_through_the_fixed_scripts(self):
+        host = FakeHost(self.tmp)
+        self.drop(request("1000-abcdef10", "revoke_key", {"id": "k-0a1b2c3d"}))
+        self.drop(request("1000-abcdef11", "entry_access", {"who": "alice", "entry": "outline-1-alice", "grant": False}))
+        self.drop(request("1000-abcdef12", "entry_access", {"who": "alice", "entry": "x", "grant": True}))
+        ha.run_once(host, self.outbox)
+        self.assertEqual(host.scripts, [("keys.py", "revoke", "k-0a1b2c3d"), ("people.py", "detach", "alice", "outline-1-alice"),
+                                        ("people.py", "attach", "alice", "x")])
+
+    def test_bad_key_ids_and_names_never_reach_a_script(self):
+        host = FakeHost(self.tmp)
+        bad = [request("1000-abcdef20", "revoke_key", {"id": "k-1; rm -rf /"}),
+               request("1000-abcdef21", "revoke_key", {"id": "k-0a1b2c3d", "x": 1}),
+               request("1000-abcdef22", "entry_access", {"who": "../etc", "entry": "x", "grant": True}),
+               request("1000-abcdef23", "entry_access", {"who": "alice", "entry": "x", "grant": "yes"})]
+        for r in bad:
+            self.drop(r)
+        ha.run_once(host, self.outbox)
+        self.assertFalse(hasattr(host, "scripts"))
+        for r in bad:
+            self.assertEqual(self.result(r["id"])["status"], "failed")
 
     def test_the_report_refresh_needs_no_parameters(self):
         host = FakeHost(self.tmp)

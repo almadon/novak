@@ -584,7 +584,7 @@ local model does.
 ## Asking the host to act (the console's write path)
 
 The console can ask for a short list of host changes: switch a Hermes toolset on or off, apply the registry, refresh the
-clients report (decision #105). Nothing here gives the gateway or the console Docker.
+clients report (decision #105), revoke an app's key, and give or take an entry (decision #109). Nothing here gives the gateway or the console Docker.
 
 1. In `gateway.yaml`, name who may ask: `admin: {host_actions: {people: [alice]}}`. Without it every host action is
    refused.

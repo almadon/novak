@@ -1,0 +1,66 @@
+# What Hermes Agent should look like, applied by `novak hermes apply` and checked by `novak hermes drift`.
+# Hermes keeps its settings in its own data folder, where they get edited by hand and by its web UI. Without this
+# file they are whatever someone last changed, and nothing says so.
+#
+# THE REPO'S COPY IS A TEMPLATE. `novak hermes init` copies it to $NOVAK_HOME/registry/hermes.yaml once; edit that
+# copy. Nothing seeds it for you, so Hermes is not touched until you ask.
+#
+# SECRETS DO NOT BELONG HERE. A key is named by a variable (`key_env: NAME`, the value lives in Hermes' own .env),
+# or written as $${NAME}, which Hermes fills in itself. ${NAME} and ${NAME:-default} are filled in from .env when
+# the file is applied, for addresses and names. A value that looks like a secret is refused.
+#
+# Only what is listed here is managed. Everything else in Hermes' config keeps its value and its comments: values
+# are written with Hermes' own `hermes config set`.
+#
+# Safe apply: copies of what will change go to novak-backups/<time>/ in Hermes' data folder. After the change every
+# value is read back, `hermes config check` must pass, and Hermes is restarted and must come back up. If anything
+# fails the copies are put back and Hermes is restarted on the old settings. `novak hermes rollback` does it on
+# demand.
+
+hermes:
+  container: ""          # blank = $HERMES_CONTAINER_NAME or novak-hermes
+  data_dir: ""           # blank = $HERMES_DATA_DIR (Hermes' data folder on this host)
+  restart: when-changed  # or never (a change then takes effect at Hermes' next start)
+
+  profiles:
+    default:
+      # Dotted Hermes setting names. A mapping or list is the whole value: what is not listed in it is removed.
+      config:
+        # The model: the engine through its key proxy. The key's variable is set in Hermes' .env.
+        providers.spire.name: Spire
+        providers.spire.base_url: "http://${KEYHOLE_NETWORK_ALIAS:-keyhole}:8000/v1"
+        providers.spire.key_env: HERMES_PROVIDER_SPIRE_API_KEY
+        providers.spire.models: {unsloth/Qwen4-35B-A3B: {}}
+        providers.spire.default_model: unsloth/Qwen4-35B-A3B
+        model.provider: spire
+        model.default: unsloth/Qwen4-35B-A3B
+        model.base_url: "http://${KEYHOLE_NETWORK_ALIAS:-keyhole}:8000/v1"
+        model.key_env: HERMES_PROVIDER_SPIRE_API_KEY
+
+        # Tools: through the gateway only, with Hermes' own role key (docs/gateway.md). Hermes fills in the key.
+        mcp_servers.novak.url: http://gateway:8000/mcp
+        mcp_servers.novak.headers: {Authorization: "Bearer $${NOVAK_GATEWAY_KEY}"}
+        mcp_servers.novak.trust: full
+        mcp_servers.novak.timeout: 300
+
+        # Memory: Hermes' own plugin, through the memory proxy (docs/hermes-and-llamacpp.md).
+        memory.provider: hindsight
+
+        # Behaviour
+        terminal.backend: local
+
+      # Small JSON files beside config.yaml: only the keys named here are managed.
+      files:
+        hindsight/config.json:
+          mode: local_external
+          api_url: http://memory-proxy:8000
+          bank_id: tmeuze
+          auto_retain: true
+          auto_recall: true
+
+      # Names that must be set in Hermes' .env. Only the names are checked, never the values.
+      env_required: [NOVAK_GATEWAY_KEY, HINDSIGHT_API_KEY, HERMES_PROVIDER_SPIRE_API_KEY]
+
+    # A second Hermes profile lives in <data folder>/profiles/<name>. Declare it the same way:
+    # lifeagent:
+    #   config: {providers.spire.base_url: "http://${KEYHOLE_NETWORK_ALIAS:-keyhole}:8000/v1"}

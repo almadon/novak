@@ -60,6 +60,7 @@
 #   novak omlx apply          apply registry/omlx.yaml (models, profiles, TTLs)
 #   novak router apply        apply registry/engines.yaml -> router/config.yaml
 #   novak owui [drift|apply|reset|keep]  check, or make, Open WebUI match registry/openwebui.yaml
+#   novak hermes [drift|apply|rollback|backups|init]  check, or make, Hermes match registry/hermes.yaml
 #   novak key [list]          keys made for apps, with their role, expiry and when each was last used
 #   novak key create PERSON --role ROLE --label "Cursor on laptop" [--expires 90d|YYYY-MM-DD]
 #   novak key rotate ID       a new secret for the same key; the old one stops at once
@@ -452,6 +453,29 @@ cmd_owui() {
     [ -z "$changed" ] || echo "The tool connections changed: run 'novak up' so they also survive a restart."
   fi
   return $stale
+}
+
+# Hermes keeps its settings in its own data folder. This makes the ones registry/hermes.yaml names match
+# (`apply`, safely: copies first, read back, restart, undo on failure), reports where they differ (`drift`, the
+# default), or puts a copy back (`rollback [NAME]`). `init` makes the file from the repo's template.
+cmd_hermes() {
+  need_env
+  local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
+  local sub="${1:-drift}"; [ "$#" -eq 0 ] || shift
+  local file="$NOVAK_HOME/registry/hermes.yaml"
+  case "$sub" in
+    init)
+      if [ -f "$file" ]; then dim "$file already exists; it is yours, so it was left alone"; return 0; fi
+      cp "$REPO_DIR/registry/hermes.yaml" "$file" && grn "made $file: edit it, then 'novak hermes drift'" ;;
+    drift|check|"") set -- ;;
+    apply)    set -- --apply "$@" ;;
+    rollback) if [ -n "${1:-}" ]; then set -- --rollback "$1"; else set -- --rollback; fi ;;
+    backups)  set -- --backups ;;
+    *) red "unknown: novak hermes $sub"; dim "  novak hermes drift | apply | rollback [NAME] | backups | init"; exit 1 ;;
+  esac
+  [ "$sub" = init ] && return 0
+  HERMES_DATA_DIR="$(envval HERMES_DATA_DIR)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)" \
+    NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/hermes_apply.py" "$@"
 }
 
 # Pi (https://pi.dev), a terminal coding agent, pointed at the router (decision #73).
@@ -1631,6 +1655,7 @@ case "${1:-menu}" in
   omlx)     shift; cmd_omlx "$@" ;;
   router)   shift; cmd_router "$@" ;;
   owui)     shift; cmd_owui "$@" ;;
+  hermes)   shift; cmd_hermes "$@" ;;
   pi)       shift; cmd_pi "$@" ;;
   backup)   shift; cmd_backup "$@" ;;
   warm)     shift; cmd_warm "$@" ;;

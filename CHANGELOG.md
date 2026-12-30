@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `novak hermes` declares and checks Hermes Agent's settings in `registry/hermes.yaml`: `drift` reports differences, `apply` changes only what the file names (copies first, read back, restart, undo on failure) and `rollback` puts a copy back. `novak up` applies it when the file exists.
 - **Changed**: the Keyhole engine now parks up to two other conversations' contexts in RAM (`KEYHOLE_PARK`, `KEYHOLE_PARK_GB`), so a long agent conversation is not read again from the start each time another caller's request comes between. Restart the engine to apply.
 - **Added**: the approval review page can require a Pocket ID sign-in (`signin:` in `gateway.yaml`), and opens only for the person the request is for.
 - **Changed**: an ntfy approval's tap now opens the ntfy app, and the review page is a third button, Review.

@@ -466,6 +466,21 @@ if [ -f "$NOVAK_HOME/registry/openwebui.yaml" ] && [ -n "${OWUI_ADMIN_API_KEY:-}
   fi
 fi
 
+# Hermes keeps its settings in its own folder. If a registry/hermes.yaml exists (`novak hermes init` makes one),
+# make Hermes match it, safely: copies first, read back, restart only if something changed, undo on failure.
+if [ "$(envval HERMES_ENABLED)" = "true" ] && [ -f "$NOVAK_HOME/registry/hermes.yaml" ] \
+   && docker ps --format '{{.Names}}' | grep -q 'hermes'; then
+  ui_section "🪽" "Hermes"
+  if _hermes_out="$(HERMES_DATA_DIR="$(envval HERMES_DATA_DIR)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)" \
+        NOVAK_HOME="$NOVAK_HOME" "$PY" "$REPO_DIR/reconciler/hermes_apply.py" --apply 2>&1)"; then
+    if printf '%s' "$_hermes_out" | grep -q 'matches the file'; then ui_ok "matches registry/hermes.yaml"
+    else ui_ok "re-applied registry/hermes.yaml"; printf '%s\n' "$_hermes_out" | grep -E '^  (add|change)' | while read -r _l; do ui_dim "$_l"; done; fi
+  else
+    ui_warn "could not apply registry/hermes.yaml (Hermes was left as it was): run 'novak hermes drift' to see why"
+    printf '%s\n' "$_hermes_out" | tail -4 | while read -r _l; do ui_dim "$_l"; done
+  fi
+fi
+
 # Warm the resident models now: recreating Ollama (a new image, a changed setting) empties it.
 if wanted ollama && printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
   ui_section "🔥" "Warm-up"

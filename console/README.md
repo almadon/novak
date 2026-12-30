@@ -20,6 +20,7 @@ It does not hold power of its own. When a person asks it to do something, such a
 | Memory | Your own memories (and the household's, if you are an admin), with a request to forget one |
 | Profiles | Persona and attached tools per person |
 | Appearance | Colour scheme, light or dark, text size, contrast and motion, per device |
+| Clients | Admins only. What Hermes and Open WebUI have installed and enabled, with switches for Hermes toolsets, an apply button and a refresh. Each switch asks for your yes on your phone first |
 | Admin | The tool catalog, over the registry files. A placeholder for now |
 
 ## Accessibility

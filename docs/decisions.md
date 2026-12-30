@@ -4203,3 +4203,37 @@ apply the registry) carries it out and reports back. The gateway and console nev
 
 Hermes offering a JSON form of its tool list, or a push from either client when something changes.
 
+---
+
+## 105. The console can ask the host to act, from a fixed list, after a yes
+
+**Date:** 2026-12-29. Builds on #79 and #104.
+
+### What was decided
+
+The console gets switches and an apply button without getting power. A request goes console to gateway
+(`POST /admin/changes`, the change key), is held for the asker's yes on their phone like any removal, and only then
+is written as a small JSON file to an `outbox` folder. A helper on the host (`novak actions watch`, started by
+`novak up` when `KONZOL_ACTIONS=true`) reads each file, checks it again against its own list, does it, and writes a
+result beside it. The console lists requests and results from the gateway (`GET /admin/actions`, the read key).
+
+The list is three actions: `client_toolset` (switch one Hermes toolset on or off on one platform; the config is
+copied first, the change is read back, and the copy is put back if the read-back disagrees), `apply_registry`
+(`novak up`) and `clients_report` (refresh the report; it only reads, so it asks nobody). Only people named in
+`gateway.yaml` `admin.host_actions.people` may ask; with no such list every host action is refused. Parameters are
+checked three times: in the console, in the gateway and in the helper. A request older than an hour is refused.
+
+### What it costs
+
+- A small process with real power now runs on the host, outside Docker. Its protection is the fixed list, the
+  re-check of every parameter, the phone approval before the file is written, and a folder only the gateway and
+  root can write. Anyone who can write that folder can make the helper act, within the list.
+- `apply_registry` runs `novak up`, which recreates containers, including the gateway that took the request.
+- A toolset change reaches new Hermes sessions, not one already running (VERIFY).
+- The helper has to be started again after a reboot. `novak up` does it, if that runs at boot (VERIFY on Spire).
+
+### What would make it worth revisiting
+
+More actions than a handful, which would argue for a proper job queue with its own signing, or Hermes and Open WebUI
+offering admin APIs the gateway could call itself.
+

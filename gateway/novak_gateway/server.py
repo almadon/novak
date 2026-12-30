@@ -53,6 +53,8 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 return self._admin_today()
             if path == "/admin/clients":
                 return self._admin_clients()
+            if path == "/admin/actions":
+                return self._admin_actions()
             if path == "/auth/callback":
                 return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
@@ -97,6 +99,14 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
             except (OSError, ValueError):
                 return self._send(404, {"error": "no clients report yet: run `novak clients report`"})
             self._send(200, {"now": int(time.time()), "report": data}, headers={"Cache-Control": "no-store"})
+
+        def _admin_actions(self):
+            """What the console asked the host to do and how it went (decision #105). Read-only, admin key."""
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            if not key_matches(token, (gw.dir.settings.get("admin") or {}).get("key_sha256")):
+                return self._send(401, {"error": "admin key required"})
+            self._send(200, {"now": int(time.time()), "actions": gw.host.recent()}, headers={"Cache-Control": "no-store"})
 
         def _admin_change(self):
             """The console asking for a change on a person's behalf. Held for that person's yes on their phone."""

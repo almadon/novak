@@ -100,7 +100,9 @@ class OpenWebUI:
         funcs = self.get("/api/v1/functions/") or []
         servers = (self.get("/api/v1/configs/tool_servers") or {}).get("TOOL_SERVER_CONNECTIONS") or []
         return {
-            "tools": [{"id": t.get("id"), "name": t.get("name"), "enabled": True} for t in tools],
+            # a tool server also appears here as a tool (id "server:mcp:..."): it is listed under tool_servers
+            "tools": [{"id": t.get("id"), "name": t.get("name"), "enabled": True} for t in tools
+                      if not str(t.get("id", "")).startswith("server:")],
             "functions": [{"id": f.get("id"), "name": f.get("name"), "type": f.get("type"),
                            "enabled": bool(f.get("is_active")), "global": bool(f.get("is_global"))} for f in funcs],
             "tool_servers": [{"id": (s.get("info") or {}).get("id") or s.get("id") or s.get("url"),

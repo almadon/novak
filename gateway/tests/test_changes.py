@@ -123,3 +123,78 @@ class ChangeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HostActionTests(unittest.TestCase):
+    """Things for the host to do (decision #105): held for a yes, written to the outbox only after it."""
+
+    def setUp(self):
+        import os
+        import tempfile
+        self.out = tempfile.mkdtemp()
+        os.environ["GATEWAY_OUTBOX"] = self.out
+        self.addCleanup(os.environ.pop, "GATEWAY_OUTBOX", None)
+        self.addCleanup(__import__("shutil").rmtree, self.out, True)
+
+    def world(self, people=("alice",)):
+        w = World(self, confirm_timeout=5, settings={"admin": {
+            "key_sha256": sha256(ADMIN), "change_key_sha256": sha256(CHANGE), "host_actions": {"people": list(people)}}})
+        return w
+
+    def files(self):
+        import os
+        return sorted(f for f in os.listdir(self.out) if f.endswith(".json"))
+
+    TOGGLE = {"person": "alice", "action": "client_toolset", "client": "hermes", "platform": "cli",
+              "toolset": "web", "enabled": False}
+
+    def test_nothing_is_written_until_the_person_says_yes(self):
+        w = self.world()
+        self.assertEqual(post(w, self.TOGGLE), (202, {"status": "asked"}))
+        pending = until(lambda: w.approvals.listing()["pending"])
+        self.assertEqual((pending[0]["entry"], pending[0]["tool"]), ("host", "client_toolset"))
+        self.assertEqual(self.files(), [])
+        w.approvals.decide(pending[0]["id"], True)
+        self.assertTrue(until(self.files))
+        req = json.loads(open(f"{self.out}/{self.files()[0]}").read())
+        self.assertEqual((req["action"], req["params"]["toolset"], req["person"]), ("client_toolset", "web", "alice"))
+        row = until(lambda: [r for r in w.audit.recent("alice") if r["decision"] == "approved"])
+        self.assertEqual(row[0]["entry"], "host")
+
+    def test_a_no_writes_nothing(self):
+        w = self.world()
+        post(w, self.TOGGLE)
+        pending = until(lambda: w.approvals.listing()["pending"])
+        w.approvals.decide(pending[0]["id"], False)
+        self.assertTrue(until(lambda: [r for r in w.audit.recent("alice") if r["decision"] == "denied"]))
+        self.assertEqual(self.files(), [])
+
+    def test_only_listed_people_and_only_checked_parameters(self):
+        w = self.world(people=("alice",))
+        self.assertEqual(post(w, {**self.TOGGLE, "person": "bob"})[0], 403)
+        self.assertEqual(post(w, {**self.TOGGLE, "toolset": "web; id"})[0], 400)
+        self.assertEqual(post(w, {**self.TOGGLE, "client": "owui"})[0], 400)
+        self.assertEqual(post(w, {**self.TOGGLE, "enabled": "false"})[0], 400)
+        self.assertEqual(w.approvals.listing()["pending"], [])
+        off = self.world(people=())
+        self.assertEqual(post(off, self.TOGGLE)[0], 403)
+
+    def test_a_refresh_only_reads_so_it_asks_nobody(self):
+        w = self.world()
+        self.assertEqual(post(w, {"person": "alice", "action": "clients_report"})[0], 202)
+        self.assertTrue(until(self.files))
+        self.assertEqual(w.approvals.listing()["pending"], [])
+
+    def test_the_admin_key_lists_what_was_asked_and_how_it_went(self):
+        w = self.world()
+        post(w, {"person": "alice", "action": "clients_report"})
+        until(self.files)
+        import urllib.request
+        def get(key):
+            req = urllib.request.Request(w.base + "/admin/actions", headers={"Authorization": f"Bearer {key}"})
+            return urllib.request.urlopen(req)
+        listing = json.loads(get(ADMIN).read())["actions"]
+        self.assertEqual((listing[0]["action"], listing[0]["status"]), ("clients_report", "waiting for the host"))
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            get(CHANGE)
+        self.assertEqual(cm.exception.code, 401)

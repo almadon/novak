@@ -7,7 +7,7 @@
  */
 
 export interface Item { name: string; detail: string; enabled: boolean; flag: string }
-export interface Section { title: string; items: Item[] }
+export interface Section { title: string; items: Item[]; platform?: string }
 export interface ClientReport {
   name: string; label: string; checked: boolean; sections: Section[]; note: string;
 }
@@ -41,7 +41,7 @@ export function parseClients(raw: unknown): Clients {
       name: "hermes", label: "Hermes", checked: h.checked === true,
       sections: [
         ...Object.entries(obj(h.platforms)).slice(0, 10).map(([platform, list]) => ({
-          title: `Toolsets on ${platform.slice(0, 40)}`,
+          title: `Toolsets on ${platform.slice(0, 40)}`, platform: platform.slice(0, 30),
           items: items(list, (o) => `${str(o.group, 20)} ${str(o.label, 80)}`.trim()),
         })),
         { title: "MCP servers", items: items(h.mcp, (o) => `${str(o.url)}, ${str(o.tools, 20)} tools`) },

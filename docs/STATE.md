@@ -104,19 +104,21 @@ new engine; and everything under Open VERIFY below.
 
 ## Open VERIFY items
 
-- **A tap on an approval notification opening the approvals page on iOS.** The gateway now sends
+Re-checked on 2026-12-29 against the running host where a check was cheap. Each item says **still open**,
+**verified** or **overtaken**; items marked still open were not checked and are older than that date.
+
+- **Still open.** **A tap on an approval notification opening the approvals page on iOS.** (For ntfy approvals a tap now opens the ntfy app and the review page is a button, decision #101; this item concerns Supernotify.) The gateway now sends
   the page address as both `clickAction` and `url`, because iOS ignores `clickAction` and was
   opening the app's last page. It needs `approval_page` set in `gateway.yaml` and a real tap on an
   iPhone to confirm. The phone must also reach the console's address, so a roaming phone needs
   Tailscale connected.
-- **Supernotify's behaviour across a release.** The gateway's call shape was checked against v2.16.0
+- **Still open.** **Supernotify's behaviour across a release.** The gateway's call shape was checked against v2.16.0
   (top-level `actions`, `delivery` and `dry_run`; list-shaped delivery targets; one delivery named
   explicitly). A release could change it; the tests pin what the gateway sends, not what
   Supernotify accepts.
-- **The Home preset's base model.** It runs on the 14B `chat` model; whether the 4B is enough for
-  tool calls on the two lean house tools has not been tried.
+- **Overtaken.** **The Home preset's base model.** Every role now runs the one Qwen4-35B-A3B model (decision #98), so there is no 4B-or-14B choice to test.
 
-- Whether Hindsight has a trash, before trusting `delete` to be
+- **Still open.** Whether Hindsight has a trash, before trusting `delete` to be
   recoverable.
 - ~~Licences marked VERIFY in credits.md~~ Done (decision #47). All
   eight checked directly; none remain. Worth noting: Open WebUI's actual
@@ -125,27 +127,26 @@ new engine; and everything under Open VERIFY below.
   (decision #43) has no LICENSE file at all. That is fine for the local,
   never-redistributed use it gets here, not fine to build on for
   anything redistributed later.
-- **The portal's OAuth-group restriction against a live Pocket ID
+- **Still open.** **The portal's OAuth-group restriction against a live Pocket ID
   login**, on whichever deployment actually runs the portal. Everything
   about TinyAuth's startup and the OIDC connection was verified
   directly; whether `TINYAUTH_APPS_PORTAL_OAUTH_GROUPS` actually refuses
   an account outside `admins.novak` needs a real round trip.
-- **The exact Pocket ID claim shape** feeding `OWUI_OIDC_ROLES_CLAIM` /
-  `OWUI_OIDC_GROUP_CLAIM`. Decode a real ID token after first login.
-- **The `PERSONA_DRIFT` log line (decision #44) has not been run against
-  a live router.** Its logic was checked offline with `litellm` stubbed
+- **Partly verified.** **The exact Pocket ID claim shape** feeding `OWUI_OIDC_ROLES_CLAIM` /
+  `OWUI_OIDC_GROUP_CLAIM`. Decode a real ID token after first login. Sign-in to Open WebUI works on Spire with `groups` as the claim and `admins.novak` as the admin group; the decoded token itself was not inspected.
+- **Verified in part.** **The `PERSONA_DRIFT` log line (decision #44).** On 2026-12-29 `novak drift --live` ran on Spire and found no warnings in the router logs of the last 24 hours, so the grep works. Not yet confirmed: that the warning appears when Builtin Tools or Memory are switched on for a model preset. **The original text follows.** Its logic was checked offline with `litellm` stubbed
   out. It fires for `chat`/`deep` and stays silent for
   `ha-voice`, but `novak drift --live`'s actual `docker compose logs`
   grep has never been run against a real deployment. Run it on Spire, and
   ideally confirm the warning genuinely appears if Builtin Tools/Memory
   get flipped back on for a model preset.
-- **The digest pins (decision #45) have not been pulled on a live host.**
+- **Verified.** **The digest pins (decision #45)** are what Spire runs: every container was pulled and started from a digest. The persona fix was not re-confirmed against the current Open WebUI build (0.14.3). **The original text follows.**
   Confirmed against each registry's manifest API and `docker compose
   config`, not against an actual pull/start. Run `novak update` or a
   fresh `novak up` and confirm all five services still come up; for
   `open-webui` specifically, re-confirm decision #38's persona fix still
   holds against the pinned build through the real chat UI.
-- **Wake word deployment to a satellite is not done.** Training itself
+- **Still open.** **Wake word deployment to a satellite is not done.** Training itself
   is (decision #43), and the artifact is committed to this repo (decision
   #50), not just local to whichever Mac trained it. What's left is
   device-specific: flashing it onto an actual Voice PE or streaming
@@ -153,11 +154,11 @@ new engine; and everything under Open VERIFY below.
   file copy. `openwakeword`'s own server-side model (a different format,
   for Wyoming satellites, see wakeword.md) is a separate, still-untouched
   question.
-- **HA's native `litellm` conversation agent is recent.** It worked
+- **Still open.** **HA's native `litellm` conversation agent is recent.** It worked
   and was verified in testing, but hasn't had the kind of
   real-world daily use that would turn "verified once" into "trusted."
   Worth revisiting after it's actually been lived with for a while.
-- **HA persona pull (decision #53) needs confirming on a live HA.** The
+- **Still open, and a finding.** **HA persona pull (decision #53).** `novak drift --live` on 2026-12-29 reported that `sensor.novak_voice_persona` does not exist on Home Assistant, so the pull from [home-assistant.md](home-assistant.md) is not set up there. **The original text follows.** The
   server and the pull-health check are tested offline and against the
   reference deployment's HA for reachability. Confirm that the Instructions
   template renders the sensor's text (ask `ha-voice` who it is), and that
@@ -174,6 +175,9 @@ new engine; and everything under Open VERIFY below.
   version pinning are all done (decisions #45 to #49); see git history for the detail.
 
 ## Traps already hit, all documented (still true, still worth knowing)
+
+These are lessons rather than live state. They were not re-tested on 2026-12-29 and are kept as written; any that
+names a file or variable was last checked when it was written.
 
 - Login Items, Keychain items, Docker, and Tailscale are **all
   per-account** on macOS. Something set up as the admin user does

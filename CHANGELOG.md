@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: a Tools page in the console (admins only) and `GET /admin/tools` on the gateway: every entry, who has it, which roles reach it, and its use in the last 7 days. Read-only.
 - **Changed**: the console image pin moves from the 2026-11-21 build to the one for commit 32e436b, so a host that runs the console gets the Clients page and its switches.
 - **Fixed**: the console helper (`novak actions`) cannot be run twice on one request: each is claimed first.
 - **Added**: the console's write path. The Clients page has switches for Hermes toolsets, an apply button and a refresh; each change is held for a yes on the phone, written to an outbox and done by a helper on the host (`novak actions`, `KONZOL_ACTIONS=true`), from a fixed list.

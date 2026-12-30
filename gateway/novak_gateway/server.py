@@ -55,6 +55,8 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 return self._admin_clients()
             if path == "/admin/actions":
                 return self._admin_actions()
+            if path == "/admin/tools":
+                return self._admin_tools()
             if path == "/auth/callback":
                 return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
@@ -99,6 +101,28 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
             except (OSError, ValueError):
                 return self._send(404, {"error": "no clients report yet: run `novak clients report`"})
             self._send(200, {"now": int(time.time()), "report": data}, headers={"Cache-Control": "no-store"})
+
+        def _admin_tools(self):
+            """Every entry the gateway knows, who has it, which roles reach it and how it has been used in the
+            last 7 days (decision #106). Read-only, admin key. Addresses and credentials are never sent."""
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            if not key_matches(token, (gw.dir.settings.get("admin") or {}).get("key_sha256")):
+                return self._send(401, {"error": "admin key required"})
+            now = int(time.time())
+            used = gw.audit.by_entry(now - 7 * 86400)
+            people = gw.dir.people.values()
+            entries = [{
+                "name": e.name, "kind": e.kind, "user": e.user or "",
+                "has_credential": bool(e.token_env),
+                "people": sorted(p.name for p in people if e.name in p.entries),
+                "household": e.name in gw.dir.household_entries,
+                "roles": sorted(r.name for r in gw.dir.roles.values() if r.allows_entry(e.name)),
+                "calls": used.get(e.name, {}).get("calls", 0),
+                "errors": used.get(e.name, {}).get("errors", 0),
+                "last": used.get(e.name, {}).get("last"),
+            } for e in sorted(gw.dir.entries.values(), key=lambda x: x.name)]
+            self._send(200, {"now": now, "days": 7, "entries": entries}, headers={"Cache-Control": "no-store"})
 
         def _admin_actions(self):
             """What the console asked the host to do and how it went (decision #105). Read-only, admin key."""

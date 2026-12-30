@@ -198,3 +198,30 @@ class HostActionTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             get(CHANGE)
         self.assertEqual(cm.exception.code, 401)
+
+
+class AdminToolsTests(unittest.TestCase):
+    """The tools overview (decision #106): who has each entry, which roles reach it, how it was used. No addresses."""
+
+    def get(self, w, key):
+        req = urllib.request.Request(w.base + "/admin/tools", headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_lists_entries_with_people_roles_and_use_but_no_addresses(self):
+        w = world(self)
+        data = self.get(w, ADMIN)
+        row = next(e for e in data["entries"] if e["name"] == "hindsight-alice")
+        self.assertIn("alice", row["people"])
+        self.assertIn("personal", row["roles"])
+        self.assertEqual((row["calls"], row["last"]), (0, None))
+        self.assertNotIn("url", json.dumps(data).lower())
+        w.audit.record(type("I", (), {"name": "alice", "via": "t"})(), "hindsight-alice", "x", "read", "allowed", "ok")
+        row = next(e for e in self.get(w, ADMIN)["entries"] if e["name"] == "hindsight-alice")
+        self.assertEqual(row["calls"], 1)
+
+    def test_needs_the_admin_key(self):
+        w = world(self)
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get(w, CHANGE)
+        self.assertEqual(cm.exception.code, 401)

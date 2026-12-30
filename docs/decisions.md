@@ -4237,3 +4237,25 @@ checked three times: in the console, in the gateway and in the helper. A request
 More actions than a handful, which would argue for a proper job queue with its own signing, or Hermes and Open WebUI
 offering admin APIs the gateway could call itself.
 
+---
+
+## 106. A Tools page: what the gateway offers, who reaches it, how it is used
+
+**Date:** 2026-12-29. Builds on #89 and #104.
+
+### What was decided
+
+The gateway gets a read-only `GET /admin/tools` (the admin read key). For every entry it lists the kind, whether it
+has a credential, which people and the household have it, which roles reach it, and calls, failures and the last call
+in the last 7 days from the audit log. It never sends an address, a credential or anything a person said. The console's
+Tools page (admins only) shows it and flags entries nobody has, entries unused this week and entries that mostly fail.
+
+### What it costs
+
+The page only reads. Changing who has an entry still means editing `people.yaml`; a switch comes later as one more fixed
+host action (#105), not as a second way to write the registry.
+
+### What would make it worth revisiting
+
+A need to edit entries from the console that is common enough to justify a registry writer with its own approval.
+

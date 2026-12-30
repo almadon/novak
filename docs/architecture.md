@@ -159,3 +159,8 @@ The portal profile's reverse proxy also defaults to `13408` (`PORTAL_PORT`), the
 The router, Ollama, the persona server, ingest and the gateway take a `*_BIND` address. Set each to the host's Tailscale IP so only the tailnet reaches it (decision #54). Containers in the stack reach each other by service name and never through these published ports. Speech to text and text to speech are no longer Novak ports (decision #39), because they are Home Assistant's own add-ons.
 
 Everything here is LAN or tailnet only. For remote access use Tailscale, and never port-forward. oMLX ships bound to `127.0.0.1`, so nothing off its machine reaches it until `server.host` is changed in its own settings. Containers still can, because OrbStack forwards loopback through `host.docker.internal`, which is why the stack can work while the oMLX row in `novak ports` shows no Tailscale reachability. See [proxy.md](proxy.md) before putting a proxy in front of it.
+
+## See also
+
+- [components.md](components.md): what each piece this repository wrote does and how it fails.
+- [extending.md](extending.md): how to add a tool, a model, a memory bank, a person, a key and more.

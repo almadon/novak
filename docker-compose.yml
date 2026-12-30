@@ -30,7 +30,7 @@ services:
   # new build through the real chat UI.
   open-webui:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-open-webui"
-    image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
+    image: ghcr.io/open-webui/open-webui@sha256:957bd93c11b246c4f460d648378e98d87b94122493905d0378fb2d770a62ec55
     restart: unless-stopped
     ports:
       - "${OPENWEBUI_BIND:-${NOVAK_BIND:-0.0.0.0}}:${OPENWEBUI_PORT:-13400}:8080"
@@ -189,8 +189,8 @@ services:
     # skips the console instead of refusing to start the whole stack. up.sh
     # sets COMPOSE_PROFILES=console once its config is complete.
     #
-    # The default falls back to the digest the console workflow published for commit 8dfefd6 on
-    # 2026-12-29 (the Tools page, decision #106, on top of #104 and #105; decision #45), not the moving tag — this is this
+    # The default falls back to the digest the console workflow published for commit a8b2dda on
+    # 2026-12-29 (Overview, Tools and Access pages, decisions #106 to #108, on top of #104 and #105; decision #45), not the moving tag — this is this
     # project's own actively-developed image, so this pin goes stale
     # faster than the third-party ones below and needs bumping as part of
     # any console/ change meant to actually ship (the workflow prints the digest). CONSOLE_IMAGE still

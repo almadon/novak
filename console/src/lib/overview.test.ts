@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
+import { driftLines, fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
 
 const raw = { now: 10, host: { at: 9, services: [
   { name: "gateway", state: "running", health: "healthy", up: "Up 2h", image: "g", Labels: "leak" },
@@ -23,6 +23,17 @@ test("service words and the headline", () => {
   const fine = parseOverview({ now: 1, host: { at: 1, services: [raw.host.services[0]] }, gateway: {} });
   assert.deepEqual(headline(fine), { ok: true, text: "All 1 services are running." });
   assert.equal(headline(parseOverview({ gateway: {} })).ok, false);
+});
+
+test("drift is said only where there is some", () => {
+  const o = parseOverview({ host: { at: 1, services: [], drift: { checked: true, settings_added: ["NEW_ONE"], settings_gone: [], servers_added: [], servers_gone: ["old"], persona_warnings: 2, secret: "leak" } }, gateway: {} });
+  const lines = driftLines(o.drift);
+  assert.equal(lines.length, 3);
+  assert.match(lines[0], /NEW_ONE/);
+  assert.match(lines[2], /2 persona warnings/);
+  assert.equal(JSON.stringify(o).includes("leak"), false);
+  assert.deepEqual(driftLines(parseOverview({ host: { at: 1, drift: { checked: true } }, gateway: {} }).drift), []);
+  assert.deepEqual(driftLines(null), []);
 });
 
 test("without a key it asks nothing", async () => {

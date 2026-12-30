@@ -32,6 +32,28 @@ class OverviewTests(unittest.TestCase):
         r = o.collect({}, run, clock=lambda: 5)
         self.assertEqual((r["not_ok"], r["at"]), (["hermes"], 5))
 
+    def test_drift_names_only(self):
+        tmp = Path(tempfile.mkdtemp())
+        repo, home = tmp / "repo", tmp / "home"
+        (repo / "registry").mkdir(parents=True)
+        (home / "registry").mkdir(parents=True)
+        (repo / ".env.example").write_text("A=1\nB=2\nNEW_ONE=3\nSECRET_X=set-in-keychain\n# C=4\n")
+        (home / ".env").write_text("A=hunter2\nB=2\nOLD_ONE=9\n")
+        (home / "secrets.env").write_text("SECRET_X=topsecret\n")
+        (repo / "registry" / "mcp-servers.yaml").write_text("servers:\n  - name: outline\n  - name: brave\n")
+        (home / "registry" / "mcp-servers.yaml").write_text("servers:\n  - name: outline\n  - name: old-thing\n")
+        d = o.drift(repo, home)
+        self.assertEqual((d["settings_added"], d["settings_gone"]), (["NEW_ONE"], ["OLD_ONE"]))
+        self.assertEqual((d["servers_added"], d["servers_gone"]), (["brave"], ["old-thing"]))
+        self.assertNotIn("hunter2", json.dumps(d))
+        self.assertNotIn("topsecret", json.dumps(d))
+        self.assertFalse(o.drift(repo, tmp / "none")["checked"])
+
+    def test_persona_warnings_are_counted_from_the_router_log(self):
+        run = lambda *a, **k: SimpleNamespace(returncode=0, stdout="x PERSONA_DRIFT a\nPERSONA_DRIFT b", stderr="")
+        self.assertEqual(o.persona_drift("novak", run), 2)
+        self.assertIsNone(o.persona_drift("novak", lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="")))
+
     def test_a_docker_failure_is_said_not_hidden(self):
         r = o.collect({}, lambda *a, **k: SimpleNamespace(returncode=1, stdout=""))
         self.assertEqual((r["services"], r["problems"]), ([], ["docker ps failed"]))

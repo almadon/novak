@@ -147,7 +147,8 @@ become visible without giving it access:
   plugins you installed (read with `docker exec ... hermes ...`), and Open WebUI tool servers, tools and functions (its admin
   API). `registry/clients.yaml` can say what is expected; anything else enabled is flagged, never changed.
 - `overview_report.py` writes `status/overview.json`: for each container of this project, its name, state, health, uptime
-  text and short image name. Nothing else is copied.
+  text and short image name. Nothing else is copied. It also carries drift: setting names and tool entries the repo and the
+  host disagree on, and the router's persona warnings in 24 hours (names and a count, never a value).
 
 Both only read. The gateway container mounts `status/` read-only.
 

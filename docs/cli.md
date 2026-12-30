@@ -79,6 +79,13 @@ works identically on both platforms.
 | `novak add [KIND] [NAME]` | add another account or instance of an integration (see "More than one of anything" below) |
 | `novak instances` | which instance of each service is which, and whose accounts are on it |
 | `novak rename OLD NEW` | rename a registry entry everywhere it is named and move its credential |
+| `novak guided-setup` | prompt for whatever is still unconfigured |
+| `novak checklist` | walk through [deploy-checklist.md](deploy-checklist.md) phase by phase, with real checks where they are possible |
+| `novak person add\|list\|set\|key\|attach\|detach\|share\|unshare` | who exists in the gateway and what is theirs: a sign-in name, their own entries, and a place to be asked to confirm removals ([gateway.md](gateway.md)) |
+| `novak gateway client NAME` / `household-key` / `admin-key` / `banks` / `status` / `check` / `audit [person]` | the gateway's keys for trusted clients, creating missing memory banks, a check of its settings, and its audit log |
+| `novak key [list]` / `create` / `rotate` / `revoke` | keys made for apps, each with a role, an expiry and a last-used time; `create PERSON --role ROLE --label TEXT [--expires 90d\|YYYY-MM-DD]` ([gateway.md](gateway.md)) |
+| `novak role [list]` / `show NAME` | the roles a key can have, and what one allows |
+| `novak pi config` / `hint` | a `models.json` for the Pi coding agent, and its editing rules ([pi.md](pi.md)) |
 | `novak drift` | where this deployment differs from the repo (aliases: `verify`, `check`) |
 | `novak drift --live` | also greps router logs for persona injection silently skipped (decision #38) |
 | `novak omlx apply` | apply `registry/omlx.yaml` (models, profiles, TTLs) |

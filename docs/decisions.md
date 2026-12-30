@@ -4056,3 +4056,118 @@ image for the Vulkan driver.
 
 Keyhole accepting several keys (the proxy can go), a fault in it that llama.cpp does not have, or llama.cpp
 reaching a similar speed. Moving the keys to `novak key` is the likely next step.
+
+**Update 2026-12-29.** The key proxy's container is now `novak-accessproxy`, so it is not mistaken for the model
+server (`novak-keyhole-engine`). Its compose service and network name are unchanged, so clients keep their address.
+Ingest waits for the engine to be quiet by asking the proxy's activity port, which is why ingest on a host with no
+Ollama never ran before that.
+
+---
+
+## 99. A memory proxy limits an agent to named banks
+
+**Date:** 2026-12-29.
+
+### What was decided
+
+An optional `memory-proxy` service gives an agent its own key to Hindsight, limited to the banks named in
+`MEMORY_PROXY_BANKS`. It allows recalling, retaining, reflecting and reading inside those banks, and refuses
+deleting or cloning a bank, export and import, webhooks, aliases and the list of banks. It swaps the agent's key
+for Hindsight's tenant key, which the agent never holds. Hermes uses it for its memory plugin, so it reaches the
+owner's bank and the household's and no other person's.
+
+### What it costs
+
+- One more small program of our own in the path of every memory call from that agent.
+- Hindsight has a single tenant key for every bank, so the proxy is the only thing between the agent and the
+  other banks. Hindsight's own port still accepts the shared key, so the key must stay out of the agent's files.
+- The allow list is written by hand against Hindsight's API and can fall behind a release.
+
+### What would make it worth revisiting
+
+Hindsight issuing a key per bank, which would make the proxy unnecessary.
+
+---
+
+## 100. An unanswered removal can stay open for a later yes
+
+**Date:** 2026-12-29. Extends #64 and #96.
+
+### What was decided
+
+With a `queue` block in `gateway.yaml`, a removal that nobody answers within `confirm_timeout_s` (three minutes)
+is not dropped. It stays open for `queue.hours` (24 here), and the caller is told that nothing has changed and not
+to ask again. If the person approves later, the gateway reads the item again and runs the removal only if it is
+unchanged since it was asked for. Each removal names a read tool whose output is hashed when the request is held
+and again on the late yes; a change, or an item that has gone or cannot be read, skips it. It runs once, and the
+person is told the result in a second notification. Identical queued requests are not repeated, and each person
+may have ten waiting. Mail changes, house actions and any tool with no read to check against are never queued. A
+removal whose notification cannot be sent fails at once.
+
+### What it costs
+
+- A removal can run hours after it was asked for, on a yes given to a notification that may be a day old.
+- The check is only as good as the read: a document that Outline updates in the seconds after it is created was
+  skipped as changed when its deletion was asked for straight away.
+- Home Assistant's buttons stop working after three minutes. ntfy's buttons and the review page keep working.
+- A restart marks a removal that was running as outcome unknown.
+
+### What would make it worth revisiting
+
+Callers that can ask for the approval themselves and wait for it (MCP elicitation), which would make the queue
+unnecessary.
+
+---
+
+## 101. The approval pages: a decide-only public address and a signed-in review page
+
+**Date:** 2026-12-29. Extends #96.
+
+### What was decided
+
+An ntfy notification now has three buttons. Approve and Deny post to `/decide/<token>/approve|deny` on the address
+in `GATEWAY_APPROVAL_URL`, a path that can only record a decision and which the reverse proxy rate limits. A third
+button, Review, opens the review page, and tapping the notification itself opens the ntfy app. With a `signin:` block
+in `gateway.yaml` the review page, and answering from it, require a Pocket ID sign-in (authorization code with PKCE,
+a confidential client whose secret is `GATEWAY_APPROVALS_CLIENT_SECRET`), and open only for the person the request
+belongs to. The session is a signed cookie that lasts eight hours, signed with a key made when the gateway starts.
+
+### What it costs
+
+- Anyone who can read the person's ntfy topic can still answer from the buttons, because a notification button cannot
+  sign in. The token in each button is single-use and the topic is private.
+- A gateway restart signs everyone out of the review page.
+- The review page and its sign-in callback are reachable from the public address, so the reverse proxy must pass those
+  paths as well.
+- VERIFY: the sign-in has been run for one person against the real Pocket ID. Another person being refused is covered
+  by tests only.
+
+### What would make it worth revisiting
+
+A console that shows approvals itself, which is the intended home for review (decision #79).
+
+---
+
+## 102. Keyhole parks other conversations' contexts in RAM
+
+**Date:** 2026-12-29. Extends #98.
+
+### What was decided
+
+The engine keeps the context of one conversation. A request with a different prompt in between (a chat title, the
+router, ingest) made it read an agent's long conversation again, about 70 seconds for a 46,000-token prompt before
+the first token. `KEYHOLE_PARK=N` keeps up to N other conversations' contexts in RAM and puts one back in about a
+second, and `KEYHOLE_PARK_GB` caps the RAM they take (32). The repository default is two, as Keyhole's own launchers
+set; the reference host sets four. Hermes' gateway role was also cut to the entries it needs. Its prompt measured 46,175 tokens before and
+21,164 after; the tool definitions removed account for about 8,600 of that, and the rest of the difference was not traced.
+
+### What it costs
+
+- About 50 KB of RAM per position, so a 21,000-token conversation is about 1 GB, and Keyhole leaves 1.5 GB of RAM
+  free when it parks.
+- Changing it restarts the engine, which reloads the model.
+- Parking is off with Keyhole's never-waiting mode.
+
+### What would make it worth revisiting
+
+Keyhole serving several conversations at once, or saving contexts to disk across a restart (`KEYHOLE_SAVED`).

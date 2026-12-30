@@ -15,9 +15,10 @@ router (`router/config.yaml`, decision #21/#23) only ever talks to an
 deliberate, not incidental: it's what makes the rest of this doc possible
 without touching the router at all.
 
-Two engines are documented today. Both are real, both are running, neither
-is a fallback for the other — they're siblings, chosen per model based on
-what each host's hardware actually does well.
+Four engines are documented. oMLX and Ollama are siblings, chosen per host
+by what its hardware does well. llama.cpp is an optional container for an AMD
+GPU, and Keyhole can take its place there (decisions #97 and #98). The
+household deployment runs Keyhole, with llama.cpp kept as the fallback.
 
 ## oMLX — Apple Silicon, native
 
@@ -163,7 +164,7 @@ it from that registry) instead of assuming oMLX is always present. Until
 that lands, wiring a second engine in means hand-editing
 `router/config.yaml` directly, as done here.
 
-## Adding a third engine
+## Adding another engine
 
 Nothing here is oMLX/Ollama-specific in principle. Any engine that speaks
 OpenAI-compatible `/v1/chat/completions` qualifies — vLLM, a raw

@@ -15,7 +15,7 @@ You talk to Novak in a browser or out loud through Home Assistant. It remembers 
 
 ## What it does
 
-Novak is a stack of separate services, not one program. A model server (Ollama on Linux, oMLX on Apple Silicon) answers questions. A router in front of it gives every client the same persona and the same model names. Memory, notes, tasks and the house are standalone services that speak MCP, and a gateway sits in front of them so each person reaches only their own tools with their own credentials. Removals are held until that person confirms on their phone, and every call is logged by the name of its arguments, never their values.
+Novak is a stack of separate services, not one program. A model server answers questions (Keyhole, llama.cpp or Ollama on Linux, oMLX on Apple Silicon). A router in front of it gives every client the same persona and the same model names. Memory, notes, tasks and the house are standalone services that speak MCP, and a gateway sits in front of them so each person reaches only their own tools with their own credentials. Removals are held until that person confirms on their phone, and every call is logged by the name of its arguments, never their values.
 
 Any one piece can be replaced without disturbing the rest. That matters in practice: the memory system this project started with was shut down by its authors while it was being built, and swapping it meant replacing one service, not migrating a product.
 
@@ -55,8 +55,8 @@ Those commands are the outline. The real, ordered instructions, with a column fo
 
 | Layer | What runs | Does |
 |---|---|---|
-| Clients | Open WebUI, Home Assistant, coding agents, Konzol | Where people talk to Novak and manage it |
-| Model path | The router (LiteLLM) and the engine (Ollama or oMLX) | Adds the persona, names the roles (`chat`, `deep`, `task`, `ha-voice`) and runs the model |
+| Clients | Open WebUI, Hermes Agent, Home Assistant, coding agents, Konzol | Where people talk to Novak and manage it |
+| Model path | The router (LiteLLM) and the engine (Keyhole, llama.cpp, Ollama or oMLX) | Adds the persona, names the roles (`chat`, `deep`, `task`, `ha-voice`) and runs the model |
 | Tool path | The gateway | One MCP endpoint that knows who is asking, filters tool lists, holds removals for a yes and keeps the audit log |
 | Tools and memory | Hindsight, Outline, Tududi, Home Assistant, search | One MCP server per capability, each with a scoped credential |
 | Configuration | `registry/`, `prompts/`, the reconciler | Declared in git and applied by something simple, so git is the audit trail |
@@ -82,8 +82,9 @@ The proxy reaches the host over [Tailscale](https://tailscale.com) or plain LAN.
 
 | Platform | Engine | Status |
 |---|---|---|
-| Linux (Unraid 7.x), AMD GPU (RDNA3/4, Vulkan) | Ollama | **Tested.** The household deployment. Measured throughput is in [docs/ollama-settings.md](docs/ollama-settings.md). |
-| macOS, Apple Silicon | oMLX | **Tested.** The original deployment, which ran for months on a Mac mini M4 with 24 GB. It is now kept for oMLX development. See [docs/omlx-settings.md](docs/omlx-settings.md). |
+| Linux (Unraid 7.x), AMD GPU (RDNA3/4, Vulkan), plenty of RAM (about 62 GB here) | Keyhole | **Tested.** The household deployment since late December 2026. About three times as fast as llama.cpp on the same model file (decision #98, [docs/engines.md](docs/engines.md)). It serves one Qwen mixture-of-experts model at a time. |
+| Linux, AMD GPU (RDNA3/4, Vulkan) | Ollama or llama.cpp | **Tested.** They ran the household deployment before Keyhole and stay supported as the fallback. Measured throughput for Ollama is in [docs/ollama-settings.md](docs/ollama-settings.md). |
+| macOS, Apple Silicon | oMLX | **Tested.** The original deployment, which ran for months on an Apple Silicon Mac with 24 GB. It is now kept for oMLX development. See [docs/omlx-settings.md](docs/omlx-settings.md). |
 | Linux, NVIDIA GPU | Ollama | Untested here. Ollama supports CUDA and nothing in the stack assumes AMD. |
 | Linux, CPU only | Ollama | Untested here. Expected to work slowly, with small models only. |
 | Linux, not Unraid | Ollama | `docker-compose.yml` is plain Docker. Only the CLI's host wiring in `scripts/bootstrap-unraid.sh` is Unraid-specific, so on another host set `NOVAK_HOME` by hand and skip that script. Untested as a full deployment. |
@@ -95,11 +96,11 @@ Running somewhere not in this table is fine, and the design allows it ([docs/eng
 | Part | State |
 |---|---|
 | The design and the reasoning | Settled and written down |
-| Linux, Unraid and Ollama | In daily use as the household deployment since late August 2026, and it came back unaided from a real reboot (decision #37) |
+| Linux, Unraid and an AMD GPU | In daily use as the household deployment since late August 2026: Ollama first, Keyhole since late December. It came back unaided from a real reboot (decision #37, on the Ollama setup; not repeated since the engine changed) |
 | macOS and oMLX | Ran for months of real daily use, now kept for development |
 | The `novak` CLI on Unraid | Verified end to end against a real host (decision #35) |
-| Identity, the gateway and approvals | In use by two people and a household, but only days old, so verified a few times and not yet trusted (see [docs/STATE.md](docs/STATE.md)) |
-| The console | Today, Approvals, Memory and Profiles are real pages. People, Health and Logs are still to come |
+| Identity, the gateway and approvals | In use by two people and a household since October 2026. Approvals through ntfy, queued approvals and the review page's sign-in are days old, so verified a few times and not yet trusted (see [docs/STATE.md](docs/STATE.md)) |
+| The console | Today, Approvals, Memory and Profiles are real pages. People, Health and Logs are still to come. It is optional and not running on the reference host, which uses Hermes as its front end (decision #94) |
 | A deliberate power-cut test | Not done yet |
 | Everything else | Other people's software, configured but not tested here |
 
@@ -120,6 +121,7 @@ Anything marked `VERIFY` in a file is something that could not be checked withou
 | [docs/cli.md](docs/cli.md) | Every `novak` command, and how secrets are classified |
 | [docs/home-assistant.md](docs/home-assistant.md), [docs/wakeword.md](docs/wakeword.md) | Voice setup, and teaching it "Hey Novak" |
 | [docs/engines.md](docs/engines.md), [docs/ollama-settings.md](docs/ollama-settings.md), [docs/omlx-settings.md](docs/omlx-settings.md) | Choosing and tuning the inference engine |
+| [docs/hermes-and-llamacpp.md](docs/hermes-and-llamacpp.md) | The agent front end (Hermes) and the engine behind it, and limiting what its memory can reach |
 | [docs/proxy.md](docs/proxy.md) | TLS in front of the services |
 | [docs/headless-operation.md](docs/headless-operation.md) | Running without a keyboard: how the host comes back after a reboot or a power cut |
 | [docs/macos.md](docs/macos.md) | Novak on macOS: what differs on Apple Silicon, including the FileVault trade-off |

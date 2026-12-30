@@ -4,102 +4,103 @@ Working notes for the current deployment. Delete this once the stack has run a
 while unattended with nothing below it worth flagging; see "On this file's own
 exit condition" below for why it has not been yet.
 
-**Out of date (noted 2026-12-05).** Parts of this page no longer hold, and it does not cover decisions #74 to
-#89. For what changed since, read [CHANGELOG.md](../CHANGELOG.md) and [decisions.md](decisions.md).
+**Rewritten 2026-12-29**, covering decisions #74 to #102. "What is true right now", "Built since the last
+version" and "Verified live, and not" were checked against the running host that day (container list,
+versions, settings and engine configuration read from it). "Decided, not built" was brought up to date.
+"Open VERIFY items" and "Traps already hit" are older and were not re-checked, except where a line says so.
+The previous full rewrite was 2026-10-24 (decisions #55 to #73). Earlier versions are in git history.
 
-**Last full rewrite:** 2026-10-24, covering everything since the 2026-09-10 version
-(decisions #55 to #73). Earlier versions are in git history. Written in a long working
-session with live access to Spire and Home Assistant, so most items say what was checked
-directly and what was not.
-
-**Edited 2026-11-24:** the console status below is current (Today, Approvals, Memory and Profiles are built), and the em dashes are gone. Nothing else was re-checked in that pass.
-
-**On this file's own exit condition:** Spire has run daily for weeks and survived a real
-reboot test (decision #37), but the identity, approvals and Open WebUI work below is days
-old and has had one or two real runs each, not the daily use that turns "verified once"
-into "trusted". The file can go when nothing under Open VERIFY is open and the newest
-decisions have lived through a few weeks.
+**On this file's own exit condition:** Spire has run daily for months, but the engine changed from Ollama to
+Keyhole on 2026-12-27, and the approvals work below (ntfy, queued approvals, the signed-in review page) is days
+old and has had one or two real runs each, not the daily use that turns "verified once" into "trusted". A
+deliberate power-cut test has not been repeated on the current stack (decision #37 was on the Ollama setup).
+The file can go when nothing under Open VERIFY is open and the newest decisions have lived through a few weeks.
 
 ## What is true right now
 
-- **Spire (Unraid, AMD RDNA4, 16 GB VRAM) is the sole production host.** Open WebUI, the
-  router (LiteLLM v1.106.0, with its own key), Ollama on Vulkan, Hindsight, the gateway,
-  ingest and its Whisper container, the console (Konzol), the persona server, openWakeWord
-  and the Brave search MCP all run there. Models: `chat` is qwen3:14b, `deep` is a ByteShape
-  IQ4_XS build, `task` and `ha-voice` are a 4B instruct model. **Every model runs with an
-  8,192-token context window**, and the card is almost full with the 14B and the 4B loaded;
-  this limit shaped most of the recent decisions.
-- **Home Assistant runs on its own host**, `xenia` (tailnet address 100.125.1.10, public name
-  xenia.rmrg.casa), no longer the Yellow. It holds the Supernotify and HA-MCP integrations,
-  the household voice pipeline "Novak", one pipeline and agent per person ("Novak tmeuze",
-  "Novak ushy"), and the approvals helper, automation and dashboard.
-- **Identity is real.** Two people (tmeuze, ushy) plus a household. The gateway
-  ([gateway.md](gateway.md)) gives each person only their own tools with their own
-  credentials, holds removals until they confirm, filters tool lists, and audits who did
-  what (names of arguments, never values). Pocket ID (Inti) is the only way into Open WebUI
-  and the console; local sign-in is off (decision #68).
-- **Approvals reach a phone.** The gateway sends a held call through Supernotify to the
-  person's phone with Approve and Deny buttons; a press fires a Home Assistant event, an
-  automation writes it to a helper, and the gateway acts on it (decisions #64, #72). A tap
-  opens an approvals page in the app (decision #65). Light, scene, fan and media-player calls
-  need no tap (decision #63).
-- **The tool lists are lean.** The gateway offers two built-in house tools (about 450 tokens)
-  and a per-connection allowlist, because Home Assistant's own tools alone were about 21,000
-  tokens against an 8,192 window (decision #71).
-- **Open WebUI is declared, not clicked.** `registry/openwebui.yaml` defines the gateway
-  connections and the presets Novak, Novak Deep, Home and Code, with built-in tools off;
-  `novak up` re-applies it, because Open WebUI forgets its connections on restart
-  (decisions #66, #67).
-- **Ingest delivers as the recording's owner**, through the gateway, with plain notices through
-  Home Assistant (Apprise is wired but dormant for Novak, decisions #60, #70).
-- **Secrets live in `secrets.env`** (mode 600), not `.env`, which is now safe to print
-  (decision #69). **Hindsight listens on loopback only** (decision #62).
-- **Pi (a terminal coding agent) is installed on the owner's Mac** and can use the router;
-  `novak pi config` and `novak pi hint` help (decision #73, [pi.md](pi.md)).
-- `novak status` reports `Config: ready` on Spire.
+- **Spire (Unraid, AMD RDNA4, 16 GB VRAM, about 62 GB RAM) is the sole production host.** Ten Novak containers
+  run: the Keyhole engine (`novak-keyhole-engine`) and its key proxy (`novak-accessproxy`), the router,
+  Open WebUI, Hindsight, the gateway, ingest and its speech-to-text container, Hermes, and the memory proxy
+  (`novak-memproxy`). `NOVAK_SERVICES` in `.env` names what starts (decision #94). **Not running there:** the
+  console, the persona server, openWakeWord, Ollama and llama.cpp (kept as the fallback).
+- **One model serves every role.** Keyhole 0.1.27 runs Qwen4-35B-A3B (`UD-Q4_K_M`) with a 65,536-token
+  context, and `registry/engines.yaml` maps `chat`, `ha-voice`, `code`, `task` and `deep` to it (decision #98).
+  It takes one request at a time and serves one model. It keeps the contexts of up to four other conversations
+  in RAM (`KEYHOLE_PARK`, decision #102), which this host sets to four; the repository default is two. Hindsight's
+  extraction model and Hermes use the same engine.
+- **Versions read from the running containers:** Open WebUI's package reports 0.14.3 (the compose pin was
+  first set to 0.13.5 and Dependabot has advanced the digest since), LiteLLM 1.115.1, Hindsight 1.4.1,
+  Hermes Agent v1.0.8, and speech to text is whisper.cpp with `large-v3-turbo`.
+- **Hermes is the chat front end** (decisions #94 and #97). Its tools come only through the gateway, with its
+  own key and a role that limits it to the personal Outline, Tududi, the house, tasks and the person's
+  profile (no mail, journal or code memory). Its memory plugin reaches Hindsight through the memory proxy, which
+  limits it to two banks (decision #99). Its model reaches the engine through the key proxy.
+- **Home Assistant runs on its own host.** It holds the voice pipelines (one per person) and the approvals
+  helper and dashboard. It was not re-checked in the 2026-12-29 pass.
+- **Identity is real.** Two people plus a household. The gateway ([gateway.md](gateway.md)) gives each person
+  only their own tools with their own credentials, holds removals until they confirm, filters tool lists, and
+  audits who did what (names of arguments, never values). Pocket ID is the only way into Open WebUI and the
+  console; local sign-in is off (decision #68). Keys per app carry a role (decision #89).
+- **Approvals reach a phone three ways.** One person's approvals go through ntfy and the other's through
+  Supernotify (decisions #72 and #96). An ntfy notification has Approve, Deny and Review buttons; Approve and
+  Deny post to a public address that can only decide, and Review opens a page that asks for a Pocket ID sign-in
+  and shows the request only to the person it belongs to (decision #101). A removal nobody answers within three
+  minutes stays open for 24 hours and runs on a later yes only if the item has not changed (decision #100).
+- **Ingest waits for the engine to be quiet** before passive work, by asking the key proxy's activity port
+  (decision #98).
+- **Open WebUI is declared, not clicked.** `registry/openwebui.yaml` defines the gateway connections and the
+  presets, and `novak up` re-applies it (decisions #66, #67).
+- **Secrets live in `secrets.env`** (mode 600), not `.env`, which is safe to print (decision #69).
+- `novak gateway check` reports two people and twelve entries on Spire.
 
 ## Built since the last version
 
 | Decision | What |
 |---|---|
-| #55 to #57 | No hidden reasoning for chat, the ByteShape `deep` build, the ingest extension |
-| #58 to #60 | The gateway, a keyed router, ingest through the gateway |
-| #62 | Hindsight on loopback only |
-| #63, #64, #65 | Harmless device calls need no tap; Approve and Deny buttons; an in-app approvals page |
-| #66, #67 | Open WebUI declared and applied; a picker of presets instead of router roles |
-| #68 | Open WebUI sign-in through Pocket ID only |
-| #69 | Secrets in their own file |
-| #70, #72 | Apprise for the fleet's alerts and plain notices; Supernotify for Novak's approvals |
-| #71 | Lean house tools, because the context window is small |
-| #73 | Pi in the terminal |
+| #74, #78 | Tasks as a snapshot; a person's standing instructions as a gateway tool |
+| #75, #76 | Code sessions get their own memory bank; code runs offline by default |
+| #77, #87 | House tools call Home Assistant directly, and cover thermostats, fans, media and scenes |
+| #79 | Konzol lives in this repository and becomes the configuration plane |
+| #80, #81 | Backups take one consistent copy; resident models load at start and speed is measured |
+| #82, #93, #95 | Mail: read-only, then drafts, then organizing and attachments, with a yes for what leaves the inbox |
+| #83, #84, #88 | The live preset file follows the repository; Open WebUI 0.13.5 with image updates as pull requests; tool connections in its environment |
+| #85, #86 | A narrow web search; a chat that searched the web cannot use other tools |
+| #89, #90 | A key per app with a role; shorter tool definitions |
+| #91, #92 | A deep model loaded on demand; a private journal |
+| #94, #97 | A host can start part of the stack; the model server and Hermes are part of it |
+| #96, #101 | Approvals through ntfy; a decide-only public address and a signed-in review page |
+| #98, #102 | Keyhole in place of llama.cpp behind a key proxy; parked conversation contexts |
+| #99 | A memory proxy limits an agent to named banks |
+| #100 | Queued approvals |
 
 ## Verified live, and not
 
-**Checked directly on the running system:** the lighting request on the Home preset (one call,
-correct arguments, confirmed in Home Assistant); a held call approved from an Android phone and
-then run, with exactly one notification and both buttons; the Hindsight port refusing
-connections off the host; the secrets migration (21 secrets moved, none left in `.env`); local
-sign-in refused with a 403; the console's sign-in redirect accepted by Pocket ID after the
-callback address was corrected; the gateway's tool allowlists (Home about 300 tokens, the main
-connection about 2,200); Pi finishing a small task and, with four lines of editing rules, a
-rename across a file.
+**Checked directly on the running system on 2026-12-29:** the container list and the versions above; the
+engine's model, context and parking setting; a removal held, left unanswered past three minutes, then approved
+from the phone, which ran it once and sent a "Done" notice; the same removal skipped because the item had changed
+after it was asked for; the review page asking for a Pocket ID sign-in and opening afterwards; the three
+buttons on an ntfy notification; Hermes' model key working through the key proxy; the memory proxy answering
+the two permitted banks and refusing another bank, the list of banks and a wrong key; and a second message to
+Hermes starting much faster than the first with parking on.
 
-**Not yet checked live:** a passkey sign-in to the console at `nv.sp.a64.one`; any of ushy's own
-flows beyond her tool list; the Apprise sender against a real Apprise (the fleet's key is not
-created yet); a house request in Home Assistant voice through the new pipelines.
+**Not yet checked live:** Hermes' memory plugin saving through the proxy (retrieval was seen working); the
+other person's approvals on ntfy (not switched yet); a person other than the owner trying to open someone's
+review page (covered by tests); a power-cut or reboot on the current stack; Home Assistant voice against the
+new engine; and everything under Open VERIFY below.
 
 ## Decided, not built
 
 - **Persona push to clients** (decision #18's original proposal). Superseded by the router
   existing at all (decision #23); not going to be built.
-- **A tasks snapshot for chat**, like `house_state` is for lights (decision #71's reasoning).
 - **Hosted-provider keys through the router**, so Open WebUI and Pi reach a hosted model with the
   router key and the provider key stays in `secrets.env` (decision #73).
-- **A fallback notice when Home Assistant is down.** An approval request cannot reach a phone
-  while Home Assistant is unreachable (it expired silently during an outage); a plain Apprise
-  notice would at least say something is waiting.
-- **A larger context window for `chat`**, which depends on VRAM that has not been measured with
-  the 4B model loaded beside it.
+- **A fallback notice when Home Assistant is down**, for people whose approvals still go through it. An
+  approval request cannot reach a phone while Home Assistant is unreachable (it expired silently during an
+  outage). Approvals through ntfy do not depend on it.
+- **A status tool for callers**, so an assistant can answer "did that delete happen?" after a queued approval.
+- **Mail changes in the approval queue.** Queued approvals cover notes and tasks only; mail and house
+  actions are never queued (decision #100).
+- **A way to see and approve configuration edits made in a client's own UI**, written back to the registry.
 
 ## Open VERIFY items
 
@@ -168,8 +169,7 @@ created yet); a house request in Home Assistant voice through the new pipelines.
   Memory and Profiles are built, with a gateway status endpoint and a write path that asks for a
   phone confirmation (the first change it can ask for is forgetting a memory). Still to build, in
   this order: Extensions (Toolchest), People, Health, Logs and audit.
-- `CHANGELOG.md`: conformIT's own justification is about changes a user would notice, and there
-  has been no tagged release yet; worth starting at the first one.
+- A tagged release: `CHANGELOG.md` exists and is kept under Unreleased, but no release has been cut.
 - The old claims about an interactive wizard, `docs/security.md`, `LICENSE`, `CLAUDE.md` and
   version pinning are all done (decisions #45 to #49); see git history for the detail.
 

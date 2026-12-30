@@ -170,7 +170,7 @@ failures. `novak-<name>-mail` emails that person only. If a person's push call d
 once on `<tag>-mail`, because the push route runs through Home Assistant and a notice about Home
 Assistant being down would otherwise be lost. The admin tag and the `-mail` tags are not retried. An email
 tag takes a body up to 8,000 characters (a weekly review), while a push is cut at 1,800. Approvals that need
-a button never use this route. `INGEST_APPRISE_URL` is `https://notify.a64.one`, and the key is
+a button never use this route. `INGEST_APPRISE_URL` is your Apprise address (for example `https://notify.example.com`), and the key is
 `INGEST_APPRISE_KEY`, set by hand with `novak secret set`.
 
 ## See also

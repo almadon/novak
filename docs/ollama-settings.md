@@ -72,8 +72,8 @@ justify revisiting."
 
 ## Storage
 
-Model weights live on `/mnt/teracache/Novak/models/ollama` — moved there
-from the original `/mnt/teracache/appdata/Ollama/data` as part of decision
+Model weights live on `<pool>/Novak/models/ollama`, moved there
+from the original `<pool>/appdata/Ollama/data` as part of decision
 #33's storage reorg, same pool (a fast rename, not a copy), just under the
 shared `Novak/` structure instead of a standalone appdata directory.
 
@@ -100,7 +100,7 @@ OLLAMA_VULKAN=1
 OLLAMA_MAX_LOADED_MODELS=2
 OLLAMA_NUM_PARALLEL=4
 OLLAMA_KEEP_ALIVE=20m
-OLLAMA_DATA_DIR=/mnt/teracache/Novak/models/ollama
+OLLAMA_DATA_DIR=<pool>/Novak/models/ollama
 ```
 
 ## What was actually measured

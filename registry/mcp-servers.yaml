@@ -117,7 +117,7 @@ servers:
   # one knowledge base rather than all of them.
   - name: outline-everything
     kind: external
-    url: https://et.a64.one/mcp
+    url: https://outline.example.com/mcp
     auth: OUTLINE_EVERYTHING_API_KEY
     enabled: true
     clients: [open-webui, home-assistant]

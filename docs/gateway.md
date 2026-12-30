@@ -258,8 +258,8 @@ a preset can switch on a whole connection but not individual tools.
 
 ## Approvals through Supernotify
 
-`notify: {kind: supernotify, target: person.tyler_meuse}` (set with `novak person set NAME --supernotify
-person.tyler_meuse`) sends the confirmation through [Supernotify](https://supernotify.rhizomatics.org.uk),
+`notify: {kind: supernotify, target: person.alex}` (set with `novak person set NAME --supernotify
+person.alex`) sends the confirmation through [Supernotify](https://supernotify.rhizomatics.org.uk),
 a Home Assistant integration. It reads each person's phones from Home Assistant's own people, so a new
 phone is added in Home Assistant and nothing here changes. The call carries the Approve and Deny buttons
 and the page a tap opens; the press comes back through the same automation and helper as before

@@ -4171,3 +4171,35 @@ set; the reference host sets four. Hermes' gateway role was also cut to the entr
 ### What would make it worth revisiting
 
 Keyhole serving several conversations at once, or saving contexts to disk across a restart (`KEYHOLE_SAVED`).
+
+---
+
+## 104. The console reports what each client has installed, read-only first
+
+**Date:** 2026-12-29. Builds on #79 and #103.
+
+### What was decided
+
+Hermes and Open WebUI keep their own tools, plugins and functions, which the gateway cannot see. A host command,
+`novak clients report` (also run at the end of `novak up`), reads them through the clients' own interfaces
+(`hermes tools list`, `hermes plugins list --json`, `hermes mcp list`, and Open WebUI's admin API) and writes one
+JSON file, `$NOVAK_HOME/status/clients.json`. The gateway passes it on at `GET /admin/clients`, with the same
+read-only admin key as `/admin/today`, and the console's Clients page (admins only) shows it. An optional
+`registry/clients.yaml` lists what is expected; anything enabled that it does not list is flagged. Nothing is
+changed in a client, and a client with no expected list is only reported.
+
+The write path comes next and is not built: the console asks the gateway, the person approves on their phone, the
+gateway records the request, and a small host-side helper with a fixed list of actions (toggle a Hermes toolset,
+apply the registry) carries it out and reports back. The gateway and console never get Docker.
+
+### What it costs
+
+- The Hermes reading parses the text of `hermes tools list` and `hermes mcp list`, which Hermes may change in a
+  release (VERIFY). The plugin list is JSON.
+- The report is a snapshot, as old as the last `novak clients report`.
+- Open WebUI's tools and functions routes were read from its source, not run (VERIFY with a real admin key).
+
+### What would make it worth revisiting
+
+Hermes offering a JSON form of its tool list, or a push from either client when something changes.
+

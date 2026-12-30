@@ -481,6 +481,16 @@ if [ "$(envval HERMES_ENABLED)" = "true" ] && [ -f "$NOVAK_HOME/registry/hermes.
   fi
 fi
 
+# The clients report (decision #104): what Hermes and Open WebUI have installed, for the console. Read-only, and
+# never allowed to fail an update.
+mkdir -p "$NOVAK_HOME/status" 2>/dev/null || true
+if _clients_out="$(HERMES_ENABLED="$(envval HERMES_ENABLED)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)" \
+      OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY 2>/dev/null)" OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" \
+      OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME" \
+      "$PY" "$REPO_DIR/reconciler/clients_report.py" 2>&1)"; then
+  ui_dim "clients report: ${_clients_out##*/}"
+fi
+
 # Warm the resident models now: recreating Ollama (a new image, a changed setting) empties it.
 if wanted ollama && printf '%s' "${COMPOSE_PROFILES:-}" | grep -q 'ollama'; then
   ui_section "🔥" "Warm-up"

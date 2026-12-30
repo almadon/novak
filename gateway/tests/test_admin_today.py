@@ -1,4 +1,6 @@
 import json
+import os
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
@@ -70,3 +72,18 @@ class AdminTodayTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AdminClientsTests(unittest.TestCase):
+    def test_needs_the_admin_key_and_serves_the_hosts_report(self):
+        w = world(self)
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["GATEWAY_STATUS_DIR"] = d
+            self.addCleanup(os.environ.pop, "GATEWAY_STATUS_DIR", None)
+            self.assertEqual(get(w, "/admin/clients")[0], 401)
+            self.assertEqual(get(w, "/admin/clients", w.keys["alice"])[0], 401)
+            self.assertEqual(get(w, "/admin/clients", ADMIN)[0], 404)          # nothing written yet
+            with open(os.path.join(d, "clients.json"), "w") as f:
+                json.dump({"at": 5, "flagged": 1}, f)
+            code, r = get(w, "/admin/clients", ADMIN)
+            self.assertEqual((code, r["report"]), (200, {"at": 5, "flagged": 1}))

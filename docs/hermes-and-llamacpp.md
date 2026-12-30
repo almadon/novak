@@ -47,6 +47,34 @@ Without their own Tailscale, both are reached on the host's address and the port
   forwarding to `HERMES_BIND:HERMES_PORT` with WebSockets allowed, and use that name as `webapp.public_url`.
 - Hermes reaches the gateway at `http://gateway:8000/mcp`.
 
+## Declaring Hermes' settings
+
+Hermes keeps its settings in its own data folder, and they get changed by hand, by its web UI and by tools. The
+settings that must agree with the rest of the stack (its model endpoint and model names, the gateway connection,
+the memory proxy, a few behaviour settings) can be declared in `registry/hermes.yaml`, the same way Open WebUI's
+connections are in `registry/openwebui.yaml`.
+
+```bash
+novak hermes init        # copy the repo's template to the registry once; edit that copy
+novak hermes drift       # what differs, changing nothing (exit 1 if anything does)
+novak hermes apply       # make Hermes match, safely
+novak hermes backups     # the copies made before each change
+novak hermes rollback    # put back the newest copy (or `rollback NAME`)
+```
+
+Only what the file lists is managed. Values are written with Hermes' own `hermes config set`, so the rest of its
+config keeps its values and comments. The file holds no secrets: a key is named by its variable, or written as
+`$${NAME}`, which Hermes fills in from its own `.env`, and a value that looks like a secret is refused.
+`${NAME}` and `${NAME:-default}` are filled in from `.env` when the file is applied.
+
+**Safe apply.** Copies of the files to be changed go to `novak-backups/<time>/` in Hermes' data folder (the last
+ten are kept). After the change every value is read back, `hermes config check` must pass, Hermes is restarted
+if anything changed (`restart: never` skips this) and must come back up. If any step fails, the copies are put
+back, Hermes is restarted on the old settings, and the command says so. `novak up` runs the same apply when
+`registry/hermes.yaml` exists.
+
+A second profile is declared under `profiles:` and lives in `<data folder>/profiles/<name>`.
+
 ## Limiting Hermes to some memory banks
 
 Hindsight has one key and it opens every bank, so do not give it to Hermes. The memory proxy holds it and

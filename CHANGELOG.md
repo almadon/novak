@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: the console image pin moves to the build for commit 8dfefd6, which adds the Tools page.
 - **Added**: a Tools page in the console (admins only) and `GET /admin/tools` on the gateway: every entry, who has it, which roles reach it, and its use in the last 7 days. Read-only.
 - **Changed**: the console image pin moves from the 2026-11-21 build to the one for commit 32e436b, so a host that runs the console gets the Clients page and its switches.
 - **Fixed**: the console helper (`novak actions`) cannot be run twice on one request: each is claimed first.

@@ -23,6 +23,7 @@ class Role:
     builtin: tuple = ()      # which of the gateway's own tools
     actions: tuple = ()      # kinds of action allowed; removals still need the person's yes
     tools: tuple = ()        # globs over <alias>__<tool> within the entries; empty = any of theirs
+    after_search: str = "refuse"   # "approve": after a web search, reads go on and changes ask the phone (decision #103)
 
     def allows_action(self, kind: str) -> bool:
         return kind in self.actions
@@ -76,11 +77,14 @@ def build(custom) -> tuple[dict, list[str]]:
                 raise ValueError("use a-z, 0-9 and hyphens")
             if not isinstance(raw, dict):
                 raise ValueError("must be a mapping")
-            extra = set(raw) - {"description", "entries", "builtin", "actions", "tools"}
+            extra = set(raw) - {"description", "entries", "builtin", "actions", "tools", "after_search"}
             if extra:
                 raise ValueError(f"unknown setting {', '.join(sorted(extra))}")
+            after = str(raw.get("after_search") or "refuse")
+            if after not in ("refuse", "approve"):
+                raise ValueError("after_search must be refuse or approve")
             out[name] = Role(name, str(raw.get("description") or ""), _strings(raw, "entries"),
-                             _strings(raw, "builtin", BUILTINS), _strings(raw, "actions", KINDS), _strings(raw, "tools"))
+                             _strings(raw, "builtin", BUILTINS), _strings(raw, "actions", KINDS), _strings(raw, "tools"), after)
         except ValueError as exc:
             problems.append(f"role '{name}': {exc}")
     return out, problems

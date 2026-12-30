@@ -363,9 +363,16 @@ class Gateway:
         if not self._role_allows(identity, namespaced, args):      # first: before anything is read or asked
             self.audit.record(identity, None, namespaced, None, "denied", "outside this key's role", args=args)
             return text_result(f"This key's role does not allow '{namespaced}'. Nothing was done.", True)
+        after_search = False
         if self.guard.blocked(identity):              # before anything that reads or changes (decision #86)
-            self.audit.record(identity, None, namespaced, None, "denied", "the chat holds web results", args=args)
-            return text_result(guard_mod.REFUSED, True)
+            # A role may let an agent go on after a search: reads run, and an entry's changes ask the phone first
+            # (decision #103). The gateway's own tools (mail, house, tasks, profile) are still refused.
+            own = namespaced.partition(SEP)[0] in (MAIL_ALIAS, HOUSE_ALIAS, TASKS_ALIAS) \
+                or namespaced.endswith(PROFILE_SEP + PROFILE_TOOL)
+            if not (identity.role and identity.role.after_search == "approve") or own:
+                self.audit.record(identity, None, namespaced, None, "denied", "the chat holds web results", args=args)
+                return text_result(guard_mod.REFUSED, True)
+            after_search = True
         if namespaced.startswith(MAIL_ALIAS + SEP):
             return self._call_mail(identity, namespaced, args)
         if self._reads_mail(identity) and namespaced.startswith(HOUSE_ALIAS + SEP) \
@@ -391,7 +398,7 @@ class Gateway:
         if self._reads_mail(identity) and kind != "read":
             self.audit.record(identity, entry.name, tool, kind, "denied", "mail connection is read only", args=args)
             return text_result("This connection reads mail, so it cannot change anything.", True)
-        if kind in self.dir.settings.get("confirm", ["destructive"]):
+        if kind in self.dir.settings.get("confirm", ["destructive"]) or (after_search and kind != "read"):
             if identity.kind == "household":
                 self.audit.record(identity, entry.name, tool, kind, "denied", "household cannot confirm", args=args)
                 return text_result("This removes something and needs a signed-in person to confirm it.", True)
@@ -399,7 +406,10 @@ class Gateway:
             if waiting:
                 return text_result(self._queued_text(waiting["queued_until"], again=True))
             park = self._queue_plan(identity, entry, tool, args)
-            verdict = self._confirm(identity, entry, tool, args, park=park)
+            note = {"title": f"Confirm after a web search: {tool.replace('_', ' ')}",
+                    "summary": f"{entry.name}: {tool}. A web search ran in this session, so it asks first. Tap to review."} \
+                if after_search else {}
+            verdict = self._confirm(identity, entry, tool, args, park=park, **note)
             if verdict == "queued":
                 self.audit.record(identity, entry.name, tool, kind, "queued", ms=(self.clock() - t0) * 1000, args=args)
                 return text_result(self._queued_text(int(self.clock() + park["hours"] * 3600)))

@@ -164,9 +164,9 @@ just means a walk-past doesn't get a desktop.
 
 Running as `novak` rather than as yourself is worth it regardless:
 
-- **Your home is already inaccessible.** `/Users/tmeuze` is mode `700`, so
+- **Your home is already inaccessible.** `/Users/alice` is mode `700`, so
   `novak` cannot read your documents, keys, or browser data. Nothing to
-  configure. Verify it with `ls -ld /Users/tmeuze`.
+  configure. Verify it with `ls -ld /Users/alice`.
 - **Blast radius.** A compromised container escaping into the `novak` session
   finds a Standard account with its own Keychain and nothing of yours.
 - **No accidental coupling.** Services can't quietly grow a dependency on a
@@ -289,7 +289,7 @@ once this exists.
 ### `novak` needs its own checkout
 
 Your home directory is mode `700`, so `novak` cannot read a checkout under
-`/Users/tmeuze`. That is working as intended, so do not loosen it. `novak` clones
+`/Users/alice`. That is working as intended, so do not loosen it. `novak` clones
 from GitHub itself:
 
 ```bash
@@ -485,7 +485,7 @@ The only test that counts is pulling the plug.
       with no intervention
 - [ ] `docker compose ps` as `novak`: everything running
 - [ ] Voice through Home Assistant answers, with nobody having touched the Mac
-- [ ] As `novak`: `ls /Users/tmeuze` → **Permission denied** (this is correct)
+- [ ] As `novak`: `ls /Users/alice` → **Permission denied** (this is correct)
 - [ ] **Pull the plug.** The Mac should power back on and stop at the FileVault
       prompt. You unlock it through the KVM and it proceeds to a running stack.
       Do this once deliberately, when you have time. Finding out the KVM has

@@ -37,11 +37,11 @@ class TasksTests(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(self.dir, ignore_errors=True))
         (self.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": [
-            {"name": "tududi-1-tmeuze", "kind": "external", "url": "http://t/mcp", "enabled": True},
+            {"name": "tududi-1-alice", "kind": "external", "url": "http://t/mcp", "enabled": True},
             {"name": "outline-1", "kind": "external", "url": "http://o/mcp", "enabled": True}]}))
         (self.dir / "people.yaml").write_text(yaml.safe_dump({
-            "people": {"tmeuze": {"names": ["tmeuze"], "entries": ["tududi-1-tmeuze"]},
-                       "ushy": {"names": ["ushy"], "entries": ["outline-1"]}},
+            "people": {"alice": {"names": ["alice"], "entries": ["tududi-1-alice"]},
+                       "bob": {"names": ["bob"], "entries": ["outline-1"]}},
             "household": {"entries": []}}))
         (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {}}))
         self.td = FakeTududi(
@@ -52,8 +52,8 @@ class TasksTests(unittest.TestCase):
         self.gw = Gateway(self.dir, Audit(str(self.dir / "a.db")), Approvals(str(self.dir / "p.db")), "http://gw",
                           {"TZ": "UTC"}, notifier=lambda *a: "x", upstream_factory=lambda url, token: self.td, clock=lambda: now)
         from novak_gateway.auth import Identity
-        self.me = Identity("person", "tmeuze", "key", self.gw.dir.find_person("tmeuze"))
-        self.ushy = Identity("person", "ushy", "key", self.gw.dir.find_person("ushy"))
+        self.me = Identity("person", "alice", "key", self.gw.dir.find_person("alice"))
+        self.bob = Identity("person", "bob", "key", self.gw.dir.find_person("bob"))
 
     def call(self, who=None):
         r = self.gw.call_tool(who or self.me, "tasks__tasks_state", {})
@@ -61,8 +61,8 @@ class TasksTests(unittest.TestCase):
 
     def test_offered_only_to_someone_with_a_tududi_entry(self):
         self.assertIn("tasks__tasks_state", [t["name"] for t in self.gw.list_tools(self.me)])
-        self.assertNotIn("tasks__tasks_state", [t["name"] for t in self.gw.list_tools(self.ushy)])
-        text, err = self.call(self.ushy)
+        self.assertNotIn("tasks__tasks_state", [t["name"] for t in self.gw.list_tools(self.bob)])
+        text, err = self.call(self.bob)
         self.assertTrue(err)
         self.assertIn("Unknown tool", text)
 
@@ -116,7 +116,7 @@ class TasksTests(unittest.TestCase):
     def test_the_audit_records_a_read(self):
         self.call()
         self.assertIn(("tasks", "tasks_state", "read", "allowed"),
-                      {(r["entry"], r["tool"], r["kind"], r["decision"]) for r in self.gw.audit.recent("tmeuze")})
+                      {(r["entry"], r["tool"], r["kind"], r["decision"]) for r in self.gw.audit.recent("alice")})
 
 
 if __name__ == "__main__":

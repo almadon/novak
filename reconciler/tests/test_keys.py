@@ -27,8 +27,8 @@ class KeyCommandTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         reg = Path(self.tmp.name)
         (reg / "people.yaml").write_text(yaml.safe_dump({"people": {
-            "tmeuze": {"names": ["tmeuze"], "entries": ["code-memory-tmeuze", "hindsight-tmeuze"], "key_sha256": "x"},
-            "ushy": {"names": ["ushy"], "entries": []}}}))
+            "alice": {"names": ["alice"], "entries": ["code-memory-alice", "hindsight-alice"], "key_sha256": "x"},
+            "bob": {"names": ["bob"], "entries": []}}}))
         (reg / "gateway.yaml").write_text("gateway: {}\n")
         self.reg = reg
         old = (people.PEOPLE, people.GATEWAY)
@@ -41,7 +41,7 @@ class KeyCommandTests(unittest.TestCase):
             keys.main(list(argv))
         return out.getvalue()
 
-    def create(self, role="code-memory", person="tmeuze", *more):
+    def create(self, role="code-memory", person="alice", *more):
         said = self.run_cmd("create", person, "--role", role, "--label", "Cursor on laptop", *more)
         return re.search(r"Made (k-\w+)", said).group(1), re.search(r"copy it now\):\n  (\S+)", said).group(1), said
 
@@ -51,12 +51,12 @@ class KeyCommandTests(unittest.TestCase):
     def test_a_new_key_works_with_its_role_and_only_its_hash_is_kept(self):
         kid, secret, said = self.create()
         me = self.login(secret)
-        self.assertEqual((me.name, me.role.name, me.via), ("tmeuze", "code-memory", f"key:{kid}"))
+        self.assertEqual((me.name, me.role.name, me.via), ("alice", "code-memory", f"key:{kid}"))
         path = self.reg / "keys.yaml"
         self.assertNotIn(secret, path.read_text())
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
         self.assertEqual(said.count(secret), 1)
-        self.assertIn("Reaches entries: code-memory-tmeuze;", said)
+        self.assertIn("Reaches entries: code-memory-alice;", said)
         self.assertNotIn(secret, self.run_cmd("list"))
 
     def test_rotate_replaces_the_secret_and_revoke_turns_it_off(self):
@@ -74,15 +74,15 @@ class KeyCommandTests(unittest.TestCase):
             self.run_cmd("rotate", kid)                              # revoked stays revoked
 
     def test_a_role_with_nothing_to_reach_says_so(self):
-        self.assertIn("warning: ushy has no entry", self.create("code-memory", "ushy")[2])
+        self.assertIn("warning: bob has no entry", self.create("code-memory", "bob")[2])
 
     def test_bad_requests_make_nothing(self):
         for argv in (("create", "nobody", "--role", "personal", "--label", "x"),
-                     ("create", "tmeuze", "--role", "admin", "--label", "x"),
-                     ("create", "tmeuze", "--role", "personal", "--label", "  "),
-                     ("create", "tmeuze", "--role", "personal", "--label", "a\nb"),
-                     ("create", "tmeuze", "--role", "personal", "--label", "x", "--expires", "2000-01-01"),
-                     ("create", "tmeuze", "--role", "personal", "--label", "x", "--expires", "later"),
+                     ("create", "alice", "--role", "admin", "--label", "x"),
+                     ("create", "alice", "--role", "personal", "--label", "  "),
+                     ("create", "alice", "--role", "personal", "--label", "a\nb"),
+                     ("create", "alice", "--role", "personal", "--label", "x", "--expires", "2000-01-01"),
+                     ("create", "alice", "--role", "personal", "--label", "x", "--expires", "later"),
                      ("revoke", "k-none"), ("role", "show", "none")):
             with self.assertRaises(SystemExit, msg=argv):
                 self.run_cmd(*argv)
@@ -95,13 +95,13 @@ class KeyCommandTests(unittest.TestCase):
         self.assertEqual((self.reg / "keys.yaml").read_text(), "keys: [oops\n")
 
     def test_list_shows_expiry_last_use_and_the_older_keys(self):
-        kid, _, _ = self.create("personal", "tmeuze", "--expires", "30d")
+        kid, _, _ = self.create("personal", "alice", "--expires", "30d")
         os.environ["NOVAK_KEY_USE"] = json.dumps({kid: 0})
         self.addCleanup(os.environ.pop, "NOVAK_KEY_USE", None)
         said = self.run_cmd("list")
         self.assertRegex(said, r"active until \d{4}-\d\d-\d\d")
         self.assertRegex(said, r"last used (1969|1970)")
-        self.assertIn("older single key of tmeuze", said)
+        self.assertIn("older single key of alice", said)
         os.environ["NOVAK_KEY_USE"] = ""
         self.assertIn("unknown (gateway not answering)", self.run_cmd("list"))
 

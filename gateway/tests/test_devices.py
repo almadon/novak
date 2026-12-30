@@ -182,7 +182,7 @@ class DeviceTests(unittest.TestCase):
 
     # who ------------------------------------------------------------------------------------------
     def test_a_mail_connection_cannot_use_any_of_them(self):
-        mail = Identity("person", "tmeuze", "key", self.me.person, scope=("mail", "house"))
+        mail = Identity("person", "alice", "key", self.me.person, scope=("mail", "house"))
         self.assertEqual([t["name"] for t in self.gw.list_tools(mail) if t["name"].startswith("house__")],
                          ["house__house_state"])
         for tool in ("climate_set", "fan_set", "media_set", "scene_run"):

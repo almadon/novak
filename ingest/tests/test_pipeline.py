@@ -338,8 +338,8 @@ class AutoTaskTests(unittest.TestCase):
 
 class FakeGateway(BaseHTTPRequestHandler):
     """Namespaced tools per person, like the real gateway; records who called what."""
-    accounts = {"tmeuze": ["tududi_1_tmeuze__create_task", "hindsight_1_tmeuze__retain"],
-                "ushy": ["tududi_1_ushy__create_task"]}
+    accounts = {"alice": ["tududi_1_alice__create_task", "hindsight_1_alice__retain"],
+                "bob": ["tududi_1_bob__create_task"]}
     seen = []
 
     def log_message(self, *a):
@@ -387,34 +387,34 @@ class GatewaySinkTests(unittest.TestCase):
            "args": {"content": "{title}", "tags": ["{who}"]}}
 
     def test_acts_as_the_owner_with_the_trusted_key(self):
-        e = self.env([self.TASK], default="tmeuze")
+        e = self.env([self.TASK], default="alice")
         e.upload()
         e.worker.run_once()
-        self.assertEqual([c[:2] for c in self.calls()], [("tmeuze", "tududi_1_tmeuze__create_task")] * 2)
+        self.assertEqual([c[:2] for c in self.calls()], [("alice", "tududi_1_alice__create_task")] * 2)
         self.assertTrue(all(s[1] == "Bearer ingest-key" for s in FakeGateway.seen))
-        self.assertEqual(e.store.recordings()[0]["owner"], "tmeuze")
+        self.assertEqual(e.store.recordings()[0]["owner"], "alice")
 
     def test_source_label_and_owner_header_pick_the_person(self):
-        e = self.env([self.TASK], sources={"ushy-pendant": "ushy"}, default="tmeuze")
-        e.upload(**{"X-Source": "ushy-pendant"})
-        e.upload(b"other", **{"X-Owner": "tmeuze"})
+        e = self.env([self.TASK], sources={"bob-pendant": "bob"}, default="alice")
+        e.upload(**{"X-Source": "bob-pendant"})
+        e.upload(b"other", **{"X-Owner": "alice"})
         owners = sorted(r["owner"] for r in e.store.recordings())
-        self.assertEqual(owners, ["tmeuze", "ushy"])
+        self.assertEqual(owners, ["alice", "bob"])
         while e.worker.run_once():
             pass
-        self.assertEqual({c[0] for c in self.calls()}, {"tmeuze", "ushy"})
+        self.assertEqual({c[0] for c in self.calls()}, {"alice", "bob"})
 
     def test_owner_without_the_service_is_reported_not_guessed(self):
-        e = self.env([self.TASK, self.MEM], default="ushy")
+        e = self.env([self.TASK, self.MEM], default="bob")
         e.upload()
         e.worker.run_once()
-        # ushy has Tududi but no Hindsight: tasks go through, the memory sink reports instead of guessing
-        self.assertEqual({c[1] for c in self.calls()}, {"tududi_1_ushy__create_task"})
+        # bob has Tududi but no Hindsight: tasks go through, the memory sink reports instead of guessing
+        self.assertEqual({c[1] for c in self.calls()}, {"tududi_1_bob__create_task"})
 
     def test_per_person_vars_fill_arguments(self):
         mem = dict(self.MEM, args={"content": "{title}", "tags": ["{bank_tag}"]})
-        e = self.env([mem], default="tmeuze",
-                     people={"tmeuze": {"vars": {"bank_tag": "mine"}}})
+        e = self.env([mem], default="alice",
+                     people={"alice": {"vars": {"bank_tag": "mine"}}})
         e.upload()
         e.worker.run_once()
         self.assertEqual(self.calls()[0][2]["tags"], ["mine"])
@@ -425,20 +425,20 @@ class GatewaySinkTests(unittest.TestCase):
         e.worker.run_once()
         self.assertEqual(self.calls(), [])
         self.assertEqual(len(e.store.proposals("pending")), 2)
-        e2 = self.env([self.TASK], default="tmeuze")
+        e2 = self.env([self.TASK], default="alice")
         e2.settings.gateway_key = ""
         e2.upload()
         e2.worker.run_once()
         self.assertEqual(self.calls(), [])
 
     def test_approval_acts_as_the_recordings_owner(self):
-        e = self.env([self.TASK], default="ushy")
+        e = self.env([self.TASK], default="bob")
         e.settings.cfg["tasks"] = {"mode": "confirm"}      # not in place: DEFAULTS is shared
         e.upload()
         e.worker.run_once()
         first = e.store.proposals("pending")[0]
         e.req("POST", f"/v1/proposals/{first['id']}/approve")
-        self.assertEqual([c[:2] for c in self.calls()], [("ushy", "tududi_1_ushy__create_task")])
+        self.assertEqual([c[:2] for c in self.calls()], [("bob", "tududi_1_bob__create_task")])
 
 
 class FakeApprise(BaseHTTPRequestHandler):
@@ -475,7 +475,7 @@ class AppriseNoticeTests(unittest.TestCase):
         e = Env(self, sinks=[self.TASK])
         e.settings.gateway_url, e.settings.gateway_key = f"http://127.0.0.1:{gw.server_port}/mcp", "k"
         e.settings.apprise_url, e.settings.apprise_key = f"http://127.0.0.1:{srv.server_port}", "novak-key/with space"
-        e.settings.cfg["owners"] = {"default": "tmeuze", "sources": {}, "people": {"tmeuze": {"notice_tag": "novak-tmeuze"}}}
+        e.settings.cfg["owners"] = {"default": "alice", "sources": {}, "people": {"alice": {"notice_tag": "novak-alice"}}}
         e.settings.cfg["notices"] = {"admin_tag": "novak-admin"}
         for k, v in kw.items():
             setattr(e.settings, k, v)
@@ -489,7 +489,7 @@ class AppriseNoticeTests(unittest.TestCase):
         path, ctype, form = FakeApprise.seen[0]
         self.assertEqual(path, "/notify/novak-key%2Fwith%20space")                  # key is URL-quoted, never in the body
         self.assertEqual(ctype, "application/x-www-form-urlencoded")
-        self.assertEqual((form["tag"], form["type"]), ("novak-tmeuze", "success"))
+        self.assertEqual((form["tag"], form["type"]), ("novak-alice", "success"))
         self.assertIn("task(s) added", form["title"])
         self.assertEqual(e.calls["notify"], [])                                      # and nothing went to Home Assistant
 
@@ -505,7 +505,7 @@ class AppriseNoticeTests(unittest.TestCase):
         e = self.env(code=403)
         e.upload()
         e.worker.run_once()
-        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-tmeuze", "novak-tmeuze-mail"])
+        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-alice", "novak-alice-mail"])
         self.assertEqual(len(e.calls["notify"]), 1)                                   # the notice is not lost
         e2 = self.env()
         e2.settings.apprise_url = "http://127.0.0.1:1"
@@ -514,10 +514,10 @@ class AppriseNoticeTests(unittest.TestCase):
         self.assertEqual(len(e2.calls["notify"]), 1)
 
     def test_a_failed_push_is_retried_once_on_the_persons_email_tag(self):
-        e = self.env(refuse=("novak-tmeuze",))
+        e = self.env(refuse=("novak-alice",))
         e.upload()
         e.worker.run_once()
-        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-tmeuze", "novak-tmeuze-mail"])
+        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-alice", "novak-alice-mail"])
         self.assertEqual(e.calls["notify"], [])                                       # delivered, so no Home Assistant fallback
 
     def test_the_admin_tag_and_email_tags_are_not_retried(self):
@@ -527,16 +527,16 @@ class AppriseNoticeTests(unittest.TestCase):
         e.upload()
         e.worker.run_once()
         self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-admin"])
-        FakeApprise.refuse = ("novak-tmeuze-mail",)
-        self.assertFalse(e.worker._notice("novak-tmeuze-mail", "info", "t", "b"))
-        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-admin", "novak-tmeuze-mail"])   # once each
+        FakeApprise.refuse = ("novak-alice-mail",)
+        self.assertFalse(e.worker._notice("novak-alice-mail", "info", "t", "b"))
+        self.assertEqual([f["tag"] for _, _, f in FakeApprise.seen], ["novak-admin", "novak-alice-mail"])   # once each
 
     def test_an_email_tag_carries_a_long_body_and_a_push_does_not(self):
         e = self.env()
-        e.worker._notice("novak-tmeuze-mail", "info", "Weekly review", "x" * 9000)
-        e.worker._notice("novak-ushy", "info", "Hi", "y" * 9000)
+        e.worker._notice("novak-alice-mail", "info", "Weekly review", "x" * 9000)
+        e.worker._notice("novak-bob", "info", "Hi", "y" * 9000)
         sizes = {f["tag"]: len(f["body"]) for _, _, f in FakeApprise.seen}
-        self.assertEqual(sizes, {"novak-tmeuze-mail": 8000, "novak-ushy": 1800})
+        self.assertEqual(sizes, {"novak-alice-mail": 8000, "novak-bob": 1800})
 
     def test_a_person_with_no_tag_or_no_apprise_uses_home_assistant_as_before(self):
         e = self.env()
@@ -576,6 +576,6 @@ class AppriseNoticeTests(unittest.TestCase):
     def test_a_tag_with_a_space_or_comma_is_refused_at_load(self):
         from novak_ingest.config import ConfigError, validate, DEFAULTS, _merge
         import copy
-        bad = _merge(copy.deepcopy(DEFAULTS), {"owners": {"people": {"tmeuze": {"notice_tag": "a b"}}}})
+        bad = _merge(copy.deepcopy(DEFAULTS), {"owners": {"people": {"alice": {"notice_tag": "a b"}}}})
         with self.assertRaises(ConfigError):
             validate(bad)

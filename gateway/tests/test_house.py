@@ -53,18 +53,18 @@ class HouseTests(unittest.TestCase):
         self.dir = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(self.dir, ignore_errors=True))
         (self.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": [
-            {"name": "hs-ushy", "kind": "external", "url": "http://hs/mcp", "enabled": True}]}))
+            {"name": "hs-bob", "kind": "external", "url": "http://hs/mcp", "enabled": True}]}))
         (self.dir / "people.yaml").write_text(yaml.safe_dump({
-            "people": {"tmeuze": {"names": ["tmeuze"], "entries": []},
-                       "ushy": {"names": ["ushy"], "entries": ["hs-ushy"]}},
+            "people": {"alice": {"names": ["alice"], "entries": []},
+                       "bob": {"names": ["bob"], "entries": ["hs-bob"]}},
             "household": {"entries": []}}))
-        (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {"house": {"ha": 1, "people": ["tmeuze"]}}}))
+        (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {"house": {"ha": 1, "people": ["alice"]}}}))
         self.ha = FakeHA()
         self.gw = Gateway(self.dir, Audit(str(self.dir / "a.db")), Approvals(str(self.dir / "p.db")), "http://gw",
                           {"GATEWAY_HA_URL": "http://xenia", "HA_1_ADMIN_API_TOKEN": "tok"},
                           notifier=lambda *a: "x", ha_factory=lambda url, token: self.ha)
-        self.me = Identity("person", "tmeuze", "key", self.gw.dir.find_person("tmeuze"))
-        self.ushy = Identity("person", "ushy", "key", self.gw.dir.find_person("ushy"))
+        self.me = Identity("person", "alice", "key", self.gw.dir.find_person("alice"))
+        self.bob = Identity("person", "bob", "key", self.gw.dir.find_person("bob"))
 
     def call(self, tool, args=None, who=None):
         r = self.gw.call_tool(who or self.me, f"house__{tool}", args or {})
@@ -74,8 +74,8 @@ class HouseTests(unittest.TestCase):
     def test_only_the_people_named_are_offered_the_tools(self):
         self.assertEqual({t["name"] for t in self.gw.list_tools(self.me)} & {"house__house_state", "house__lights_set"},
                          {"house__house_state", "house__lights_set"})
-        self.assertEqual([t["name"] for t in self.gw.list_tools(self.ushy) if t["name"].startswith("house__")], [])
-        text, err = self.call("house_state", who=self.ushy)
+        self.assertEqual([t["name"] for t in self.gw.list_tools(self.bob) if t["name"].startswith("house__")], [])
+        text, err = self.call("house_state", who=self.bob)
         self.assertTrue(err)
         self.assertIn("Unknown tool", text)
 
@@ -179,7 +179,7 @@ class HouseTests(unittest.TestCase):
     def test_the_audit_records_who_and_what_as_the_house_entry(self):
         self.call("lights_set", {"where": "L2 Kitchen", "brightness_pct": 20})
         self.call("house_state")
-        rows = self.gw.audit.recent("tmeuze")
+        rows = self.gw.audit.recent("alice")
         seen = {(r["entry"], r["tool"], r["kind"], r["decision"]) for r in rows}
         self.assertIn(("house", "lights_set", "modify", "allowed"), seen)
         self.assertIn(("house", "house_state", "read", "allowed"), seen)
@@ -220,10 +220,10 @@ class DirectRouteTests(unittest.TestCase):
         self.addCleanup(lambda: __import__("shutil").rmtree(self.dir, ignore_errors=True))
         (self.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": []}))
         (self.dir / "people.yaml").write_text(yaml.safe_dump({
-            "people": {"tmeuze": {"names": ["tmeuze"], "entries": []},
-                       "ushy": {"names": ["ushy"], "entries": []}},
+            "people": {"alice": {"names": ["alice"], "entries": []},
+                       "bob": {"names": ["bob"], "entries": []}},
             "household": {"entries": []}}))
-        (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {"house": house or {"ha": 1, "people": ["tmeuze"]}}}))
+        (self.dir / "gateway.yaml").write_text(yaml.safe_dump({"gateway": {"house": house or {"ha": 1, "people": ["alice"]}}}))
         self.made = []
         def factory(url, token):
             c = FakeRest(url, token)
@@ -231,7 +231,7 @@ class DirectRouteTests(unittest.TestCase):
             return c
         gw = Gateway(self.dir, Audit(str(self.dir / "a.db")), Approvals(str(self.dir / "p.db")), "http://gw", env,
                      notifier=lambda *a: "x", ha_factory=factory)
-        return gw, Identity("person", "tmeuze", "key", gw.dir.find_person("tmeuze")), Identity("person", "ushy", "key", gw.dir.find_person("ushy"))
+        return gw, Identity("person", "alice", "key", gw.dir.find_person("alice")), Identity("person", "bob", "key", gw.dir.find_person("bob"))
 
     ENV = {"HA_1_URL": "http://xenia", "HA_1_ADMIN_API_TOKEN": "tok"}
 
@@ -244,10 +244,10 @@ class DirectRouteTests(unittest.TestCase):
                                               ("light", "turn_on", "light.l2_relay", {"brightness_pct": 30})])
 
     def test_only_the_people_named_get_the_tools(self):
-        gw, me, ushy = self.make(self.ENV)
+        gw, me, bob = self.make(self.ENV)
         self.assertIn("house__house_state", [t["name"] for t in gw.list_tools(me)])
-        self.assertNotIn("house__house_state", [t["name"] for t in gw.list_tools(ushy)])
-        self.assertTrue(gw.call_tool(ushy, "house__house_state", {}).get("isError"))
+        self.assertNotIn("house__house_state", [t["name"] for t in gw.list_tools(bob)])
+        self.assertTrue(gw.call_tool(bob, "house__house_state", {}).get("isError"))
 
     def test_without_the_token_the_tools_are_not_offered(self):
         gw, me, _ = self.make({"HA_1_URL": "http://xenia"})                # no token, nothing offered

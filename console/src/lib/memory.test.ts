@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { banksFor, loadBanks, loadMemories, parseBanks, parseMemories } from "./memory.ts";
 
 test("a person opens their own banks, never another person's", () => {
-  assert.deepEqual(banksFor("tmeuze", false).map((b) => b.id), ["tmeuze", "code-tmeuze"]);
-  assert.deepEqual(banksFor("tmeuze", true).map((b) => b.id), ["tmeuze", "code-tmeuze", "household"]);
-  assert.ok(!banksFor("tmeuze", true).some((b) => b.id.includes("ushy")));
+  assert.deepEqual(banksFor("alice", false).map((b) => b.id), ["alice", "code-alice"]);
+  assert.deepEqual(banksFor("alice", true).map((b) => b.id), ["alice", "code-alice", "household"]);
+  assert.ok(!banksFor("alice", true).some((b) => b.id.includes("bob")));
 });
 
 test("an admin who is not a person still gets only the household", () => {
@@ -19,11 +19,11 @@ test("a person name that could escape the path yields no bank", () => {
 });
 
 test("banks Hindsight lacks are dropped, and unsafe ids are ignored", async () => {
-  const body = { banks: [{ bank_id: "tmeuze", fact_count: 4 }, { bank_id: "ushy", fact_count: 9 }, { bank_id: "../x" }] };
+  const body = { banks: [{ bank_id: "alice", fact_count: 4 }, { bank_id: "bob", fact_count: 9 }, { bank_id: "../x" }] };
   const f = (async () => new Response(JSON.stringify(body))) as unknown as typeof fetch;
-  const r = await loadBanks(banksFor("tmeuze", false), { HINDSIGHT_URL: "http://h", HINDSIGHT_API_KEY: "k" }, f);
+  const r = await loadBanks(banksFor("alice", false), { HINDSIGHT_URL: "http://h", HINDSIGHT_API_KEY: "k" }, f);
   assert.equal(r.state, "ok");
-  if (r.state === "ok") assert.deepEqual(r.data.map((b) => [b.id, b.label, b.facts]), [["tmeuze", "Personal", 4]]);
+  if (r.state === "ok") assert.deepEqual(r.data.map((b) => [b.id, b.label, b.facts]), [["alice", "Personal", 4]]);
   assert.equal(parseBanks(body).has("../x"), false);
 });
 
@@ -38,8 +38,8 @@ test("memories are parsed field by field", () => {
 test("the request carries the key, paging and only whitelisted filters", async () => {
   let url = "", auth: string | null = null;
   const f = (async (u: string, init: RequestInit) => { url = u; auth = new Headers(init.headers).get("authorization"); return new Response("{}"); }) as unknown as typeof fetch;
-  await loadMemories("tmeuze", { q: " coffee ", type: "bogus", offset: 40 }, { HINDSIGHT_URL: "http://h:8888/", HINDSIGHT_API_KEY: "k" }, f);
-  assert.equal(url, "http://h:8888/v1/default/banks/tmeuze/memories/list?limit=20&offset=40&q=coffee");
+  await loadMemories("alice", { q: " coffee ", type: "bogus", offset: 40 }, { HINDSIGHT_URL: "http://h:8888/", HINDSIGHT_API_KEY: "k" }, f);
+  assert.equal(url, "http://h:8888/v1/default/banks/alice/memories/list?limit=20&offset=40&q=coffee");
   assert.equal(auth, "Bearer k");
 });
 
@@ -52,5 +52,5 @@ test("a bad bank is refused before any request is made", async () => {
 });
 
 test("unconfigured without a key", async () => {
-  assert.equal((await loadMemories("tmeuze", {}, { HINDSIGHT_URL: "http://h" })).state, "unconfigured");
+  assert.equal((await loadMemories("alice", {}, { HINDSIGHT_URL: "http://h" })).state, "unconfigured");
 });

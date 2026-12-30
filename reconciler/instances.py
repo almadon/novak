@@ -93,7 +93,7 @@ def risk_block(level, why, who, today):
 
 
 def t_hindsight(a, entries, who, today, yes):
-    bank = ask(a, "bank", "Bank name (one per person or shared space, e.g. ushy)", yes=yes)
+    bank = ask(a, "bank", "Bank name (one per person or shared space, e.g. bob)", yes=yes)
     voice = yn(a, "voice_safe", "Safe for voice satellites (a shared bank anyone in the room may reach)?", False, yes)
     base = ask(a, "base", "Hindsight address clients use", hindsight_base(entries), yes)
     why = ["Holds memories; a wrong bank id in a client points someone at another "
@@ -149,9 +149,9 @@ def credential_var(service, instance, user, suffix):
 def account_plan(a, entries, who, today, yes, service, label, suffix, url_question, build):
     """One person's account on one instance of a service. Three separate facts name
     a credential: the SERVICE (tududi), the INSTANCE (which server, a number or a short
-    name) and the USER (whose account). Entry tududi-1-ushy and variable
-    TUDUDI_1_USHY_API_TOKEN always read the same way, for every service."""
-    user = ask(a, "user", f"Whose account is this (a person's name, e.g. ushy)", yes=yes)
+    name) and the USER (whose account). Entry tududi-1-bob and variable
+    TUDUDI_1_BOB_API_TOKEN always read the same way, for every service."""
+    user = ask(a, "user", f"Whose account is this (a person's name, e.g. bob)", yes=yes)
     known = instances_of(entries, service)
     default = next(iter(known)) if len(known) == 1 else next_instance(known)
     shown = ", ".join(f"{i}={u}" for i, u in known.items())
@@ -197,7 +197,7 @@ def t_tududi(a, entries, who, today, yes):
 
 
 def t_vikunja(a, entries, who, today, yes):
-    user = ask(a, "user", "Whose account is this (a person's name, e.g. ushy)", yes=yes)
+    user = ask(a, "user", "Whose account is this (a person's name, e.g. bob)", yes=yes)
     known = instances_of(entries, "vikunja")
     default = next(iter(known)) if len(known) == 1 else next_instance(known)
     inst = ask(a, "instance", "Which Vikunja instance (a number or short name)", default, yes)

@@ -35,7 +35,7 @@ class BackupTests(unittest.TestCase):
         (self.home / "registry" / "profiles").mkdir(parents=True)
         (self.home / "registry" / "people.yaml").write_text("people: {}\n")
         (self.home / "registry" / "people.yaml.bak-20261001").write_text("old\n")
-        (self.home / "registry" / "profiles" / "tmeuze.md").write_text("Be brief.\n")
+        (self.home / "registry" / "profiles" / "alice.md").write_text("Be brief.\n")
         (self.home / ".env").write_text("HOST_NAME=spire\n")
         (self.home / "secrets.env").write_text(f"WEBUI_SECRET_KEY={SECRET}\n")
         os.chmod(self.home / "secrets.env", 0o600)
@@ -85,7 +85,7 @@ class BackupTests(unittest.TestCase):
         d = self.dest
         self.assertTrue((d / "files" / ".env").is_file())
         self.assertEqual((d / "files" / "secrets.env").read_text(), f"WEBUI_SECRET_KEY={SECRET}\n")
-        self.assertTrue((d / "registry" / "profiles" / "tmeuze.md").is_file())
+        self.assertTrue((d / "registry" / "profiles" / "alice.md").is_file())
         self.assertFalse((d / "registry" / "people.yaml.bak-20261001").exists())
         self.assertFalse((d / "models").exists())
         self.assertEqual((d / "data" / "open-webui" / "uploads" / "a.txt").read_text(), "hello")

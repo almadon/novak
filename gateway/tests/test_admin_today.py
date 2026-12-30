@@ -27,7 +27,7 @@ class AdminTodayTests(unittest.TestCase):
     def test_needs_the_admin_key_and_no_other_key_will_do(self):
         w = world(self)
         self.assertEqual(get(w, "/admin/today")[0], 401)
-        for k in ("tmeuze", "household", "owui"):
+        for k in ("alice", "household", "owui"):
             self.assertEqual(get(w, "/admin/today", w.keys[k])[0], 401, k)
         self.assertEqual(get(w, "/admin/today", ADMIN)[0], 200)
 
@@ -39,13 +39,13 @@ class AdminTodayTests(unittest.TestCase):
     def test_the_admin_key_opens_nothing_else(self):
         w = world(self)
         self.assertEqual(w.tools(token=ADMIN)[0], 401)
-        self.assertEqual(w.call("hs_tmeuze__recall", token=ADMIN)[0], 401)
+        self.assertEqual(w.call("hs_alice__recall", token=ADMIN)[0], 401)
 
     def test_counts_activity_and_never_shows_arguments_or_tokens(self):
         w = world(self)
-        w.call("hs_tmeuze__recall", {"query": "my secret thought"}, token=w.keys["tmeuze"])
-        w.call("hs_tmeuze__recall", token=w.keys["ushy"])          # denied
-        w.approvals.create("tmeuze", "hs-tmeuze", "delete_document", {"id": "private-doc"})
+        w.call("hs_alice__recall", {"query": "my secret thought"}, token=w.keys["alice"])
+        w.call("hs_alice__recall", token=w.keys["bob"])          # denied
+        w.approvals.create("alice", "hs-alice", "delete_document", {"id": "private-doc"})
         code, r = get(w, "/admin/today", ADMIN)
         self.assertEqual(code, 200)
         self.assertEqual(r["activity"]["calls"], 2)
@@ -58,12 +58,12 @@ class AdminTodayTests(unittest.TestCase):
 
     def test_can_be_narrowed_to_one_person(self):
         w = world(self)
-        w.call("hs_tmeuze__recall", token=w.keys["tmeuze"])
-        w.call("hs_ushy__recall", token=w.keys["ushy"])
-        w.approvals.create("ushy", "hs-ushy", "delete_document", {})
-        _, r = get(w, "/admin/today?person=tmeuze", ADMIN)
+        w.call("hs_alice__recall", token=w.keys["alice"])
+        w.call("hs_bob__recall", token=w.keys["bob"])
+        w.approvals.create("bob", "hs-bob", "delete_document", {})
+        _, r = get(w, "/admin/today?person=alice", ADMIN)
         self.assertEqual(r["activity"]["calls"], 1)
-        self.assertEqual({x["person"] for x in r["activity"]["recent"]}, {"tmeuze"})
+        self.assertEqual({x["person"] for x in r["activity"]["recent"]}, {"alice"})
         self.assertEqual(r["approvals"]["pending"], [])
         self.assertEqual(get(w, "/admin/today?person=nobody", ADMIN)[0], 404)
 

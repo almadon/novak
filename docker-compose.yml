@@ -23,11 +23,11 @@ name: novak
 
 services:
   # ── Chat frontend ─────────────────────────────────────────────────────
-  # Pinned to the digest the v0.13.5 release tag resolved to on 2026-11-28
-  # (decision #45, #84); was v0.12.3 (2026-10-19), v0.12.0 (2026-10-13), and the 2026-09-22 :main pin
-  # (v0.11.4) before that. A release tag, not :main, so the version is nameable. Refresh: resolve the tag again,
-  # confirm the persona capabilities fix (decision #38) still holds against the
-  # new build through the real chat UI, then update this line in its own commit.
+  # Pinned by digest (decisions #45, #84). It was first pinned to the v0.13.5 release tag on 2026-11-28, and
+  # Dependabot has advanced the digest since: the build running on 2026-12-29 reports 0.14.3. The version is
+  # whatever the current digest holds, so read it from the running container, not from this comment. A digest
+  # bump is merged only after confirming the persona capabilities fix (decision #38) still holds against the
+  # new build through the real chat UI.
   open-webui:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-open-webui"
     image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
@@ -238,7 +238,7 @@ services:
   #
   # To add one, add a registry entry — not a service block here. Two kinds:
   #   kind: container  we run it (memory, vikunja)
-  #   kind: external   it already speaks MCP (Outline at https://et.a64.one/mcp)
+  #   kind: external   it already speaks MCP (Outline at https://outline.example.com/mcp)
   # Prefer external whenever a service has its own MCP endpoint.
 
   # ── Shared long-term memory (Hindsight) ───────────────────────────────

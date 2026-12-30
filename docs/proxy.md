@@ -148,7 +148,7 @@ runs, except for the portal's narrower one):
 # so this block doesn't apply here at all; kept for a mixed/oMLX deployment.
 # Replace <engine-host-ts-ip> with that host's Tailscale address if oMLX
 # runs elsewhere; omit entirely if nothing calls it internally.
-# omlx.nov.a64.one {
+# omlx.nov.example.com {
 # 	import novak-internal
 # 	reverse_proxy <engine-host-ts-ip>:8000          # OMLX_PORT
 # }
@@ -158,29 +158,29 @@ runs, except for the portal's narrower one):
 # set its own values instead, use those; a deployment's real .env is
 # always the source of truth over what's written here. localhost, since
 # the proxy and the services are the same host (Spire) — see "The shape".
-memory.nov.a64.one {
+memory.nov.example.com {
 	import novak-internal
 	reverse_proxy localhost:13403          # HINDSIGHT_PORT: API + MCP at /mcp/<bank>/. Loopback, so only a proxy on this host reaches it (decision #62)
 }
 
-memory-ui.nov.a64.one {
+memory-ui.nov.example.com {
 	import novak-internal
 	reverse_proxy localhost:13404          # HINDSIGHT_UI_PORT
 }
 
-konzol.nov.a64.one {
+konzol.nov.example.com {
 	import novak-internal
 	reverse_proxy localhost:13401          # CONSOLE_PORT — omit if not running the console
 }
 
-ollama.nov.a64.one {
+ollama.nov.example.com {
 	import novak-internal
 	reverse_proxy localhost:11434          # OLLAMA_PORT — only if something needs it directly
 }
 ```
 
 **Everything above is Tailscale/LAN-only by DNS, not by anything Caddy
-itself enforces.** Point `memory.nov.a64.one` etc. at Spire's **Tailscale**
+itself enforces.** Point `memory.nov.example.com` etc. at Spire's **Tailscale**
 IP (or a LAN-only A record, if you're not exposing this zone publicly at
 all) — never at a publicly-routable address, or "internal" stops being
 true the moment someone off your tailnet resolves the name. This is the
@@ -198,7 +198,7 @@ it pointed before:
 # internal instance above. Update the upstream target only; everything
 # else about that Caddy instance (its own TLS, its own exposure) is
 # unchanged by Spire replacing whatever host ran Open WebUI before.
-chat.a64.one {
+chat.example.com {
 	reverse_proxy <spire-ts-ip>:13400          # OPENWEBUI_PORT
 }
 ```

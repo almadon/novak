@@ -21,7 +21,7 @@ class SigninCase(unittest.TestCase):
         self.w.env["GATEWAY_APPROVALS_CLIENT_SECRET"] = "client-secret-value"
         self.gw = self.w.gw
         self.gw.signin_http = self.idp_http
-        self.challenge, self.who = None, "tmeuze"
+        self.challenge, self.who = None, "alice"
         self.token_calls = []
 
     def idp_http(self, url, data=None, timeout=10):
@@ -37,8 +37,8 @@ class SigninCase(unittest.TestCase):
                   "preferred_username": self.who, "nonce": self.nonce}
         return {"id_token": jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": "k1"})}
 
-    def create(self, person="tmeuze"):
-        return self.gw.approvals.create(person, "hs-tmeuze", "delete_document", {"id": "secret-arg"})
+    def create(self, person="alice"):
+        return self.gw.approvals.create(person, "hs-alice", "delete_document", {"id": "secret-arg"})
 
     def request(self, method, path, cookie=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.w.server.server_port)
@@ -49,7 +49,7 @@ class SigninCase(unittest.TestCase):
         conn.close()
         return out
 
-    def sign_in(self, token, who="tmeuze"):
+    def sign_in(self, token, who="alice"):
         """The whole round trip; returns the cookie."""
         self.who = who
         status, headers, _ = self.request("GET", f"/approve/{token}")
@@ -88,8 +88,8 @@ class SigninTests(SigninCase):
         self.assertEqual(self.gw.approvals.get(a["id"])["status"], "approved")
 
     def test_someone_elses_request_is_refused_even_when_signed_in(self):
-        a = self.create("tmeuze")
-        cookie, _ = self.sign_in(a["token"], who="ushy")
+        a = self.create("alice")
+        cookie, _ = self.sign_in(a["token"], who="bob")
         for method, path in (("GET", f"/approve/{a['token']}"), ("POST", f"/approve/{a['token']}/approve")):
             status, _, body = self.request(method, path, cookie)
             self.assertEqual(status, 403)
@@ -136,14 +136,14 @@ class SigninTests(SigninCase):
         seen = []
         self.gw.notifier = lambda *a: seen.append(a[-1]) or "test"
         self.gw.dir.settings["confirm_timeout_s"] = 0.2
-        self.w.call("hs_tmeuze__delete_document", {"id": "x"}, token=self.w.keys["tmeuze"])
+        self.w.call("hs_alice__delete_document", {"id": "x"}, token=self.w.keys["alice"])
         self.assertTrue(seen[0].startswith("https://approve.example/approve/"), seen)
 
 
 class NotConfiguredTests(unittest.TestCase):
     def test_without_signin_the_page_opens_by_its_link_as_before(self):
         w = World(self)
-        a = w.gw.approvals.create("tmeuze", "hs-tmeuze", "delete_document", {"id": "x"})
+        a = w.gw.approvals.create("alice", "hs-alice", "delete_document", {"id": "x"})
         conn = http.client.HTTPConnection("127.0.0.1", w.server.server_port)
         conn.request("GET", f"/approve/{a['token']}")
         self.assertEqual(conn.getresponse().status, 200)

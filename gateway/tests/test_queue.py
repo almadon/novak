@@ -32,14 +32,14 @@ class QueueCase(unittest.TestCase):
         self.gw._upstream = upstream
 
     def delete(self, doc="d1"):
-        code, r = self.w.call("hs_tmeuze__delete_document", {"id": doc}, token=self.w.keys["tmeuze"])
+        code, r = self.w.call("hs_alice__delete_document", {"id": doc}, token=self.w.keys["alice"])
         return r["result"]
 
     def deletes(self):
-        return [p for m, a, p in self.w.seen["hs-tmeuze"] if m == "tools/call" and p["name"] == "delete_document"]
+        return [p for m, a, p in self.w.seen["hs-alice"] if m == "tools/call" and p["name"] == "delete_document"]
 
     def open_row(self, status):
-        rows = self.gw.approvals.listing("tmeuze")["pending"]
+        rows = self.gw.approvals.listing("alice")["pending"]
         return [r for r in rows if r["status"] == status]
 
     def approve_latest(self):
@@ -133,7 +133,7 @@ class QueueTests(QueueCase):
         self.assertEqual(self.open_row("queued"), [])
 
     def test_a_tool_with_no_check_is_never_queued(self):
-        code, r = self.w.call("hs_tmeuze__retain", {"x": 1}, token=self.w.keys["tmeuze"])
+        code, r = self.w.call("hs_alice__retain", {"x": 1}, token=self.w.keys["alice"])
         self.assertEqual(self.open_row("queued"), [])
 
 
@@ -143,15 +143,15 @@ class UnsentTests(unittest.TestCase):
             raise RuntimeError("ntfy is down")
         w = World(self, confirm_timeout=30, notifier=broken)
         t0 = time.time()
-        code, r = w.call("hs_tmeuze__delete_document", {"id": "x"}, token=w.keys["tmeuze"])
+        code, r = w.call("hs_alice__delete_document", {"id": "x"}, token=w.keys["alice"])
         self.assertLess(time.time() - t0, 3)
         self.assertTrue(r["result"]["isError"])
         self.assertIn("could not be sent", r["result"]["content"][0]["text"])
-        self.assertEqual([p for m, a, p in w.seen["hs-tmeuze"] if p and p.get("name") == "delete_document"], [])
+        self.assertEqual([p for m, a, p in w.seen["hs-alice"] if p and p.get("name") == "delete_document"], [])
 
     def test_no_channel_is_the_same(self):
         w = World(self, confirm_timeout=30, notifier=lambda *a: "no notification channel configured")
-        code, r = w.call("hs_tmeuze__delete_document", {"id": "x"}, token=w.keys["tmeuze"])
+        code, r = w.call("hs_alice__delete_document", {"id": "x"}, token=w.keys["alice"])
         self.assertIn("could not be sent", r["result"]["content"][0]["text"])
 
 

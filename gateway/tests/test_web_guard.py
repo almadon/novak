@@ -7,8 +7,8 @@ from novak_gateway.approvals import Approvals
 from novak_gateway.auth import authenticate
 from test_web_and_status import NOVAK, Case
 
-OTHERS = ("house__lights_set", "house__house_state", "tasks__tasks_state", "tmeuze__profile",
-          "hs_tmeuze__recall", "hs_tmeuze__retain", "hs_tmeuze__delete_document", "mail__mail_state", "no_such__tool")
+OTHERS = ("house__lights_set", "house__house_state", "tasks__tasks_state", "alice__profile",
+          "hs_alice__recall", "hs_alice__retain", "hs_alice__delete_document", "mail__mail_state", "no_such__tool")
 
 
 class GuardTests(Case):
@@ -78,7 +78,7 @@ class GuardTests(Case):
 class ConversationIdTests(Case):
     def identify(self, **headers):
         self.gw.dir.settings["clients"] = [{"name": "t", "key_sha256": hashlib.sha256(b"k").hexdigest()}]
-        return authenticate(self.gw.dir, {"Authorization": "Bearer k", "X-Novak-User": "tmeuze", **headers}, None)
+        return authenticate(self.gw.dir, {"Authorization": "Bearer k", "X-Novak-User": "alice", **headers}, None)
 
     def test_ids_are_read_from_the_headers(self):
         me = self.identify(**{"X-Novak-Chat": "abc", "X-Novak-Message": "def", "X-Novak-Tools": ",".join(NOVAK)})

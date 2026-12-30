@@ -12,22 +12,22 @@ B = "/v1/default/banks"
 
 class PermittedTests(unittest.TestCase):
     def setUp(self):
-        memproxy.BANKS = "tmeuze, household"
+        memproxy.BANKS = "alice, household"
 
     def test_memory_calls_in_the_named_banks(self):
-        for method, path in (("POST", "/tmeuze/memories"), ("POST", "/household/memories/recall"),
-                             ("POST", "/tmeuze/reflect"), ("GET", "/tmeuze/operations/ab-1"),
-                             ("GET", "/tmeuze/mental-models"), ("PUT", "/tmeuze")):
+        for method, path in (("POST", "/alice/memories"), ("POST", "/household/memories/recall"),
+                             ("POST", "/alice/reflect"), ("GET", "/alice/operations/ab-1"),
+                             ("GET", "/alice/mental-models"), ("PUT", "/alice")):
             self.assertTrue(memproxy.permitted(method, B + path), (method, path))
 
     def test_everything_else_is_refused(self):
-        for method, path in (("POST", "/ushy/memories/recall"), ("GET", ""), ("GET", "/tmeuze2/profile"),
-                             ("DELETE", "/tmeuze"), ("DELETE", "/tmeuze/memories"), ("POST", "/tmeuze/clone"),
-                             ("POST", "/tmeuze/webhooks"), ("POST", "/tmeuze/aliases"),
-                             ("GET", "/tmeuze/export"), ("GET", "/tmeuze/memories/../../ushy/profile"),
-                             ("GET", "/tmeuze/memories/%2e%2e"), ("POST", "/tmeuze//memories")):
+        for method, path in (("POST", "/bob/memories/recall"), ("GET", ""), ("GET", "/alice2/profile"),
+                             ("DELETE", "/alice"), ("DELETE", "/alice/memories"), ("POST", "/alice/clone"),
+                             ("POST", "/alice/webhooks"), ("POST", "/alice/aliases"),
+                             ("GET", "/alice/export"), ("GET", "/alice/memories/../../bob/profile"),
+                             ("GET", "/alice/memories/%2e%2e"), ("POST", "/alice//memories")):
             self.assertFalse(memproxy.permitted(method, B + path), (method, path))
-        for path in ("/mcp/ushy/", "/v1/default/chunks/x", "/metrics", "/v1/default/knowledge-banks/tmeuze"):
+        for path in ("/mcp/bob/", "/v1/default/chunks/x", "/metrics", "/v1/default/knowledge-banks/alice"):
             self.assertFalse(memproxy.permitted("GET", path), path)
 
 
@@ -35,7 +35,7 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.seen = []
         self.upstream = await asyncio.start_server(self.engine, "127.0.0.1", 0)
-        memproxy.KEY, memproxy.BANKS, memproxy.UPSTREAM_KEY = "client-key", "tmeuze", "tenant-key"
+        memproxy.KEY, memproxy.BANKS, memproxy.UPSTREAM_KEY = "client-key", "alice", "tenant-key"
         memproxy.UPSTREAM_HOST, memproxy.UPSTREAM_PORT = "127.0.0.1", self.upstream.sockets[0].getsockname()[1]
         self.server = await asyncio.start_server(memproxy.handle, "127.0.0.1", 0)
         self.addCleanup(self.upstream.close)
@@ -57,19 +57,19 @@ class ProxyTests(unittest.IsolatedAsyncioTestCase):
         return int(answer.split()[1])
 
     async def test_the_key_is_swapped_and_the_client_key_goes_no_further(self):
-        self.assertEqual(await self.send(B + "/tmeuze/memories"), 200)
+        self.assertEqual(await self.send(B + "/alice/memories"), 200)
         self.assertIn(b"authorization: bearer tenant-key", self.seen[0])
         self.assertNotIn(b"client-key", self.seen[0])
 
     async def test_refusals_never_reach_the_engine(self):
-        self.assertEqual(await self.send(B + "/tmeuze/memories", key="tenant-key"), 401)
-        self.assertEqual(await self.send(B + "/tmeuze/memories", key=""), 401)
-        self.assertEqual(await self.send(B + "/ushy/memories"), 403)
+        self.assertEqual(await self.send(B + "/alice/memories", key="tenant-key"), 401)
+        self.assertEqual(await self.send(B + "/alice/memories", key=""), 401)
+        self.assertEqual(await self.send(B + "/bob/memories"), 403)
         self.assertEqual(self.seen, [])
 
     async def test_without_a_key_set_nothing_is_accepted(self):
         memproxy.KEY = "set-in-keychain"
-        self.assertEqual(await self.send(B + "/tmeuze/memories", key="set-in-keychain"), 401)
+        self.assertEqual(await self.send(B + "/alice/memories", key="set-in-keychain"), 401)
 
     async def test_the_version_probe_needs_no_key(self):
         self.assertEqual(await self.send("/version", key="", method="GET"), 200)

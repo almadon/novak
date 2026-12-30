@@ -29,8 +29,8 @@ stays there.
 Memory is a small set of **extracted facts** about a person:
 
 ```
-Tyler prefers short answers.
-Tyler's home network is called skyhouse.
+Alice prefers short answers.
+Alice's home network is called skyhouse.
 ```
 
 Hindsight (upstream) does the extracting. You have a conversation; it decides
@@ -54,7 +54,7 @@ Hindsight organises memories into **banks**, and the bank is part of the URL:
 
 ```
 http://<mac>:8888/mcp/household/     ← voice, everyone
-http://<mac>:8888/mcp/tmeuze/        ← one person
+http://<mac>:8888/mcp/alice/        ← one person
 ```
 
 `<mac>` is the Mac's Tailscale name or address — `novak registry` prints the
@@ -86,7 +86,7 @@ for guessing.
 ## Why that matters more than it sounds
 
 The obvious alternative is to let the model say whose memories to fetch —
-`recall(user="tyler")`. Several memory systems work exactly that way. It is
+`recall(user="alice")`. Several memory systems work exactly that way. It is
 unsafe once a model reads anything it did not write.
 
 **A model decides what to put in a tool call based on text it has read** — your
@@ -111,7 +111,7 @@ You ask Open WebUI: *"what do you know about me?"*
 
 2. The model decides to call: recall("preferences")
 
-3. Open WebUI ─ that tool call ──▶ hindsight  :8888/mcp/tmeuze/
+3. Open WebUI ─ that tool call ──▶ hindsight  :8888/mcp/alice/
                                                         ↑
                                     the bank is HERE, in the URL —
                                     the model never named it

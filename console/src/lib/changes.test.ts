@@ -10,10 +10,10 @@ test("sends who, what and which memory with the change key", async () => {
     seen = { url, auth: new Headers(init.headers).get("authorization"), body: JSON.parse(String(init.body)) };
     return new Response("{}", { status: 202 });
   }) as unknown as typeof fetch;
-  assert.deepEqual(await requestForget("tmeuze", "tmeuze", "0a1b2c3d-0000", env, f), { ok: true });
+  assert.deepEqual(await requestForget("alice", "alice", "0a1b2c3d-0000", env, f), { ok: true });
   assert.equal(seen.url, "http://g:8000/admin/changes");
   assert.equal(seen.auth, "Bearer ck");
-  assert.deepEqual(seen.body, { person: "tmeuze", action: "forget_memory", bank: "tmeuze", memory_id: "0a1b2c3d-0000" });
+  assert.deepEqual(seen.body, { person: "alice", action: "forget_memory", bank: "alice", memory_id: "0a1b2c3d-0000" });
 });
 
 test("says what went wrong in words", async () => {

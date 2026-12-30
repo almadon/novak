@@ -4259,3 +4259,25 @@ host action (#105), not as a second way to write the registry.
 
 A need to edit entries from the console that is common enough to justify a registry writer with its own approval.
 
+---
+
+## 107. An Access page: people, issued keys and roles
+
+**Date:** 2026-12-29. Builds on #89 and #106.
+
+### What was decided
+
+The gateway gets a read-only `GET /admin/access` (the admin read key): each person with their entries and the keys issued
+for apps (id, label, role, expiry, revoked or not), and every role with what it lets a key do. It sends no key, hash,
+email or address. The console's Access page (admins only) shows it. Making and revoking keys stays with `novak key` on the
+host.
+
+### What it costs
+
+The page shows state but cannot change it. Making a key shows it once, so it belongs where the person can copy it safely;
+a console button that makes keys is deliberately left out until there is a safe way to hand over the secret.
+
+### What would make it worth revisiting
+
+Revoking a key from the console (no secret involved) as one more fixed host action (#105).
+

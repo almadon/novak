@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fetchTools, needsAttention, parseTools } from "./tools.ts";
+
+test("entries are read into known shapes and junk is dropped", () => {
+  const p = parseTools({ now: 9, days: 7, entries: [{ name: "tududi-alice", kind: "container", has_credential: true, people: ["alice", 3],
+    household: false, roles: ["gtd"], calls: 4, errors: 1, last: 8, url: "http://secret" }, "junk"] });
+  assert.equal(p.entries.length, 2);
+  assert.deepEqual(p.entries[0].people, ["alice"]);
+  assert.equal(JSON.stringify(p).includes("secret"), false);
+  assert.equal(p.entries[1].name, "");
+});
+
+test("attention flags", () => {
+  const base = { name: "x", kind: "external", user: "", hasCredential: true, people: ["a"], household: false, roles: [], calls: 10, errors: 0, last: 1 };
+  assert.equal(needsAttention(base), "");
+  assert.equal(needsAttention({ ...base, calls: 0 }), "unused this week");
+  assert.equal(needsAttention({ ...base, errors: 6 }), "mostly failing");
+  assert.equal(needsAttention({ ...base, people: [] }), "nobody has it");
+});
+
+test("without a key it asks nothing", async () => {
+  assert.deepEqual(await fetchTools({}, (() => { throw new Error("called"); }) as unknown as typeof fetch), { state: "unconfigured" });
+});

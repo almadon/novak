@@ -53,6 +53,14 @@ class Audit:
             rows = self.db.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
         return [dict(r) for r in rows]
 
+    def by_entry(self, since: int) -> dict:
+        """Per entry: calls, errors and the last call since a moment. Counts only, nothing a person said."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT entry, COUNT(*) n, SUM(outcome LIKE 'error%') e, MAX(ts) last FROM audit"
+                " WHERE ts>=? AND entry!='' GROUP BY entry", (since,)).fetchall()
+        return {r["entry"]: {"calls": r["n"], "errors": r["e"] or 0, "last": r["last"]} for r in rows}
+
     def summary(self, since: int, person=None, recent=25):
         """What a status page needs, and nothing a person said: counts since a moment, and the latest rows."""
         where, args = "ts>=?", [since]

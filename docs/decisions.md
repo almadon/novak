@@ -4171,3 +4171,31 @@ set; the reference host sets four. Hermes' gateway role was also cut to the entr
 ### What would make it worth revisiting
 
 Keyhole serving several conversations at once, or saving contexts to disk across a restart (`KEYHOLE_SAVED`).
+
+---
+
+## 103. A role may let an agent go on after a web search, with the phone asked first
+
+**Date:** 2026-12-29. Changes #86 for roles that ask for it.
+
+### What was decided
+
+Decision #86 refuses every other tool once search results reach a chat. An agent that sends no chat id is held
+for half an hour, which would stop Hermes using Outline, Tududi or the house after one search. A custom role may
+now set `after_search: approve`. For that role, reads go on, an entry's changes (add, modify, remove) are held for
+the person's yes with a notice that a search ran, and the gateway's own mail, house, tasks and profile tools stay
+refused. The default stays `refuse`, so Open WebUI and every existing role behave as before.
+
+### What it costs
+
+- A result written by a stranger can still steer an agent's reads, and the person is asked to approve what it then
+  tries to change. Decision #86 rejected asking for this reason: a hostile page can write a convincing request.
+  Here the request is the tool call and its arguments, shown on the review page, not text from the page.
+- It controls the gateway's tools only. A client's own tools (Hermes' terminal, browser and files) are outside it.
+- Approvals can pile up if an agent searches often and then changes things.
+
+### What would make it worth revisiting
+
+Reading search results in a separate model call with no tools and no personal data (decision #86's own wish), which
+would make the lock unnecessary.
+

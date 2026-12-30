@@ -549,6 +549,12 @@ The gateway knows the chat from `X-Novak-Chat`, and the message from `X-Novak-Me
 fills in. It remembers a searched chat for 90 days, across restarts. A client that sends no chat id is held
 for that person as a whole for 30 minutes after a search, and gets no one-per-message limit.
 
+**An agent may go on after a search (decision #103).** A custom role can say `after_search: approve`. In a held
+chat or client, that key's reads then still run, and every change an entry would make (adding, modifying,
+removing) asks the person's phone first, with a notification that says a web search ran. The gateway's own
+tools (mail, house, tasks, profile) stay refused. The default is `refuse`, as above. Use it for an agent such
+as Hermes that sends no chat id and would otherwise be locked out for half an hour by one search.
+
 **What this does not cover.** A result can still shape what the model says, including false statements and
 links, so check what matters. In a later message, a result could steer another search toward something
 already in the chat. Whether Open WebUI loads a remote image that a reply links to, which would send the

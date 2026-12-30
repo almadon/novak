@@ -21,6 +21,9 @@ It does not hold power of its own. When a person asks it to do something, such a
 | Profiles | Persona and attached tools per person |
 | Appearance | Colour scheme, light or dark, text size, contrast and motion, per device |
 | Clients | Admins only. What Hermes and Open WebUI have installed and enabled, with switches for Hermes toolsets, an apply button and a refresh. Each switch asks for your yes on your phone first |
+| Overview | Admins only. Whether each container is running and healthy, and what the gateway sees |
+| Tools | Admins only. Every gateway entry, who has it, which roles reach it, and a week of use |
+| Access | Admins only. People, the keys issued for apps (never the keys) and what each role allows |
 | Admin | The tool catalog, over the registry files. A placeholder for now |
 
 ## Accessibility

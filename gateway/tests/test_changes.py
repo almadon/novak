@@ -179,6 +179,18 @@ class HostActionTests(unittest.TestCase):
         off = self.world(people=())
         self.assertEqual(post(off, self.TOGGLE)[0], 403)
 
+    def test_access_changes_name_real_people_entries_and_keys(self):
+        w = self.world()
+        ok = {"person": "alice", "action": "entry_access", "who": "alice", "entry": "hs-alice", "grant": False}
+        self.assertEqual(post(w, ok)[0], 202)
+        pending = until(lambda: w.approvals.listing()["pending"])
+        self.assertEqual(pending[0]["tool"], "entry_access")
+        w.approvals.decide(pending[0]["id"], False)
+        for bad in ({**ok, "entry": "nope"}, {**ok, "who": "nobody"}, {**ok, "grant": True},   # alice already has it
+                    {"person": "alice", "action": "revoke_key", "id": "k-00000000"},
+                    {"person": "alice", "action": "revoke_key", "id": "k-1; id"}):
+            self.assertEqual(post(w, bad)[0], 400, bad)
+
     def test_a_refresh_only_reads_so_it_asks_nobody(self):
         w = self.world()
         self.assertEqual(post(w, {"person": "alice", "action": "clients_report"})[0], 202)

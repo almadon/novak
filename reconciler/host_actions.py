@@ -49,13 +49,27 @@ def _check_toolset(p: dict) -> dict:
     return p
 
 
+def _check_revoke(p: dict) -> dict:
+    if set(p) != {"id"} or not re.fullmatch(r"k-[0-9a-f]{8}", str(p["id"])):
+        raise ActionError("not a key")
+    return p
+
+
+def _check_access(p: dict) -> dict:
+    if set(p) != {"who", "entry", "grant"} or not isinstance(p["grant"], bool) \
+            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", str(p["who"])) \
+            or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", str(p["entry"])):
+        raise ActionError("not an access change")
+    return p
+
+
 def _takes_none(p: dict) -> dict:
     if p:
         raise ActionError("takes no parameters")
     return {}
 
 
-ALLOWED = {"client_toolset": _check_toolset, "apply_registry": _takes_none, "clients_report": _takes_none}
+ALLOWED = {"client_toolset": _check_toolset, "revoke_key": _check_revoke, "entry_access": _check_access, "apply_registry": _takes_none, "clients_report": _takes_none}
 
 
 class Host:
@@ -89,6 +103,15 @@ class Host:
         text = ((r.stdout or "") + (r.stderr or "")).strip()
         if r.returncode != 0:
             raise ActionError("novak up failed: " + text[-300:])
+        return text[-200:]
+
+    def script(self, name: str, *args) -> str:
+        """One of the reconciler's own scripts, with a fixed argument list (no shell)."""
+        r = self._run([sys.executable, str(Path(__file__).resolve().parent / name), *args], capture_output=True, text=True,
+                      timeout=60, env={**os.environ, **{k: v for k, v in self.env.items() if isinstance(v, str)}, "NOVAK_HOME": str(self.home)})
+        text = ((r.stdout or "") + (r.stderr or "")).strip()
+        if r.returncode != 0:
+            raise ActionError(f"{name} {args[0]} failed: {text[-200:]}")
         return text[-200:]
 
     def report(self) -> str:
@@ -129,6 +152,10 @@ def handle(host: Host, req: dict) -> str:
         raise ActionError("too old: ask again")
     if action == "client_toolset":
         return do_toolset(host, params)
+    if action == "revoke_key":
+        return host.script("keys.py", "revoke", params["id"])
+    if action == "entry_access":
+        return host.script("people.py", "attach" if params["grant"] else "detach", params["who"], params["entry"])
     if action == "apply_registry":
         return host.novak_up()
     return host.report()

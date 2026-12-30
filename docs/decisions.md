@@ -4304,3 +4304,27 @@ the page says when it was checked. Drift and the engine's loaded model are not s
 
 Wanting alerts, not a page to look at: then the helper should push a notice when a service goes down.
 
+---
+
+## 109. Access changes from the console: revoke a key, give or take an entry
+
+**Date:** 2026-12-29. Builds on #105 and #107.
+
+### What was decided
+
+Two more fixed host actions: `revoke_key` (`keys.py revoke ID`) and `entry_access` (`people.py attach|detach WHO ENTRY`).
+Both go the #105 way: the console asks, the gateway checks that the key, person and entry exist and that the change does
+something, holds it for the asker's yes, and the host helper checks again and runs the reconciler's own script with a fixed
+argument list. The Access page has Revoke, Take away and Give buttons. Giving offers only entries nobody has, because an
+entry holds one credential and so stands for one person (the script refuses otherwise). Making a key stays on the host
+because its secret is shown once.
+
+### What it costs
+
+Revoking a key cannot be undone from the page; a new key has to be made on the host. The parameter for the person is `who`,
+not `person`, because `person` is the asker in a change request.
+
+### What would make it worth revisiting
+
+A safe way to hand a new key to its owner (then keys could be made here too), or registry edits beyond these two.
+

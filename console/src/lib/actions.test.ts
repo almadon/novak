@@ -36,6 +36,12 @@ test("requests are read into known shapes and described in words", () => {
   assert.deepEqual(parseRequests("nope").requests, []);
 });
 
+test("access requests are described in words", () => {
+  const mk = (action: string, params: Record<string, string | boolean>) => ({ id: "1", action, person: "alice", at: 1, status: "done", message: "", doneAt: null, params });
+  assert.equal(describeRequest(mk("revoke_key", { id: "k-0a1b2c3d" })), "Revoke key k-0a1b2c3d");
+  assert.equal(describeRequest(mk("entry_access", { who: "bob", entry: "outline-1-bob", grant: false })), "Take outline-1-bob from bob");
+});
+
 test("listing needs the admin key", async () => {
   assert.deepEqual(await fetchRequests({}, (() => { throw new Error("called"); }) as unknown as typeof fetch), { state: "unconfigured" });
 });

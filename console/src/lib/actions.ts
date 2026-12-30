@@ -8,6 +8,8 @@
 
 export type HostAsk =
   | { action: "client_toolset"; client: "hermes"; platform: string; toolset: string; enabled: boolean }
+  | { action: "revoke_key"; id: string }
+  | { action: "entry_access"; who: string; entry: string; grant: boolean }
   | { action: "apply_registry" }
   | { action: "clients_report" };
 
@@ -95,6 +97,8 @@ export async function fetchRequests(
 /** One line for a request, for a person rather than a log reader. */
 export function describeRequest(r: HostRequest): string {
   if (r.action === "client_toolset") return `${r.params.enabled ? "Turn on" : "Turn off"} ${r.params.toolset} in ${r.params.client}`;
+  if (r.action === "revoke_key") return `Revoke key ${r.params.id}`;
+  if (r.action === "entry_access") return `${r.params.grant ? "Give" : "Take"} ${r.params.entry} ${r.params.grant ? "to" : "from"} ${r.params.who}`;
   if (r.action === "apply_registry") return "Apply the registry";
   if (r.action === "clients_report") return "Refresh the clients report";
   return r.action;

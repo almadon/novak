@@ -32,7 +32,7 @@ export default async function Today() {
       <p className="lede">
         {admin ? "The household" : `Your activity, ${me?.name}`}: what is waiting on someone, and what Novak has done since midnight.
       </p>
-      {admin && <p className="meta">For admins: <Link href="/tools">the gateway's tools and who reaches them</Link>, <Link href="/access">people, keys and roles</Link>, <Link href="/clients">what Hermes and Open WebUI have installed</Link>.</p>}
+      {admin && <p className="meta">For admins: <Link href="/overview">is the stack up</Link>, <Link href="/tools">the gateway's tools and who reaches them</Link>, <Link href="/access">people, keys and roles</Link>, <Link href="/clients">what Hermes and Open WebUI have installed</Link>.</p>}
 
       {result.state === "unconfigured" && (
         <p className="notice warn">

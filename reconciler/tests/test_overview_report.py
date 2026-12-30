@@ -1,0 +1,49 @@
+"""The overview copies only a few fields of each container and only this project's (decision #108)."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import overview_report as o  # noqa: E402
+
+PS = "\n".join(json.dumps(r) for r in [
+    {"Names": "novak-gateway", "State": "running", "Status": "Up 2 hours (healthy)", "Image": "ghcr.io/x/novak-gateway@sha256:abc",
+     "Labels": "secret=1", "Ports": "100.1.2.3:1->2", "Mounts": "/etc/secret"},
+    {"Names": "novak-hermes", "State": "exited", "Status": "Exited (1) 3 minutes ago", "Image": "hermes:1.0.8"},
+    {"Names": "other-thing", "State": "running", "Status": "Up", "Image": "x"},
+    {"Names": "novak-bad name", "State": "running", "Status": "Up", "Image": "x"},
+]) + "\nnot json\n"
+
+
+class OverviewTests(unittest.TestCase):
+    def test_only_this_project_and_only_a_few_fields(self):
+        rows = o.parse_ps(PS, "novak")
+        self.assertEqual([r["name"] for r in rows], ["gateway", "hermes"])
+        self.assertEqual(rows[0], {"name": "gateway", "state": "running", "health": "healthy", "up": "Up 2 hours (healthy)", "image": "novak-gateway"})
+        text = json.dumps(rows)
+        for leak in ("secret", "100.1.2.3", "Mounts", "sha256"):
+            self.assertNotIn(leak, text)
+
+    def test_not_ok_lists_stopped_and_unhealthy(self):
+        run = lambda *a, **k: SimpleNamespace(returncode=0, stdout=PS)
+        r = o.collect({}, run, clock=lambda: 5)
+        self.assertEqual((r["not_ok"], r["at"]), (["hermes"], 5))
+
+    def test_a_docker_failure_is_said_not_hidden(self):
+        r = o.collect({}, lambda *a, **k: SimpleNamespace(returncode=1, stdout=""))
+        self.assertEqual((r["services"], r["problems"]), ([], ["docker ps failed"]))
+        def boom(*a, **k): raise OSError("no docker")
+        self.assertEqual(o.collect({}, boom)["problems"], ["docker ps did not run"])
+
+    def test_written_atomically_where_the_gateway_reads_it(self):
+        home = Path(tempfile.mkdtemp())
+        path = o.write({"at": 1}, home)
+        self.assertEqual(path, home / "status" / "overview.json")
+        self.assertEqual(json.loads(path.read_text()), {"at": 1})
+
+
+if __name__ == "__main__":
+    unittest.main()

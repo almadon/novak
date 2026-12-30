@@ -60,6 +60,8 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 return self._admin_tools()
             if path == "/admin/access":
                 return self._admin_access()
+            if path == "/admin/overview":
+                return self._admin_overview()
             if path == "/auth/callback":
                 return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
@@ -146,6 +148,23 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                       "actions": list(r.actions), "tools": list(r.tools), "after_search": r.after_search,
                       "built_in": r.name in roles_mod.BUILT_IN} for r in sorted(gw.dir.roles.values(), key=lambda x: x.name)]
             self._send(200, {"now": now, "people": people, "roles": roles}, headers={"Cache-Control": "no-store"})
+
+        def _admin_overview(self):
+            """Is the stack up (the host's `overview.json`) and what the gateway itself sees: what it left out
+            when it loaded its files, and how many approvals wait (decision #108). Read-only, admin key."""
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            if not key_matches(token, (gw.dir.settings.get("admin") or {}).get("key_sha256")):
+                return self._send(401, {"error": "admin key required"})
+            try:
+                host = json.loads((Path(os.environ.get("GATEWAY_STATUS_DIR", "/status")) / "overview.json").read_text())
+            except (OSError, ValueError):
+                host = None
+            self._send(200, {"now": int(time.time()), "host": host,
+                             "gateway": {"problems": [str(p)[:200] for p in gw.dir.problems[:20]],
+                                         "pending_approvals": len(gw.approvals.listing()["pending"]),
+                                         "entries": len(gw.dir.entries), "people": len(gw.dir.people)}},
+                       headers={"Cache-Control": "no-store"})
 
         def _admin_actions(self):
             """What the console asked the host to do and how it went (decision #105). Read-only, admin key."""

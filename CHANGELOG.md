@@ -9,6 +9,8 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: the console image pin moves from the 2026-11-21 build to the one for commit 32e436b, so a host that runs the console gets the Clients page and its switches.
+- **Fixed**: the console helper (`novak actions`) cannot be run twice on one request: each is claimed first.
 - **Added**: the console's write path. The Clients page has switches for Hermes toolsets, an apply button and a refresh; each change is held for a yes on the phone, written to an outbox and done by a helper on the host (`novak actions`, `KONZOL_ACTIONS=true`), from a fixed list.
 - **Added**: a Clients page in the console (admins only) and `novak clients report`, which read what Hermes and Open WebUI have installed and enabled and flag anything `registry/clients.yaml` does not list. Read-only.
 - **Added**: a role may set `after_search: approve`, so an agent that sends no chat id can go on after a web search: reads run, changes ask the phone first. The default is unchanged.

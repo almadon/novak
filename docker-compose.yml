@@ -30,7 +30,7 @@ services:
   # new build through the real chat UI.
   open-webui:
     container_name: "${COMPOSE_PROJECT_NAME:-novak}-open-webui"
-    image: ghcr.io/open-webui/open-webui@sha256:957bd93c11b246c4f460d648378e98d87b94122493905d0378fb2d770a62ec55
+    image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
     restart: unless-stopped
     ports:
       - "${OPENWEBUI_BIND:-${NOVAK_BIND:-0.0.0.0}}:${OPENWEBUI_PORT:-13400}:8080"
@@ -196,7 +196,7 @@ services:
     # any console/ change meant to actually ship (the workflow prints the digest). CONSOLE_IMAGE still
     # overrides it for local development or a deliberate rollback.
     profiles: ["console"]
-    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:d74a10c934a431321042e09bf32919cee2d331f27aeecbe4b8b7050f72e9c4a9}"
+    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:957bd93c11b246c4f460d648378e98d87b94122493905d0378fb2d770a62ec55}"
     restart: unless-stopped
     ports:
       - "${CONSOLE_BIND:-${NOVAK_BIND:-0.0.0.0}}:${CONSOLE_PORT:-13401}:3002"

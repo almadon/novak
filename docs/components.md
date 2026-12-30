@@ -132,7 +132,8 @@ registry file that must still pass validation. **Tests:** `uv run -q --with pyya
 3. The gateway lists requests and results at `/admin/actions`; the Clients page shows them under Requests.
 
 Actions: `client_toolset` (a Hermes toolset on or off on one platform; config copied first, read back, restored if it does
-not match), `apply_registry` (`novak up`), `clients_report` (refresh). It also refreshes the overview report every minute.
+not match), `revoke_key` and `entry_access` (the reconciler's `keys.py` and `people.py`, fixed arguments), `apply_registry`
+(`novak up`), `clients_report` (refresh). It also refreshes the overview report every minute.
 **Fails safe:** unknown action, bad parameter, old request or malformed file is `failed`, and nothing runs. After a reboot
 it has to be started again, which `novak up` does (VERIFY that `novak up` runs at boot on your host).
 **Extend:** [a host action](extending.md#add-a-host-action).

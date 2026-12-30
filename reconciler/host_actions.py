@@ -141,6 +141,11 @@ def run_once(host: Host, outbox: Path) -> int:
         result = path.with_name(path.name[:-5] + ".result.json")
         if result.exists():
             continue
+        claim = path.with_name(path.name[:-5] + ".claim")
+        try:                                   # one runner per request, even if `run` is used beside `watch`
+            os.close(os.open(claim, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            continue
         try:
             if path.stat().st_size > MAX_FILE:
                 raise ActionError("request too large")

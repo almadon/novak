@@ -97,6 +97,14 @@ class HostActionTests(unittest.TestCase):
         self.assertEqual((host.calls, host.up), ([], 0))
         self.assertEqual((host.data / "config.yaml").read_text(), "original")
 
+    def test_a_request_another_runner_has_claimed_is_left_alone(self):
+        host = FakeHost(self.tmp)
+        req = request(action="apply_registry", params={})
+        self.drop(req)
+        (self.outbox / f"{req['id']}.claim").write_text("")
+        self.assertEqual(ha.run_once(host, self.outbox), 0)
+        self.assertEqual(host.up, 0)
+
     def test_the_report_refresh_needs_no_parameters(self):
         host = FakeHost(self.tmp)
         self.drop(request(action="clients_report", params={}))

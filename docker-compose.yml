@@ -189,14 +189,14 @@ services:
     # skips the console instead of refusing to start the whole stack. up.sh
     # sets COMPOSE_PROFILES=console once its config is complete.
     #
-    # The default falls back to the digest the console workflow published for commit 32e436b on
-    # 2026-12-29 (the Clients page and the write path, decisions #104 and #105; decision #45), not the moving tag — this is this
+    # The default falls back to the digest the console workflow published for commit 8dfefd6 on
+    # 2026-12-29 (the Tools page, decision #106, on top of #104 and #105; decision #45), not the moving tag — this is this
     # project's own actively-developed image, so this pin goes stale
     # faster than the third-party ones below and needs bumping as part of
     # any console/ change meant to actually ship (the workflow prints the digest). CONSOLE_IMAGE still
     # overrides it for local development or a deliberate rollback.
     profiles: ["console"]
-    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:13330b45cd13c15ed99cff065fee8495bfcbb8359fd4515d4e76b79932dcf91b}"
+    image: "${CONSOLE_IMAGE:-ghcr.io/almadon/novak-konzol@sha256:d74a10c934a431321042e09bf32919cee2d331f27aeecbe4b8b7050f72e9c4a9}"
     restart: unless-stopped
     ports:
       - "${CONSOLE_BIND:-${NOVAK_BIND:-0.0.0.0}}:${CONSOLE_PORT:-13401}:3002"

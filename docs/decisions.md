@@ -4328,3 +4328,26 @@ not `person`, because `person` is the asker in a change request.
 
 A safe way to hand a new key to its owner (then keys could be made here too), or registry edits beyond these two.
 
+---
+
+## 110. Drift on the Overview page
+
+**Date:** 2026-12-30. Builds on #108.
+
+### What was decided
+
+The host's overview report (`overview_report.py`) also carries drift: setting names the repo added or no longer defines,
+tool entries the repo defines that the host lacks or the reverse, and how many persona warnings the router logged in 24
+hours (decision #38). Only names and a count are read into the report, never a value, so nothing secret can reach it. The
+Overview page shows what differs, in sentences, and says "None" otherwise.
+
+### What it costs
+
+It is the file-comparing part of `novak drift` only, written again in Python. The shell command remains the full report and
+the only way to adopt a change (`novak drift --adopt`); the two can disagree on an edge case until the shell one is retired.
+Home Assistant's synced persona is not checked here (needs its own token).
+
+### What would make it worth revisiting
+
+Wanting the console to adopt a repo change: that would be one more fixed host action (#105).
+

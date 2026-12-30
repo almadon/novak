@@ -3,7 +3,7 @@
  * the helper runs), the rest from the gateway itself (decision #108). Read-only. Admins only.
  */
 import { requireAdmin, AuthzError } from "@/lib/authz";
-import { fetchOverview, headline, serviceStatus } from "@/lib/overview";
+import { driftLines, fetchOverview, headline, serviceStatus } from "@/lib/overview";
 import { ago } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +43,16 @@ export default async function OverviewPage() {
                   })}
                 </ul>
               )}
+            </section>
+            <section className="stack" aria-labelledby="drift">
+              <h2 id="drift">Differences from the repo</h2>
+              {o.drift === null ? <p className="meta">Not checked yet.</p> : !o.drift.checked ? <p className="meta">The host's settings could not be compared.</p> : (() => {
+                const lines = driftLines(o.drift);
+                return lines.length === 0 ? <p className="notice ok">None. This deployment matches the repo.</p> : (
+                  <ul className="list">{lines.map((l, i) => <li key={i} className="notice warn">{l}</li>)}</ul>
+                );
+              })()}
+              <p className="meta">Compares names only, never values. Run <code>novak drift</code> on the host for the full report and how to adopt a change.</p>
             </section>
             <section className="stack" aria-labelledby="gateway">
               <h2 id="gateway">Gateway</h2>

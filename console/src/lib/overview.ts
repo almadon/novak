@@ -4,8 +4,9 @@
  * No imports from "@/…" so the node test runner can load this file directly.
  */
 export interface Service { name: string; state: string; health: string; up: string; image: string }
+export interface Drift { checked: boolean; settingsAdded: string[]; settingsGone: string[]; serversAdded: string[]; serversGone: string[]; personaWarnings: number | null }
 export interface Overview {
-  now: number; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
+  now: number; drift: Drift | null; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
   gateway: { problems: string[]; pendingApprovals: number; entries: number; people: number };
 }
 export type OverviewResult = { state: "ok"; data: Overview } | { state: "unconfigured" } | { state: "down"; reason: string };
@@ -16,9 +17,14 @@ const strs = (v: unknown, n = 20): string[] => (Array.isArray(v) ? v.filter((x):
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 export function parseOverview(raw: unknown): Overview {
-  const top = obj(raw), host = obj(top.host), gw = obj(top.gateway);
+  const top = obj(raw), host = obj(top.host), gw = obj(top.gateway), d = obj(host.drift);
   return {
-    now: num(top.now), hostAt: typeof host.at === "number" ? host.at : null,
+    now: num(top.now),
+    drift: Object.keys(d).length ? {
+      checked: d.checked === true, settingsAdded: strs(d.settings_added, 60), settingsGone: strs(d.settings_gone, 60),
+      serversAdded: strs(d.servers_added, 60), serversGone: strs(d.servers_gone, 60),
+      personaWarnings: typeof d.persona_warnings === "number" ? d.persona_warnings : null,
+    } : null, hostAt: typeof host.at === "number" ? host.at : null,
     services: (Array.isArray(host.services) ? host.services.slice(0, 80) : []).map((v) => {
       const s = obj(v);
       return { name: str(s.name, 60), state: str(s.state, 20), health: str(s.health, 20), up: str(s.up, 40), image: str(s.image, 60) };
@@ -49,6 +55,18 @@ export function serviceStatus(s: Service): { label: string; ok: boolean } {
   if (s.state !== "running") return { label: s.state || "unknown", ok: false };
   if (s.health === "unhealthy") return { label: "unhealthy", ok: false };
   return { label: s.health === "starting" ? "starting" : "running", ok: s.health !== "starting" };
+}
+
+/** Drift in a sentence each, only for what differs. */
+export function driftLines(d: Drift | null): string[] {
+  if (!d) return [];
+  const out: string[] = [];
+  if (d.settingsAdded.length) out.push(`Settings the repo added: ${d.settingsAdded.join(", ")}. Defaults apply until you set them.`);
+  if (d.settingsGone.length) out.push(`Settings here the repo no longer defines: ${d.settingsGone.join(", ")}. Usually harmless leftovers.`);
+  if (d.serversAdded.length) out.push(`Tool entries the repo defines that this host lacks: ${d.serversAdded.join(", ")}.`);
+  if (d.serversGone.length) out.push(`Tool entries here that the repo no longer defines: ${d.serversGone.join(", ")}.`);
+  if (d.personaWarnings) out.push(`${d.personaWarnings} persona warning${d.personaWarnings === 1 ? "" : "s"} in the router log in 24 hours: a client may be sending its own system message.`);
+  return out;
 }
 
 /** The headline: everything fine, or what needs a look. */

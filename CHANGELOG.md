@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: the Overview page shows where the deployment differs from the repo (setting names, tool entries, persona warnings; names only), from the host's overview report (decision #110).
 - **Fixed**: the last console pin bump also overwrote Open WebUI's image digest, so `novak update` could not pull it. Open WebUI is back on its own digest and the console is on the build with Overview and Access.
 - **Added**: the Access page can revoke an app's key and give or take an entry, each held for a yes on the phone and done by the host helper (`revoke_key`, `entry_access`; decision #109).
 - **Changed**: the console image pin moves to the build for commit a8b2dda, which adds the Overview and Access pages.

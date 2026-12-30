@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .signin import SignInError
 from .auth import AuthError, authenticate
 from .changes import ChangeError
+from . import roles as roles_mod
 from .directory import key_matches, validate
 
 
@@ -57,6 +58,8 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 return self._admin_actions()
             if path == "/admin/tools":
                 return self._admin_tools()
+            if path == "/admin/access":
+                return self._admin_access()
             if path == "/auth/callback":
                 return self._signin_callback()
             if m := re.fullmatch(r"/approve/([\w-]+)", path):
@@ -123,6 +126,26 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 "last": used.get(e.name, {}).get("last"),
             } for e in sorted(gw.dir.entries.values(), key=lambda x: x.name)]
             self._send(200, {"now": now, "days": 7, "entries": entries}, headers={"Cache-Control": "no-store"})
+
+        def _admin_access(self):
+            """Who exists, which keys have been issued for apps and what each role lets a key do (decision #107).
+            Read-only, admin key. No key, hash, email or address is sent: only ids, labels, roles and dates."""
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            if not key_matches(token, (gw.dir.settings.get("admin") or {}).get("key_sha256")):
+                return self._send(401, {"error": "admin key required"})
+            now = int(time.time())
+            today = time.strftime("%Y-%m-%d", time.gmtime(now))
+            people = [{
+                "name": p.name, "entries": sorted(p.entries), "has_key": bool(p.key_sha256),
+                "keys": [{"id": k.id, "role": k.role, "label": k.label, "expires": k.expires,
+                          "revoked": bool(k.revoked), "live": k.live(today)}
+                         for k in gw.dir.keys if k.person == p.name],
+            } for p in sorted(gw.dir.people.values(), key=lambda x: x.name)]
+            roles = [{"name": r.name, "description": r.description, "entries": list(r.entries), "builtin": list(r.builtin),
+                      "actions": list(r.actions), "tools": list(r.tools), "after_search": r.after_search,
+                      "built_in": r.name in roles_mod.BUILT_IN} for r in sorted(gw.dir.roles.values(), key=lambda x: x.name)]
+            self._send(200, {"now": now, "people": people, "roles": roles}, headers={"Cache-Control": "no-store"})
 
         def _admin_actions(self):
             """What the console asked the host to do and how it went (decision #105). Read-only, admin key."""

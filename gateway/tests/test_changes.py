@@ -225,3 +225,28 @@ class AdminToolsTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             self.get(w, CHANGE)
         self.assertEqual(cm.exception.code, 401)
+
+
+class AdminAccessTests(unittest.TestCase):
+    """The access overview (decision #107): people, key ids and roles. No keys, hashes, emails or addresses."""
+
+    def get(self, w, key):
+        req = urllib.request.Request(w.base + "/admin/access", headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_lists_people_and_roles_without_secrets(self):
+        w = world(self)
+        data = self.get(w, ADMIN)
+        alice = next(p for p in data["people"] if p["name"] == "alice")
+        self.assertIn("hindsight-alice", alice["entries"])
+        self.assertIn("personal", [r["name"] for r in data["roles"]])
+        text = json.dumps(data).lower()
+        for leak in ("sha256", "@", "url", "http"):
+            self.assertNotIn(leak, text)
+
+    def test_needs_the_admin_key(self):
+        w = world(self)
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            self.get(w, CHANGE)
+        self.assertEqual(cm.exception.code, 401)

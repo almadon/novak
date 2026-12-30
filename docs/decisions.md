@@ -1202,7 +1202,7 @@ image, `8010:8000` port mapping, and `OPEN_TERMINAL_API_KEY` passed
 through from the host environment — the same path every other container
 entry already uses, unmodified for this one.
 
-## 28. Novak becomes multi-platform: Mitochon (Mac) stays fully supported, Spire (Unraid/RDNA4) becomes the primary reference deployment
+## 28. Novak becomes multi-platform: the Mac stays fully supported, Spire (Unraid/RDNA4) becomes the primary reference deployment
 
 This is the pivot everything up to #27 was, unknowingly, already built to
 survive. Recorded here as a deliberate decision because it is one — not a
@@ -1212,14 +1212,14 @@ drift nobody wrote down.
 
 The household is moving its day-to-day Novak deployment onto Spire, an
 Unraid box already running a dozen other services, freshly given an AMD
-Radeon RX 9060 XT (RDNA4). Mitochon — the Mac mini every prior decision
+Radeon RX 9060 XT (RDNA4). The Mac host — the Mac mini every prior decision
 in this file assumed — goes back to being a regular, always-on computer.
 It keeps oMLX as a secondary inference engine other clients can point at
 deliberately (Open WebUI's own model config, or a future Novak router
 entry), but it is no longer the host anything in this stack depends on
 being up.
 
-**Nothing already built for Mitochon is deleted or deprecated.** Novak
+**Nothing already built for the Mac host is deleted or deprecated.** Novak
 was a single-platform project pretending to be general; this makes it
 actually general. `docker-compose.yml`, `registry/omlx.yaml`,
 `omlx-settings.md`, `headless-operation.md` — every one of them stays,
@@ -1245,7 +1245,7 @@ That reframes the whole architecture cleanly:
   everything that isn't inference is ordinary containers on ordinary
   Linux.
 - **Inference engines** — pluggable, behind the router, each on whatever
-  host actually suits it. oMLX/Mitochon (macOS, Metal) and
+  host actually suits it. oMLX/the Mac host (macOS, Metal) and
   Ollama/Spire (Linux, Vulkan/RDNA4) are the first two, documented as
   parallel siblings, not a primary and a workaround.
 
@@ -1257,7 +1257,7 @@ been asked to be portable: `bootstrap.sh`, the registry's oMLX-specific
 assumptions, and every doc that said "your Mac" where it meant "your
 inference host."
 
-### What Mitochon's reduced role actually retires
+### What the Mac host's reduced role actually retires
 
 `headless-operation.md`'s entire FileVault/JetKVM/unattended-recovery
 apparatus existed to solve one problem: a host that MUST come back up on
@@ -1265,7 +1265,7 @@ its own after a power cut, because everything depends on it. That
 problem is Spire's now, and Spire is a Linux server — it doesn't have
 any of the constraints that apparatus exists to work around (no
 WindowServer-requires-a-login-session, no per-account OrbStack
-isolation, none of it). Mitochon, once it's a "regular computer,"
+isolation, none of it). The Mac host, once it's a "regular computer,"
 doesn't need FileVault-unlock-via-KVM either — if it's off or asleep,
 oMLX just isn't available as a secondary engine until someone's using
 the machine anyway, which is a fine, low-stakes failure mode for
@@ -1273,7 +1273,7 @@ something optional.
 
 **Not deleting `headless-operation.md`.** It stays as exactly what it
 always was — real, hard-won, and correct for anyone who *does* want
-oMLX/Mitochon to be their primary, always-up engine, which is a
+oMLX/the Mac host to be their primary, always-up engine, which is a
 completely legitimate choice for someone without a spare Linux box.
 It's just no longer the assumed path in this household's own deployment,
 and the docs need to stop reading as if it were the only one.
@@ -1302,7 +1302,7 @@ XT correctly via Vulkan (`RADV GFX1200`); real generations on `qwen3:4b`
 (94.8 tok/s) and `qwen3:14b` (32.6 tok/s), both fitting entirely in the
 card's 15.9GB VRAM. Qwen3.8-27B does not fit (confirmed via `ollama ps`
 showing a genuine 12%/88% CPU/GPU split even in isolation, ~10 tok/s) —
-recorded honestly as the reason it stays on Mitochon/oMLX rather than
+recorded honestly as the reason it stays on the Mac host/oMLX rather than
 forced onto hardware that doesn't fit it well.
 
 ### What would justify revisiting
@@ -1313,7 +1313,7 @@ running raw `llama-server` with native MTP speculative decoding
 Ollama's own MTP support exists only on its MLX runner today, not the
 Vulkan/AMD backend. That's real, documented, and deliberately not done:
 it would mean a second inference engine's worth of lifecycle and
-multi-model complexity to speed up exactly one model, when Mitochon
+multi-model complexity to speed up exactly one model, when the Mac host
 already serves it acceptably. Revisit if Qwen3.8-27B specifically
 becomes important enough to justify that.
 
@@ -1383,7 +1383,7 @@ correct from there.
 
 All four model roles (`chat`, `deep`, `ha-voice`, `task`) return real
 200 responses through the actual router, hitting both engines
-(`omlx-mitochon` for `deep`, `ollama-spire` for the other three) — not
+(`omlx-host` for `deep`, `ollama-spire` for the other three) — not
 just a dry-run render. `task`'s response carries 17 prompt tokens,
 confirming persona injection is still correctly bypassed for it exactly
 as decision #25 intended, unaffected by which engine now serves it.
@@ -1442,7 +1442,7 @@ could go stale.
 
 ### What was verified before treating this as done, not just tidier
 
-Every one of Mitochon's three affected services was checked against the
+Every one of the Mac host's three affected services was checked against the
 *resolved* value inside the actual running container, not just the
 `docker compose config` render: `HINDSIGHT_API_LLM_BASE_URL` and
 `OPENAI_API_BASE_URL` both came back identical to their pre-refactor
@@ -1488,12 +1488,12 @@ that this decision finished a sweep it didn't attempt.
 ## 32. `env_file` reads `.env`'s literal text — which is exactly why a secret can't come from it
 
 Decision #29's `env_file` fix worked on Spire and shipped without
-catching what it broke on Mitochon, because Spire's only engine needs no
+catching what it broke on the Mac host, because Spire's only engine needs no
 secret at all — the bug had nothing to trigger it there.
 
 ### What actually happened
 
-Mitochon's `deep` role started returning `litellm.AuthenticationError:
+The Mac host's `deep` role started returning `litellm.AuthenticationError:
 Incorrect API key provided: set-in-k***hain` — the literal placeholder
 text from `.env`, not a real key. `env_file:` reads a file's on-disk
 lines directly; it has no way to see the real Keychain value `up.sh`
@@ -1529,11 +1529,11 @@ constraint reaching one more place it had a gap, not a new one.
 
 ### Also cleaned up while tracing this
 
-Mitochon's own `registry/engines.yaml` still had the mid-session,
-cross-host shape (`omlx-mitochon` for `deep` + `ollama-spire` for
+The Mac host's own `registry/engines.yaml` still had the mid-session,
+cross-host shape (`omlx-host` for `deep` + `ollama-spire` for
 everything else) from before "Spire runs the entire stack, independent
-of Mitochon" was stated as the actual direction. Reverted to a clean,
-single-engine `omlx` registry, matching what Mitochon's own real role
+of the Mac host" was stated as the actual direction. Reverted to a clean,
+single-engine `omlx` registry, matching what the Mac host's own real role
 now is. Spire's `OLLAMA_LOCAL_BASE_URL` was consolidated into
 `DEFAULT_ENGINE_BASE_URL` (they pointed at the identical value; two
 names for one fact was exactly the sprawl that prompted this whole
@@ -1546,7 +1546,7 @@ replaced.
 ### What was verified before calling this fixed
 
 All four roles (`chat`, `deep`, `ha-voice`, `task`) re-tested with real
-generations on Mitochon after the fix — not just the one that was
+generations on the Mac host after the fix — not just the one that was
 broken — plus the container's actual `OMLX_API_KEY` env var checked
 directly (`sk-omlx-...`, not the placeholder) before trusting the
 symptom was gone rather than just quieter.
@@ -1554,14 +1554,14 @@ symptom was gone rather than just quieter.
 ## 33. Storage reorg on Spire, and Ollama folds into docker-compose.yml as a profile-gated service
 
 Follow-up to decision #28/#31, once Spire was confirmed as the primary,
-sole-host deployment (Mitochon taken down as a server, kept only for
+sole-host deployment (the Mac host taken down as a server, kept only for
 oMLX development). Two separate but related changes, both requested
 together:
 
 ### The storage split
 
 Novak's compose manifests, `.env`, and Compose Manager's own project
-state stay exactly where they were — `/mnt/cache/appdata/stacks/Novak/`
+state stay exactly where they were — `<appdata>/stacks/Novak/`
 — since Compose Manager's `projectDirectory` is always derived from
 wherever the compose file itself lives (confirmed by reading
 `Util.php`'s `StackInfo::buildComposeArgs()` directly), so moving the
@@ -1570,7 +1570,7 @@ manifests would mean re-registering the whole project.
 Everything else Novak owns — config the reconciler writes
 (`registry/`, `router-config.yaml`, `wakeword/`), and (as of this
 decision) service databases, media, and model weights — moves to
-`/mnt/teracache/Novak/{config,data,models}`. Config already done: moved
+`<storage>/Novak/{config,data,models}`. Config already done: moved
 physically, with a symlink left at the old path inside the stacks
 directory, so nothing that reads `./registry` or `./router-config.yaml`
 (relative to `--project-directory`) needed to change at all.
@@ -1578,7 +1578,7 @@ directory, so nothing that reads `./registry` or `./router-config.yaml`
 The service data directories (Hindsight's Postgres, Open WebUI's
 `webui.db`/uploads/vector DB, Whisper/Piper's model caches) use a new
 `${SERVICE_DATA_DIR:-namedvolume}` pattern instead: unset, a service
-keeps using its existing Docker-managed named volume (Mitochon's
+keeps using its existing Docker-managed named volume (the Mac host's
 default, and any other single-disk deployment's); set to a real host
 path, Compose treats it as a bind mount instead — no other code
 difference, since Compose decides bind-mount-vs-named-volume purely
@@ -1591,13 +1591,13 @@ them.
 ### Ollama joins docker-compose.yml
 
 Previously a standalone Compose Manager project on Spire
-(`/mnt/teracache/appdata/Ollama/`), set up ad hoc while decision #28 was
+(`<storage>/appdata/Ollama/`), set up ad hoc while decision #28 was
 first being verified and never folded back in — flagged directly by the
 user mid-session ("there is also an 'ollama' container seemingly
 standalone... it is not custom, but it is still a part of the
 compose/stack regardless"). Folded in now as a new `ollama` service,
 gated behind its own `profiles: ["ollama"]` — same pattern as
-`router`/`console`/`portal` — so a host running oMLX (Mitochon) never
+`router`/`console`/`portal` — so a host running oMLX (the Mac host) never
 starts a second, unused inference engine, and nothing changes for a
 deployment that doesn't opt in.
 
@@ -1607,7 +1607,7 @@ working config (`/dev/dri`+`/dev/kfd` passthrough, `OLLAMA_VULKAN=1`,
 `OLLAMA_KEEP_ALIVE=20m`), each now overridable via `.env` rather than
 hardcoded, matching every other service in this file. Its data volume
 uses the same `${OLLAMA_DATA_DIR:-ollama}` pattern as the storage
-split above — pointed at `/mnt/teracache/Novak/models/ollama` on
+split above — pointed at `<storage>/Novak/models/ollama` on
 Spire once the actual model data is moved there from the old
 standalone project's directory.
 
@@ -1766,8 +1766,8 @@ all, given Spire's real data now genuinely matters (unlike the
 ## 36. The internal proxy moves onto Spire itself, replacing a separate host
 
 Decision #16 always assumed the internal (TLS-on-LAN) proxy ran on "another
-host" — concretely, Mitochon, before it stopped running as a server
-(decision #33). With Mitochon gone, that role needed a new home. Rather
+host" — concretely, the Mac host, before it stopped running as a server
+(decision #33). With the Mac host gone, that role needed a new home. Rather
 than stand up a fourth machine, it moves onto Spire itself: the same box
 already running every service it would front.
 
@@ -1801,7 +1801,7 @@ itself is actually wanted. See proxy.md's portal section for the fuller
 answer, recorded there since that's where this question will come up
 again.
 
-**Domain used in examples**: `nov.a64.one` for the internal (Tailscale/
+**Domain used in examples**: `nov.example.com` for the internal (Tailscale/
 LAN-only) zone, illustrative — not a commitment to that exact name, just
 what proxy.md's Caddy snippets now show instead of the generic
 `novak.example.tld` placeholder, since a concrete example is easier to
@@ -1830,7 +1830,7 @@ consumers were Unraid's own infrastructure settling in — `dockerd`
 Novak), the webGUI's `php-fpm`, and `radeontop` (Unraid's own GPU-stats
 poller). Normal whole-host cold start, not a Novak-caused problem.
 
-Unraid's reboot test is done; macOS's (Mitochon, or any future Mac
+Unraid's reboot test is done; macOS's (the Mac host, or any future Mac
 deployment) is not — still an open item, and now the more clearly
 asymmetric one.
 
@@ -1931,7 +1931,7 @@ add-ons instead of a Wyoming integration aimed at this stack.
 
 **Not yet done:** `docker rm` the stopped containers and delete their
 now-orphaned data directories on Spire
-(`/mnt/teracache/Novak/data/{whisper,piper}`); bring the stack back up
+(`<storage>/Novak/data/{whisper,piper}`); bring the stack back up
 with the trimmed compose file; pull this repo's changes onto Spire's own
 checkout.
 
@@ -2061,7 +2061,7 @@ that: fall back to the repo default, no error. Caught only by noticing
 the dry-run output named `omlx`/`Qwen3-4B-Instruct-2507-4bit` instead of
 `ollama-local`/`qwen3:...`. The real deployed path, confirmed via
 `docker inspect novak-router-1`'s mounts, is
-`/mnt/cache/appdata/stacks/Novak` — passed explicitly as
+`<appdata>/stacks/Novak` — passed explicitly as
 `NOVAK_HOME=... python3 reconciler/router_apply.py` from then on. Worth
 remembering: this script's silent-fallback-to-repo-template behavior is
 a footgun for anyone running it outside its normal invocation context.
@@ -2491,7 +2491,7 @@ not just this one.
 ## 49. `docs/security.md` rewritten for what's actually deployed
 
 It described a single-Mac deployment: Qdrant (replaced by Hindsight two
-migrations ago), "the mini" (Mitochon, not Spire, the actual production
+migrations ago), "the mini" (the Mac host, not Spire, the actual production
 host since decision #33), Keychain-only secrets (Unraid has no OS
 keychain and never did), and no mention of the router or the persona's
 role in enforcing the security posture at all. Not a style problem —
@@ -3019,7 +3019,7 @@ the Tailscale IP.
 
 - Nothing outside the stack can call Hindsight directly. Debugging from another
   machine means going through the gateway, or an ssh tunnel.
-- `docs/proxy.md`'s `memory.nov.a64.one` proxy block no longer reaches the API from
+- `docs/proxy.md`'s `memory.nov.example.com` proxy block no longer reaches the API from
   elsewhere; the proxy runs on the host, so it still reaches the UI on loopback.
 - The shared tenant key remains one key for all banks; this narrows who can try it,
   not what it unlocks.
@@ -3205,7 +3205,7 @@ separate sender in each means two sets of channel credentials and two places to 
 
 ### What was decided
 
-Apprise (its API, run by the fleet project at `notify.a64.one`, admin panel on the LAN and tailnet only)
+Apprise (its API, run by the fleet project at `notify.example.com`, admin panel on the LAN and tailnet only)
 is the shared layer for plain notices. A call names a saved configuration key and one tag; Apprise maps
 the tag to channels set in its panel, so Novak never holds a Pushover token. Novak uses its own key with
 only `novak-*` tags (`novak-tmeuze`, `novak-ushy` for a person's notices, `novak-admin` for a problem the
@@ -3417,7 +3417,7 @@ Date: 2026-10-26
 `house_state` and `lights_set` no longer go through the `ha-mcp` server. The gateway calls HA's REST API itself
 (`POST /api/template`, `POST /api/services/light/...`) with `HA_<id>_ADMIN_API_TOKEN`, the token of a dedicated
 admin user, not a person's account. `<id>` is the instance number, as for Outline and Tududi (`OUTLINE_1_TMEUZE_API_KEY`):
-`HA_1_ADMIN_API_TOKEN` is instance 1, xenia. `ADMIN` is in the user slot because it is a service account. The
+`HA_1_ADMIN_API_TOKEN` is instance 1 (the first Home Assistant host). `ADMIN` is in the user slot because it is a service account. The
 people who get the tools are listed in `gateway.yaml` (`house: {ha: 1, people: [...]}`). This is a step to removing
 `ha-mcp`, which is rated dangerous (it edits config and automations and keeps its secret in a URL) and is no longer
 used by the voice agents. Until a deployment has the token the older `entry: ha-mcp` route still works.

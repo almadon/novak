@@ -39,8 +39,8 @@ You need a host that runs Docker, with enough memory or VRAM for the model (see 
 On Unraid (the tested reference):
 
 ```bash
-git clone https://github.com/almadon/novak.git /mnt/cache/appdata/Novak/repo
-cd /mnt/cache/appdata/Novak/repo
+git clone https://github.com/almadon/novak.git <appdata>/Novak/repo
+cd <appdata>/Novak/repo
 ./scripts/bootstrap-unraid.sh      # as root: puts `novak` on PATH, survives reboots
 novak up                           # seeds the config and tells you what is missing
 novak secret set <VAR>             # once for each secret it lists

@@ -44,6 +44,7 @@ def parse_ps(text: str, project: str) -> list[dict]:
 
 
 KEY_RE = re.compile(r"^([A-Z_][A-Z0-9_]*)=", re.M)
+OFFERED_RE = re.compile(r"^# ?([A-Z][A-Z0-9_]*)=", re.M)  # offered in .env.example but commented out
 NAME_LINE_RE = re.compile(r"^  - name: ([a-z0-9-]+)\s*$", re.M)
 
 
@@ -63,7 +64,8 @@ def drift(repo: Path, home: Path) -> dict:
     src, dep = _read(repo / "registry" / "mcp-servers.yaml"), _read(home / "registry" / "mcp-servers.yaml")
     out = {"checked": bool(example and env)}
     out["settings_added"] = sorted(wanted - have)[:60] if out["checked"] else []
-    out["settings_gone"] = sorted(set(KEY_RE.findall(env)) - wanted)[:60] if out["checked"] else []
+    known = wanted | set(OFFERED_RE.findall(example))
+    out["settings_gone"] = sorted(set(KEY_RE.findall(env)) - known)[:60] if out["checked"] else []
     out["servers_added"] = sorted(set(NAME_LINE_RE.findall(src)) - set(NAME_LINE_RE.findall(dep)))[:60] if src and dep else []
     out["servers_gone"] = sorted(set(NAME_LINE_RE.findall(dep)) - set(NAME_LINE_RE.findall(src)))[:60] if src and dep else []
     return out

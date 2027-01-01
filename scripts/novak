@@ -718,7 +718,7 @@ cmd_drift() {
       [ -z "$k" ] || newkeys+=("$k")
     done < <(envfile missing)
     while IFS= read -r k; do
-      grep -qE "^${k}=" "$ex" 2>/dev/null || gonekeys+=("$k")
+      grep -qE "^#? ?${k}=" "$ex" 2>/dev/null || gonekeys+=("$k")
     done < <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$ENV_FILE" | tr -d '=')
 
     if [ ${#newkeys[@]} -gt 0 ]; then

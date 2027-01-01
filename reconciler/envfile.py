@@ -17,6 +17,8 @@ import re
 import sys
 
 SETTING = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+# A setting the example offers but leaves off: "# NAME=" or "# NAME=value". It is still a known name.
+OFFERED = re.compile(r"^# ?([A-Z][A-Z0-9_]*)=(.*)$")
 SECRET_NAME = re.compile(r"(_KEY|_TOKEN|_SECRET|_PASSWORD)$")
 PLACEHOLDERS = {"", "set-in-keychain", "EDIT-ME", "changeme"}
 ADOPTED = re.compile(r"^# .*Added by 'novak drift --adopt'")
@@ -104,10 +106,19 @@ def tidy(env: list, example: list, secrets: set, split: bool) -> list:
         elif line.lstrip().startswith("#") and line.strip() not in shipped and not ADOPTED.match(line) and not NOTE.match(line) and line != OWN:
             pending.append(line)
     out, used = [], set()
+    real = set(settings(example))
     for line in example:
         m = SETTING.match(line)
         if not m:
-            out.append(line)
+            # A setting the example only offers (commented out) that this deployment has set:
+            # write it here, in its section, instead of leaving it in the block at the end.
+            o = OFFERED.match(line)
+            if o and o.group(1) in values and o.group(1) not in real and o.group(1) not in used:
+                out += notes.get(o.group(1), [])
+                out.append(f"{o.group(1)}={values[o.group(1)]}")
+                used.add(o.group(1))
+            else:
+                out.append(line)
             continue
         name = m.group(1)
         used.add(name)

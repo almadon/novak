@@ -38,7 +38,7 @@ class OverviewTests(unittest.TestCase):
         (repo / "registry").mkdir(parents=True)
         (home / "registry").mkdir(parents=True)
         (repo / ".env.example").write_text("A=1\nB=2\nNEW_ONE=3\nSECRET_X=set-in-keychain\n# C=4\n")
-        (home / ".env").write_text("A=hunter2\nB=2\nOLD_ONE=9\n")
+        (home / ".env").write_text("A=hunter2\nB=2\nOLD_ONE=9\nC=5\n")
         (home / "secrets.env").write_text("SECRET_X=topsecret\n")
         (repo / "registry" / "mcp-servers.yaml").write_text("servers:\n  - name: outline\n  - name: brave\n")
         (home / "registry" / "mcp-servers.yaml").write_text("servers:\n  - name: outline\n  - name: old-thing\n")

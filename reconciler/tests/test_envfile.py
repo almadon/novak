@@ -35,6 +35,14 @@ class EnvFile(unittest.TestCase):
         self.assertLess(out.index("# mine"), out.index("EXTRA=9"))
         self.assertEqual(envfile.tidy(out, EXAMPLE, set(), True), out)
 
+    def test_tidy_puts_a_setting_the_example_only_offers_in_its_section(self):
+        example = EXAMPLE + ["# Where", "# DATA_DIR=", "", "# Next", "NEXT=1", ""]
+        out = envfile.tidy(["PORT=2", "DATA_DIR=/x", "NEXT=3"], example, set(), True)
+        self.assertEqual(out.index("DATA_DIR=/x"), out.index("# Where") + 1)
+        self.assertNotIn("# DATA_DIR=", out)
+        self.assertNotIn(envfile.OWN, out)
+        self.assertEqual(envfile.tidy(out, example, set(), True), out)
+
     def test_tidy_refuses_a_line_it_cannot_read(self):
         with self.assertRaises(ValueError):
             envfile.tidy(["junk"], EXAMPLE, set(), True)

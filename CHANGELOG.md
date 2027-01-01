@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: `novak drift --adopt` is gone; `novak adopt --no-pull` does the settings-only step, and `novak adopt` also pulls. `drift` now only reports. `docs/cli.md` says which of up, update, adopt and drift to use when.
 - **Fixed**: `novak drift` and the Overview page no longer call a setting a leftover when `.env.example` offers it commented out, and `novak config tidy` writes such a setting in its section instead of the end block. `docs/cli.md` now documents `config check` and `config tidy`.
 - **Changed**: `novak secret set` and `novak config set` no longer refuse a name this checkout has not listed; they warn and store it, and only refuse a name that is not a valid variable name.
 - **Added**: the Overview page shows where the deployment differs from the repo (setting names, tool entries, persona warnings; names only), from the host's overview report (decision #110).

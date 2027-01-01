@@ -12,9 +12,10 @@
 #                             (aliases: verify, check)
 #   novak drift --live        also check the router's logs for persona
 #                             injection silently skipped (decision #38)
-#   novak drift --adopt       copy settings the repo added into your .env
-#   novak adopt               git pull, then the above — refuses to pull over
-#                             uncommitted changes or diverged history
+#   novak adopt               git pull, then copy settings the repo added into
+#                             your .env — refuses to pull over uncommitted
+#                             changes or diverged history
+#   novak adopt --no-pull     only the settings, leave git alone
 #   novak doctor              check config without starting anything
 #   novak config              list settings and where each value comes from
 #   novak config get KEY
@@ -626,8 +627,8 @@ drift_adopt() {
   dim "  Secrets among them still need:  novak secret set <KEY>"
 }
 
-# `novak drift --adopt` (above) merges the .env schema only, deliberately —
-# some people want that without touching git. This is the other thing:
+# `novak adopt --no-pull` merges the .env schema only, deliberately —
+# some people want that without touching git. The default is the other thing:
 # pull the checkout, then run the same merge, in one command. Requested
 # directly after `novak config set OWUI_INFERENCE_PORT 4000` failed with
 # "Unknown setting" on a deployment that had pulled the repo but never
@@ -637,6 +638,14 @@ cmd_adopt() {
   need_env
   bold "Adopt"
   echo
+
+  if [ "${1:-}" = "--no-pull" ]; then
+    bold "Adopting settings the repo has added"
+    echo
+    drift_adopt
+    return 0
+  fi
+  [ $# -eq 0 ] || { red "unknown option: $1"; dim "  novak adopt [--no-pull]"; exit 1; }
 
   if [ ! -d "$REPO_DIR/.git" ]; then
     red "  $REPO_DIR is not a git checkout — cannot pull."
@@ -690,10 +699,9 @@ cmd_adopt() {
 cmd_drift() {
   need_env
   if [ "${1:-}" = "--adopt" ]; then
-    bold "Adopting settings the repo has added"
-    echo
-    drift_adopt
-    return 0
+    red "drift only reports now. To add the settings the repo has added:"
+    dim "  novak adopt --no-pull   (settings only)    or    novak adopt   (git pull, then settings)"
+    exit 1
   fi
   local live=0
   [ "${1:-}" = "--live" ] && live=1
@@ -1347,7 +1355,7 @@ cmd_guided_setup() {
     ylw "  The repo has settings this deployment's .env doesn't yet have:"
     printf '    %s\n' "${newkeys[@]}"
     if tui_yn "  Adopt them now (existing .env is backed up first)"; then
-      tui_run drift --adopt
+      tui_run adopt --no-pull
     else
       dim "  Skipping — anything below that needs one of those lines will"
       dim "  report 'Unknown setting' instead of prompting for it."
@@ -1709,7 +1717,7 @@ case "${1:-menu}" in
   status)   cmd_status ;;
   ports)    cmd_ports ;;
   drift|verify|check) shift; cmd_drift "$@" ;;
-  adopt)    cmd_adopt ;;
+  adopt)    shift; cmd_adopt "$@" ;;
   omlx)     shift; cmd_omlx "$@" ;;
   router)   shift; cmd_router "$@" ;;
   owui)     shift; cmd_owui "$@" ;;

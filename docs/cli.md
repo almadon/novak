@@ -91,6 +91,7 @@ works identically on both platforms.
 | `novak config set KEY VAL` | edit `.env` in place, preserving comments |
 | `novak config check` | does `.env` read cleanly: unreadable lines, a name set twice, a secret typed into it, stray control characters (names only, never values) |
 | `novak config tidy` | rewrite `.env` in the order of `.env.example`, keeping every value and your own comments; a backup is left as `.env.before-tidy`. A setting the example only offers (a commented `# NAME=` line) goes into that place when you have set it. Anything the example does not mention at all goes in one block at the end |
+| `novak config prune [--keep N]` | remove all but the newest N (default 5) timestamped backups of `.env` and `secrets.env` (`.env.bak-YYYYMMDD-HHMMSS`). Backups with a name someone chose (`.env.bak-before-x`, `.env.before-tidy`) are never touched. `novak adopt` runs it by itself after it changes `.env` |
 | `novak secret list` | which secrets exist, never their values |
 | `novak secret set KEY` | store one, prompting without echo |
 | `novak secret set KEY --generate` | generate and store one, never displaying it |

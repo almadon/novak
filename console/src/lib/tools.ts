@@ -4,7 +4,7 @@
  * credentials ever arrive. No imports from "@/…" so the node test runner can load this file directly.
  */
 export interface ToolEntry {
-  name: string; kind: string; user: string; instanceName: string; hasCredential: boolean; people: string[]; household: boolean;
+  name: string; kind: string; user: string; instanceName: string; org: string; hasCredential: boolean; people: string[]; household: boolean;
   roles: string[]; calls: number; errors: number; last: number | null;
 }
 export type ToolsResult = { state: "ok"; now: number; days: number; entries: ToolEntry[] } | { state: "unconfigured" } | { state: "down"; reason: string };
@@ -22,7 +22,7 @@ export function parseTools(raw: unknown): { now: number; days: number; entries: 
     entries: list.map((v) => {
       const e = obj(v);
       return {
-        name: str(e.name), kind: str(e.kind, 20), user: str(e.user), instanceName: str(e.instance_name, 60), hasCredential: e.has_credential === true,
+        name: str(e.name), kind: str(e.kind, 20), user: str(e.user), instanceName: str(e.instance_name, 60), org: str(e.org, 60), hasCredential: e.has_credential === true,
         people: strs(e.people), household: e.household === true, roles: strs(e.roles),
         calls: num(e.calls), errors: num(e.errors), last: typeof e.last === "number" ? e.last : null,
       };

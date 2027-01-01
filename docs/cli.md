@@ -107,6 +107,7 @@ works identically on both platforms.
 | `novak registry` | what the reconciler thinks it should start |
 | `novak add [KIND] [NAME]` | add another account or instance of an integration (see "More than one of anything" below) |
 | `novak instances` | which instance of each service is which, and whose accounts are on it |
+| `novak instance org SERVICE INSTANCE [ORG...]` | say which organisation an instance belongs to (`novak instance org tududi 1 acme`); no value clears it. Works like `instance name` |
 | `novak instance name SERVICE INSTANCE [NAME...]` | give an instance a friendly name (`novak instance name tududi 1 Family tasks`); no name clears it. Set on every entry of that instance; `novak up` makes the gateway and console show it |
 | `novak rename OLD NEW` | rename a registry entry everywhere it is named and move its credential |
 | `novak actions [run\|watch\|start\|stop\|status]` | the host helper that does the console's approved requests ([gateway.md](gateway.md#asking-the-host-to-act-the-consoles-write-path)) |
@@ -201,6 +202,12 @@ An instance can also have a **friendly name**, because "instance 1" does not say
 and changed for the whole instance with `novak instance name`. `novak instances`, `novak secret list`, the console's
 Tools page and the gateway's `/admin/tools` show it. It never appears in an entry or credential name, so setting or
 changing it breaks nothing.
+
+An instance can also say which **organisation** it belongs to (`org`, for example a family or a company), which tells two
+instances of the same service apart when they serve different groups. It works exactly like the name: asked once by
+`novak add`, set for the whole instance with `novak instance org SERVICE INSTANCE ORG`, cleared by leaving the value
+off, and shown in the same places. It is a label only: it grants and restricts nothing, because who may use an entry is
+still decided by the gateway's people and roles.
 
 Entries made before this scheme (`tududi-tui`, `outline-everything`) keep working.
 `novak rename OLD NEW --auth NEWVAR --service tududi --instance 1 --user alice`

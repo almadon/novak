@@ -31,7 +31,7 @@ export default async function ToolsPage() {
             return (
               <li key={e.name}>
                 <div className="row">
-                  <strong>{e.name}</strong>{e.instanceName && <span className="meta"> on {e.instanceName}</span>}
+                  <strong>{e.name}</strong>{e.instanceName && <span className="meta"> on {e.instanceName}</span>}{e.org && <span className="meta"> ({e.org})</span>}
                   <span>
                     {flag && <span className="pill denied">{flag}</span>}
                     <span className="pill">{e.kind}</span>

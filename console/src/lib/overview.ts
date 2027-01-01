@@ -3,10 +3,11 @@
  * (GET /admin/overview, decision #108). Read-only, parsed into known shapes.
  * No imports from "@/…" so the node test runner can load this file directly.
  */
+export interface Disk { disk: string; used: number; total: number; holds: string[] }
 export interface Service { name: string; state: string; health: string; up: string; image: string }
 export interface Drift { checked: boolean; settingsAdded: string[]; settingsGone: string[]; serversAdded: string[]; serversGone: string[]; personaWarnings: number | null }
 export interface Overview {
-  now: number; drift: Drift | null; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
+  now: number; drift: Drift | null; storage: Disk[]; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
   gateway: { problems: string[]; pendingApprovals: number; entries: number; people: number };
 }
 export type OverviewResult = { state: "ok"; data: Overview } | { state: "unconfigured" } | { state: "down"; reason: string };
@@ -24,7 +25,12 @@ export function parseOverview(raw: unknown): Overview {
       checked: d.checked === true, settingsAdded: strs(d.settings_added, 60), settingsGone: strs(d.settings_gone, 60),
       serversAdded: strs(d.servers_added, 60), serversGone: strs(d.servers_gone, 60),
       personaWarnings: typeof d.persona_warnings === "number" ? d.persona_warnings : null,
-    } : null, hostAt: typeof host.at === "number" ? host.at : null,
+    } : null,
+    storage: (Array.isArray(host.storage) ? host.storage.slice(0, 12) : []).map((v) => {
+      const s = obj(v);
+      return { disk: str(s.disk, 40), used: num(s.used), total: num(s.total), holds: strs(s.holds, 12).map((h) => h.slice(0, 30)) };
+    }).filter((d) => d.total > 0),
+    hostAt: typeof host.at === "number" ? host.at : null,
     services: (Array.isArray(host.services) ? host.services.slice(0, 80) : []).map((v) => {
       const s = obj(v);
       return { name: str(s.name, 60), state: str(s.state, 20), health: str(s.health, 20), up: str(s.up, 40), image: str(s.image, 60) };
@@ -77,4 +83,12 @@ export function headline(o: Overview): { ok: boolean; text: string } {
   if (bad.length) return { ok: false, text: `Needs a look: ${bad.join(", ")}.` };
   if (problems) return { ok: false, text: `${problems} problem${problems === 1 ? "" : "s"} reported.` };
   return { ok: true, text: `All ${o.services.length} services are running.` };
+}
+
+const GB = 1024 ** 3;
+/** "47 of 1,863 GB used (3%)" for one disk; a full disk is flagged. */
+export function diskLine(d: Disk): { text: string; warn: boolean } {
+  const pct = Math.round((d.used / d.total) * 100);
+  const gb = (n: number) => Math.round(n / GB).toLocaleString("en-US");
+  return { text: `${gb(d.used)} of ${gb(d.total)} GB used (${pct}%)`, warn: pct >= 90 };
 }

@@ -85,6 +85,9 @@ Port 13401. See also [console/README.md](../console/README.md).
 
 - **Pages:** Today, Approvals, Memory, Profiles, Appearance for everyone; Overview, Tools, Access and Clients for admins
   (members of the admin group, checked again with Pocket ID on every change).
+- **Tools** groups entries by the server they are an account on (service, friendly name, organisation), so two servers of
+  one service read as two. **Overview** also shows how full each disk is that holds Novak's folders (sizes and the
+  mount's name only, written by the host helper every minute), flagged from 90%.
 - **Reads** go to the gateway's `/admin/*` paths with the read key, or to Hindsight for memories. Each answer is
   **parsed field by field into known shapes** in `src/lib/*.ts`, so a surprise from the other side cannot reach a page.
 - **Writes** are only requests. `src/lib/actions.ts` posts to the gateway's `/admin/changes` with the change key; the

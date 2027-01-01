@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { driftLines, fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
+import { diskLine, driftLines, fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
 
 const raw = { now: 10, host: { at: 9, services: [
   { name: "gateway", state: "running", health: "healthy", up: "Up 2h", image: "g", Labels: "leak" },
@@ -38,4 +38,12 @@ test("drift is said only where there is some", () => {
 
 test("without a key it asks nothing", async () => {
   assert.deepEqual(await fetchOverview({}, (() => { throw new Error("called"); }) as unknown as typeof fetch), { state: "unconfigured" });
+});
+
+test("storage is parsed per disk and a nearly full disk is flagged", () => {
+  const o = parseOverview({ host: { storage: [{ disk: "fast", used: 47 * 1024 ** 3, total: 1863 * 1024 ** 3, holds: ["novak"] }, { disk: "bad", used: 0, total: 0, holds: [] }] } });
+  assert.equal(o.storage.length, 1);
+  assert.deepEqual(diskLine(o.storage[0]), { text: "47 of 1,863 GB used (3%)", warn: false });
+  assert.equal(diskLine({ disk: "x", used: 95, total: 100, holds: [] }).warn, true);
+  assert.deepEqual(parseOverview(null).storage, []);
 });

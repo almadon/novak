@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fetchTools, needsAttention, parseTools } from "./tools.ts";
+import { fetchTools, groupTools, needsAttention, parseTools } from "./tools.ts";
 
 test("entries are read into known shapes and junk is dropped", () => {
   const p = parseTools({ now: 9, days: 7, entries: [{ name: "tududi-alice", kind: "container", has_credential: true, people: ["alice", 3],
@@ -12,7 +12,7 @@ test("entries are read into known shapes and junk is dropped", () => {
 });
 
 test("attention flags", () => {
-  const base = { name: "x", kind: "external", user: "", instanceName: "", org: "", hasCredential: true, people: ["a"], household: false, roles: [], calls: 10, errors: 0, last: 1 };
+  const base = { name: "x", kind: "external", user: "", instanceName: "", org: "", service: "", instance: "", hasCredential: true, people: ["a"], household: false, roles: [], calls: 10, errors: 0, last: 1 };
   assert.equal(needsAttention(base), "");
   assert.equal(needsAttention({ ...base, calls: 0 }), "unused this week");
   assert.equal(needsAttention({ ...base, errors: 6 }), "mostly failing");
@@ -28,4 +28,12 @@ test("the instance name comes through, trimmed to a safe length", () => {
   assert.equal(p.entries[0].instanceName, "Family tasks");
   assert.equal(p.entries[1].instanceName, "");
   assert.equal(parseTools({ entries: [{ name: "a", org: "acme" }, { name: "b", org: 5 }] }).entries.map((x) => x.org).join(","), "acme,");
+});
+
+test("entries are grouped by the server they are an account on, named and with their org", () => {
+  const e = (name: string, service: string, instance: string, instanceName = "", org = "") =>
+    ({ name, kind: "external", user: "", instanceName, org, service, instance, hasCredential: true, people: [], household: false, roles: [], calls: 0, errors: 0, last: null });
+  const g = groupTools([e("tududi-1-a", "tududi", "1", "Family tasks", "acme"), e("tududi-2-a", "tududi", "2", "Work tasks", "globex"), e("tududi-2-b", "tududi", "2", "Work tasks", "globex"), e("brave-search", "", "")]);
+  assert.deepEqual(g.map((x) => [x.title, x.org, x.entries.length]), [["tududi Family tasks", "acme", 1], ["tududi Work tasks", "globex", 2], ["Everything else", "", 1]]);
+  assert.equal(groupTools([e("o-1", "outline", "1")])[0].title, "outline instance 1");
 });

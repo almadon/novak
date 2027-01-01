@@ -27,6 +27,16 @@ class OverviewTests(unittest.TestCase):
         for leak in ("secret", "100.1.2.3", "Mounts", "sha256"):
             self.assertNotIn(leak, text)
 
+    def test_storage_reports_sizes_and_the_mount_name_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "hermes").mkdir()
+            rows = o.storage({"HERMES_DATA_DIR": str(Path(d) / "hermes"), "KEYHOLE_DATA_DIR": str(Path(d) / "missing")}, Path(d))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["holds"], ["novak", "hermes"])
+        self.assertGreater(rows[0]["total"], rows[0]["used"] - 1)
+        self.assertNotIn("/", rows[0]["disk"])
+        self.assertNotIn(d, json.dumps(rows))
+
     def test_not_ok_lists_stopped_and_unhealthy(self):
         run = lambda *a, **k: SimpleNamespace(returncode=0, stdout=PS)
         r = o.collect({}, run, clock=lambda: 5)

@@ -38,6 +38,14 @@ a row.
 - **You want the repo's files but no restart:** `novak adopt` (or `novak adopt --no-pull` for only the new settings).
 - **You wonder what is out of step:** `novak drift`.
 
+### What `drift` calls a leftover setting
+
+`novak drift` lists a setting in `.env` as one "the repo no longer defines" only
+when `.env.example` does not mention it, even as a commented `# NAME=` line.
+Settings that are optional and off by default (`KEYHOLE_*_DIR`, `LLAMACPP_*`,
+`KONZOL_ACTIONS` and the like) are offered that way, so setting one is not drift.
+The console's Overview page uses the same rule.
+
 ## Unraid (decision #35)
 
 Every command in this reference works the same way on Unraid, including
@@ -81,6 +89,8 @@ works identically on both platforms.
 | `novak config` | every setting, and where its value came from |
 | `novak config get KEY` | one setting |
 | `novak config set KEY VAL` | edit `.env` in place, preserving comments |
+| `novak config check` | does `.env` read cleanly: unreadable lines, a name set twice, a secret typed into it, stray control characters (names only, never values) |
+| `novak config tidy` | rewrite `.env` in the order of `.env.example`, keeping every value and your own comments; a backup is left as `.env.before-tidy`. A setting the example only offers (a commented `# NAME=` line) goes into that place when you have set it. Anything the example does not mention at all goes in one block at the end |
 | `novak secret list` | which secrets exist, never their values |
 | `novak secret set KEY` | store one, prompting without echo |
 | `novak secret set KEY --generate` | generate and store one, never displaying it |

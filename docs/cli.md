@@ -235,9 +235,8 @@ Walks through whatever `novak status` would otherwise just list as missing,
 asking for each value instead of making you go run the command yourself. If
 the repo has added settings this deployment's `.env` doesn't have yet (check
 `novak drift` reports this too), it offers to adopt them first. If you refuse,
-anything needing one of those lines reports "Unknown setting" instead of
-prompting, same as running `config set` on an unrecognized key directly
-would.
+those settings stay empty until you set them; `config set` adds a missing
+line itself (with a warning) rather than refusing.
 
 Required settings and secrets first, then the console and the portal as
 separate opt-in passes. Each one is a real yes/no question, not assumed
@@ -578,17 +577,17 @@ novak drift --adopt
 
 Copies settings the repo has added into your `.env`, with the comments that
 explain them, and **never touches a value already set** (it backs the file up
-first regardless). This matters more than it sounds: `novak config set` only
-accepts keys already present in `.env`, so a setting the repo added is
-unreachable until the file gains the line:
+first regardless). `novak config set` and `novak secret set` accept a name the checkout has
+not listed yet, with a warning, and only refuse a name that cannot be an
+environment variable. So a setting the repo added is reachable before the
+file gains the line:
 
 ```
 $ novak config set OWUI_OIDC_ISSUER https://...
-Unknown setting 'OWUI_OIDC_ISSUER'. 'novak config' lists them.
+'OWUI_OIDC_ISSUER' is not in .env yet; adding it.
 ```
 
-Without `--adopt` the only way through is
-hand-editing `.env`, which is the interface this CLI exists to replace.
+`--adopt` still adds every missing line, with its comments, in one go.
 
 Adopting only adds the lines. Values stay at the repo's defaults until you set
 them, and any secrets among them still need `novak secret set`. `novak status` shows a one-line pointer when

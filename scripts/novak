@@ -218,7 +218,11 @@ cmd_config() {
       [ $# -ge 3 ] || { red "usage: novak config set KEY VALUE"; exit 1; }
       local key="$2"; shift 2; local val="$*"
       is_secret "$key" && { red "$key is a secret. Use: novak secret set $key"; exit 1; }
-      grep -qE "^${key}=" "$ENV_FILE" || { red "Unknown setting '$key'. 'novak config' lists them."; exit 1; }
+      [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || { red "'$key' is not a valid setting name (capital letters, digits, underscore)."; exit 1; }
+      if ! grep -qE "^${key}=" "$ENV_FILE"; then
+        ylw "'$key' is not in $ENV_FILE yet; adding it."
+        printf '%s=\n' "$key" >> "$ENV_FILE"
+      fi
       # In-place, comment-preserving. The delimiter avoids clashing with URLs.
       local tmp; tmp="$(mktemp)"
       awk -v k="$key" -v v="$val" '
@@ -264,7 +268,14 @@ cmd_secret() {
     set)
       [ $# -ge 2 ] || { red "usage: novak secret set KEY [--generate]"; exit 1; }
       local key="$2"; shift 2
-      is_secret "$key" || { ylw "'$key' isn't a known secret. Known:"; printf '  %s\n' $(printf '%s\n' "${SECRET_VARS[@]}" | sort -u); exit 1; }
+      # A name this checkout has not heard of is not an error: the value is often wanted
+      # before the code that reads it (or this host's copy of the repo) catches up. Only a
+      # name that cannot be an environment variable is refused.
+      if ! is_secret "$key"; then
+        [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || { red "'$key' is not a valid variable name (capital letters, digits, underscore)."; exit 1; }
+        ylw "'$key' is not a secret this checkout lists; storing it anyway."
+        [ "$NOVAK_SECRETS_PLATFORM" = "Darwin" ] && dim "  On a Mac it is stored in the Keychain but only read once it is added to SECRET_VARS in scripts/lib/vars.sh."
+      fi
 
       local generate=0
       while [ $# -gt 0 ]; do

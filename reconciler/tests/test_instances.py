@@ -212,6 +212,36 @@ class InstanceNameTests(unittest.TestCase):
         self.assertNotEqual(h.run("name", "tududi", "1", "x" * 61).returncode, 0)
 
 
+class InstanceOrgTests(unittest.TestCase):
+    def test_org_is_asked_once_reused_and_shown(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "org=acme", "--set", "url=https://t.example/api/mcp", "--yes")
+        h.run("add", "--kind", "tududi", "--name", "bob", "--yes")
+        e = h.entries()
+        self.assertEqual((e["tududi-1-alice"]["org"], e["tududi-1-bob"]["org"]), ("acme",) * 2)
+        self.assertIn("org acme", h.run("describe", "TUDUDI_1_BOB_API_TOKEN").stdout)
+        self.assertIn("instance 1  [acme]  https://t.example/api/mcp", h.run("list").stderr)
+
+    def test_no_org_is_fine_and_org_is_separate_from_the_name(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        self.assertNotIn("org", h.entries()["tududi-1-alice"])
+        h.run("name", "tududi", "1", "Family tasks")
+        r = h.run("org", "tududi", "1", "acme")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        e = h.entries()["tududi-1-alice"]
+        self.assertEqual((e["org"], e["instance_name"]), ("acme", "Family tasks"))
+        h.run("org", "tududi", "1")
+        e = h.entries()["tududi-1-alice"]
+        self.assertNotIn("org", e)
+        self.assertEqual(e["instance_name"], "Family tasks")
+
+    def test_org_refuses_an_unknown_instance(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        self.assertNotEqual(h.run("org", "tududi", "9", "x").returncode, 0)
+
+
 class DescribeTests(unittest.TestCase):
     def test_describes_registry_credentials(self):
         h = Home(self)

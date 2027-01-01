@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: an optional organisation for an instance (`org`): `novak instance org tududi 1 acme`, asked once by `novak add`, shown by `novak instances`, `novak secret list`, `/admin/tools` and the console's Tools page (decision #111).
 - **Added**: `novak config prune` keeps the newest five timestamped backups of `.env` and `secrets.env` and removes the rest; `novak adopt` runs it after changing `.env`. Backups with a chosen name are left alone.
 - **Added**: a friendly name for an instance (`instance_name`): `novak instance name tududi 1 Family tasks`, asked once by `novak add`, shown by `novak instances`, `novak secret list` and the console's Tools page (decision #111).
 - **Changed**: `novak drift --adopt` is gone; `novak adopt --no-pull` does the settings-only step, and `novak adopt` also pulls. `drift` now only reports. `docs/cli.md` says which of up, update, adopt and drift to use when.

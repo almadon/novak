@@ -82,7 +82,8 @@ novak instances                                # instance 1  "Family tasks"  htt
 
 `novak add` asks for it the first time an instance is created (optional) and reuses it for the next account. It is
 the `instance_name` field on each entry, beside `instance` (decision #111). The id never changes, so credentials
-and entries keep their names.
+and entries keep their names. `novak instance org tududi 1 acme` records which organisation the instance belongs to,
+the same way (optional, a label only).
 
 **An unauthenticated or client-side tool.** If a client (Hermes, Open WebUI) should have a tool the gateway does not
 front, add it in the client and let [the Clients page](#declare-what-a-client-may-have) report it. Prefer the gateway

@@ -163,16 +163,44 @@ def instance_name_field(a, entries, service, inst, yes):
     return {"instance_name": given} if given else {}
 
 
-def clean_name(text: str) -> str:
+def org_of(entries, service, instance):
+    """The organisation an instance belongs to (for example a family or a company), or ''."""
+    for e in entries:
+        svc, inst, _ = service_of(e)
+        if (svc, inst) == (service, instance) and e.get("org"):
+            return str(e["org"])
+    return ""
+
+
+def org_field(a, entries, service, inst, yes):
+    """{'org': ...} for a new entry: the org the instance already has, else ask once. Optional."""
+    have = org_of(entries, service, inst)
+    if have:
+        return {"org": have}
+    given = ask(a, "org", f"Which organisation owns this {service} instance, e.g. acme (optional)", "", yes)
+    return {"org": given} if given else {}
+
+
+def clean_name(text: str, what: str = "a friendly name") -> str:
     text = " ".join(text.split())
     if len(text) > 60 or any(c in text for c in "\n\r\t") or not all(c.isprintable() for c in text):
-        raise Abort("a friendly name is plain text of at most 60 characters")
+        raise Abort(f"{what} is plain text of at most 60 characters")
     return text
 
 
 def cmd_name(args) -> int:
-    """Set (or clear) the friendly name on every entry of one instance, editing the text so comments survive."""
-    name = clean_name(" ".join(args.name))
+    """Set (or clear) the friendly name on every entry of one instance."""
+    return set_instance_field(args, "instance_name", "a friendly name", "named {v!r}", "left without a name")
+
+
+def cmd_org(args) -> int:
+    """Set (or clear) the organisation on every entry of one instance."""
+    return set_instance_field(args, "org", "an organisation", "part of {v!r}", "left without an organisation")
+
+
+def set_instance_field(args, field, what, done, cleared) -> int:
+    """Set (or clear) one optional text field on every entry of one instance, editing the text so comments survive."""
+    name = clean_name(" ".join(args.name), what)
     entries = load_entries()
     names = [e["name"] for e in entries if service_of(e)[:2] == (args.service, args.instance)]
     if not names:
@@ -191,10 +219,10 @@ def cmd_name(args) -> int:
             if re.match(rf"^\s{{{ind}}}- ", l) or (l.strip() and not l.lstrip().startswith("#") and len(l) - len(l.lstrip()) <= ind):
                 end = j
                 break
-        block = [l for l in lines[start:end] if not re.match(rf"^{f}instance_name: ", l)]
+        block = [l for l in lines[start:end] if not re.match(rf"^{f}{field}: ", l)]
         if name:
             at = next((i for i, l in enumerate(block) if re.match(rf"^{f}instance: ", l)), 0) + 1
-            block.insert(at, f"{f}instance_name: {json.dumps(name, ensure_ascii=False)}\n")
+            block.insert(at, f"{f}{field}: {json.dumps(name, ensure_ascii=False)}\n")
         lines[start:end] = block
     backup = REGISTRY.with_name(f"{REGISTRY.name}.bak-{datetime.datetime.now():%Y%m%d-%H%M%S}")
     shutil.copy2(REGISTRY, backup)
@@ -204,7 +232,7 @@ def cmd_name(args) -> int:
         shutil.copy2(backup, REGISTRY)
         print(f"The registry did not validate, so it was put back:\n{problem}", file=sys.stderr)
         return 1
-    what = f"named {name!r}" if name else "left without a name"
+    what = done.format(v=name) if name else cleared
     print(f"{args.service} instance {args.instance} is now {what} on {len(names)} entr{'y' if len(names) == 1 else 'ies'} (backup: {backup.name}).", file=sys.stderr)
     return 0
 
@@ -238,7 +266,7 @@ def t_outline(a, entries, who, today, yes):
                                                 "MCP URL (e.g. https://wiki.example.com/mcp)", None)
     return dict(
         name=name, secrets=[token], config={},
-        entry={"name": name, "service": "outline", "instance": inst, **instance_name_field(a, entries, "outline", inst, yes), "user": user, "kind": "external",
+        entry={"name": name, "service": "outline", "instance": inst, **instance_name_field(a, entries, "outline", inst, yes), **org_field(a, entries, "outline", inst, yes), "user": user, "kind": "external",
                "url": url, "auth": token, "enabled": True, "clients": ["open-webui"],
                "source": {"url": "https://github.com/outline/outline",
                           "license": "BSL 1.1 (check before any commercial use)"},
@@ -255,7 +283,7 @@ def t_tududi(a, entries, who, today, yes):
            "has a trash before trusting deletes to be recoverable."]
     return dict(
         name=name, secrets=[token], config={},
-        entry={"name": name, "service": "tududi", "instance": inst, **instance_name_field(a, entries, "tududi", inst, yes), "user": user, "kind": "external",
+        entry={"name": name, "service": "tududi", "instance": inst, **instance_name_field(a, entries, "tududi", inst, yes), **org_field(a, entries, "tududi", inst, yes), "user": user, "kind": "external",
                "url": url, "auth": token, "enabled": True, "clients": ["open-webui"],
                "source": {"url": "https://github.com/chrisvel/tududi", "license": "VERIFY"},
                "risk": risk_block("elevated", why, who, today)},
@@ -283,7 +311,7 @@ def t_vikunja(a, entries, who, today, yes):
     why = ["Vikunja has no trash or undo: a delete is permanent."]
     return dict(
         name=name, secrets=[token_var], config={url_var: url},
-        entry={"name": name, "service": "vikunja", "instance": inst, **instance_name_field(a, entries, "vikunja", inst, yes), "user": user,
+        entry={"name": name, "service": "vikunja", "instance": inst, **instance_name_field(a, entries, "vikunja", inst, yes), **org_field(a, entries, "vikunja", inst, yes), "user": user,
                "image": image, "command": " ".join(str(command).split()), "port": port,
                "env": [f"VIKUNJA_URL={url_var}", f"VIKUNJA_API_TOKEN={token_var}"],
                "enabled": True, "clients": ["open-webui"],
@@ -475,6 +503,8 @@ def describe(var_name: str, path=None) -> str:
                 host = re.sub(r"^https?://([^/]+).*$", r"\1", e.get("url") or "")
                 nick = e.get("instance_name")
                 where = f"{nick} (instance {inst})" if nick else f"instance {inst}"
+                if e.get("org"):
+                    where += f", org {e['org']}"
                 users.append(f"{user}'s {svc} account on {where}" + (f" ({host})" if host else ""))
             else:
                 users.append(f"{e['name']} (MCP endpoint)")
@@ -506,7 +536,8 @@ def cmd_list(args) -> int:
             where = next((e.get("url") or f"env:{e.get('url_env')}" for e in entries
                           if service_of(e)[:2] == (svc, inst)), "")
             nick = instance_name_of(entries, svc, inst)
-            print(f"  instance {inst}" + (f'  "{nick}"' if nick else "") + f"  {where}", file=sys.stderr)
+            org = org_of(entries, svc, inst)
+            print(f"  instance {inst}" + (f'  "{nick}"' if nick else "") + (f"  [{org}]" if org else "") + f"  {where}", file=sys.stderr)
             for user, name, enabled in accounts:
                 print(f"    {user:12} {name}{'' if enabled else '  (disabled)'}", file=sys.stderr)
     if other:
@@ -530,6 +561,10 @@ def main():
     nm.add_argument("service")
     nm.add_argument("instance")
     nm.add_argument("name", nargs="*")
+    og = sub.add_parser("org", help="say which organisation an instance belongs to (leave it off to clear it)")
+    og.add_argument("service")
+    og.add_argument("instance")
+    og.add_argument("name", nargs="*")
     sub.add_parser("kinds")
     sub.add_parser("list")
     sub.add_parser("secret-vars")
@@ -545,6 +580,8 @@ def main():
             return cmd_list(args)
         if args.cmd == "name":
             return cmd_name(args)
+        if args.cmd == "org":
+            return cmd_org(args)
         if args.cmd == "describe":
             print(describe(args.var))
             return 0

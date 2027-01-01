@@ -1106,12 +1106,12 @@ cmd_rename() {
 cmd_instance() {
   need_env
   case "${1:-}" in
-    name) shift
-      [ $# -ge 2 ] || { red "usage: novak instance name SERVICE INSTANCE [NAME...]"; exit 1; }
+    name|org) local sub="$1"; shift
+      [ $# -ge 2 ] || { red "usage: novak instance $sub SERVICE INSTANCE [VALUE...]"; exit 1; }
       local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
-      NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/instances.py" name "$@" || exit $?
+      NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/instances.py" "$sub" "$@" || exit $?
       echo; dim "Run 'novak up' so the gateway and the console show it." ;;
-    *) red "usage: novak instance name SERVICE INSTANCE [NAME...]"; exit 1 ;;
+    *) red "usage: novak instance name|org SERVICE INSTANCE [VALUE...]"; exit 1 ;;
   esac
 }
 

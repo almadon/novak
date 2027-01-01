@@ -4366,6 +4366,9 @@ instance, beside `instance` and `url`. `novak add` asks for it once, when an ins
 `novak secret list`, the gateway's `/admin/tools` and the console's Tools page. The name is plain text, at most 60
 characters.
 
+An optional `org` (which organisation the instance belongs to) was added the same way, with `novak instance org`. It is
+a label only: it does not grant or restrict access.
+
 ### Why
 
 "Instance 1" says nothing about which server it is, and the address is the MCP endpoint, not a name. The id has to stay a

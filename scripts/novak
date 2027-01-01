@@ -22,6 +22,8 @@
 #   novak config set KEY VAL  edit .env in place, preserving comments
 #   novak config check        report .env lines that would be misread
 #   novak config tidy         rewrite .env in .env.example's order, each comment once
+#   novak config prune [--keep N]
+#                             remove all but the newest N (5) timestamped .env and secrets.env backups
 #   novak secret set KEY      store a secret (prompts, no echo). macOS Keychain,
 #                             or a real .env value on Linux — no OS keychain
 #                             there; see scripts/lib/secrets.sh
@@ -240,7 +242,16 @@ cmd_config() {
       else red "$ENV_FILE:"; printf '%s\n' "$problems" | sed 's/^/  /'; exit 1; fi
       ;;
     tidy) envfile tidy || exit 1 ;;
-    *) red "unknown: novak config $1"; dim "  novak config [list | get KEY | set KEY VALUE | check | tidy]"; exit 1 ;;
+    prune)
+      local keep=5
+      if [ "${2:-}" = "--keep" ]; then keep="${3:-}"; [[ "$keep" =~ ^[0-9]+$ ]] || { red "usage: novak config prune [--keep N]"; exit 1; }
+      elif [ -n "${2:-}" ]; then red "usage: novak config prune [--keep N]"; exit 1; fi
+      local n; n="$(prune_backups "$keep")" || exit 1
+      if [ "$n" -eq 0 ]; then grn "Nothing to remove (keeping the newest $keep of each)."; else grn "Removed $n old backup(s); kept the newest $keep of each."; fi
+      local named; named="$(find "$(dirname "$ENV_FILE")" -maxdepth 1 -type f \( -name '.env.bak-*' -o -name '.env.before-*' -o -name 'secrets.env.bak-*' \) | grep -v -E '\.bak-[0-9]{8}-[0-9]{6}$' | wc -l | tr -d ' ')"
+      [ "$named" -eq 0 ] || dim "  $named backup(s) with a name someone chose were left alone (ls -a $(dirname "$ENV_FILE")/.env.*)."
+      ;;
+    *) red "unknown: novak config $1"; dim "  novak config [list | get KEY | set KEY VALUE | check | tidy | prune [--keep N]]"; exit 1 ;;
   esac
 }
 
@@ -603,6 +614,23 @@ envfile() {
   python3 "${args[@]}"
 }
 
+# Keep the newest N timestamped backups of .env and secrets.env (.env.bak-YYYYMMDD-HHMMSS) and remove the
+# older ones. Only that exact pattern is touched: a backup with a name someone chose (.env.bak-before-x,
+# .env.before-tidy) is never removed here. Prints how many it removed. secrets.env backups hold real secrets,
+# so leaving them to pile up is the risk this limits.
+prune_backups() {
+  local keep="${1:-5}" base f n=0 dir
+  [[ "$keep" =~ ^[0-9]+$ ]] || { red "keep must be a number"; return 1; }
+  for base in "$ENV_FILE" "$(secrets_file)"; do
+    dir="$(dirname "$base")"
+    while IFS= read -r f; do
+      [ -n "$f" ] || continue
+      rm -f -- "$f" && n=$((n + 1))
+    done < <(find "$dir" -maxdepth 1 -type f -name "$(basename "$base").bak-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]" | sort -r | tail -n +$((keep + 1)))
+  done
+  echo "$n"
+}
+
 # Exists because `novak config set` only accepts keys already present in .env —
 # so a setting the repo added is unreachable until the file gains the line, and
 # hand-editing .env is exactly the interface this CLI was written to replace.
@@ -621,6 +649,7 @@ drift_adopt() {
     grn "  Nothing to adopt — every setting the repo defines is already here."
     return 0
   fi
+  prune_backups 5 >/dev/null || true
   grn "  Added to $ENV_FILE:"
   printf '    %s\n' $added
   echo

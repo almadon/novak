@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: `novak config prune` keeps the newest five timestamped backups of `.env` and `secrets.env` and removes the rest; `novak adopt` runs it after changing `.env`. Backups with a chosen name are left alone.
 - **Added**: a friendly name for an instance (`instance_name`): `novak instance name tududi 1 Family tasks`, asked once by `novak add`, shown by `novak instances`, `novak secret list` and the console's Tools page (decision #111).
 - **Changed**: `novak drift --adopt` is gone; `novak adopt --no-pull` does the settings-only step, and `novak adopt` also pulls. `drift` now only reports. `docs/cli.md` says which of up, update, adopt and drift to use when.
 - **Fixed**: `novak drift` and the Overview page no longer call a setting a leftover when `.env.example` offers it commented out, and `novak config tidy` writes such a setting in its section instead of the end block. `docs/cli.md` now documents `config check` and `config tidy`.

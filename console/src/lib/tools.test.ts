@@ -12,7 +12,7 @@ test("entries are read into known shapes and junk is dropped", () => {
 });
 
 test("attention flags", () => {
-  const base = { name: "x", kind: "external", user: "", hasCredential: true, people: ["a"], household: false, roles: [], calls: 10, errors: 0, last: 1 };
+  const base = { name: "x", kind: "external", user: "", instanceName: "", hasCredential: true, people: ["a"], household: false, roles: [], calls: 10, errors: 0, last: 1 };
   assert.equal(needsAttention(base), "");
   assert.equal(needsAttention({ ...base, calls: 0 }), "unused this week");
   assert.equal(needsAttention({ ...base, errors: 6 }), "mostly failing");
@@ -21,4 +21,10 @@ test("attention flags", () => {
 
 test("without a key it asks nothing", async () => {
   assert.deepEqual(await fetchTools({}, (() => { throw new Error("called"); }) as unknown as typeof fetch), { state: "unconfigured" });
+});
+
+test("the instance name comes through, trimmed to a safe length", () => {
+  const p = parseTools({ entries: [{ name: "a", instance_name: "Family tasks" }, { name: "b", instance_name: 5 }] });
+  assert.equal(p.entries[0].instanceName, "Family tasks");
+  assert.equal(p.entries[1].instanceName, "");
 });

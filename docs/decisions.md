@@ -4351,3 +4351,33 @@ Home Assistant's synced persona is not checked here (needs its own token).
 
 Wanting the console to adopt a repo change: that would be one more fixed host action (#105).
 
+---
+
+## 111. A friendly name for an instance
+
+**Date:** 2026-12-31. Builds on the service / instance / user naming of entries.
+
+### What was decided
+
+An instance (which server an account is on) can have a friendly name, stored as `instance_name` on each entry of that
+instance, beside `instance` and `url`. `novak add` asks for it once, when an instance is first created, and reuses it;
+`novak instance name SERVICE INSTANCE [NAME...]` sets or clears it for every entry of the instance by editing the text
+(comments survive, the old file is kept, a registry that no longer loads is put back). It is shown by `novak instances`,
+`novak secret list`, the gateway's `/admin/tools` and the console's Tools page. The name is plain text, at most 60
+characters.
+
+### Why
+
+"Instance 1" says nothing about which server it is, and the address is the MCP endpoint, not a name. The id has to stay a
+stable token: it is in credential variable names, entry names and people's lists, so the name is a separate field.
+
+### What it costs
+
+The name is repeated on each entry of the instance, as the address already is, so the command exists to keep the copies
+equal; editing one by hand can make them differ (the first one found is used). It is not shown in the phone approval text.
+
+### What would make it worth revisiting
+
+Instances gaining more than a name (a web address different from the MCP one, a description): then a small table of
+instances, separate from the entries, is worth having.
+

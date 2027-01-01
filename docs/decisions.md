@@ -4344,7 +4344,7 @@ Overview page shows what differs, in sentences, and says "None" otherwise.
 ### What it costs
 
 It is the file-comparing part of `novak drift` only, written again in Python. The shell command remains the full report and
-the only way to adopt a change (`novak drift --adopt`); the two can disagree on an edge case until the shell one is retired.
+the only way to adopt a change (`novak adopt`); the two can disagree on an edge case until the shell one is retired.
 Home Assistant's synced persona is not checked here (needs its own token).
 
 ### What would make it worth revisiting

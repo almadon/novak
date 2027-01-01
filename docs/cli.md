@@ -21,6 +21,23 @@ Run with no arguments and it opens an interactive menu instead of printing
 still works exactly as shown when typed directly; the menu is a second way
 in, not a replacement for scripting against these.
 
+## Which command when (up, update, adopt, drift)
+
+`update` is not a fourth way of doing the same thing; it is the other three in
+a row.
+
+| Command | Files | Images | Containers | Changes anything |
+|---|---|---|---|---|
+| `novak drift` | reads | no | no | no, it only reports |
+| `novak adopt` | `git pull`, new settings added to `.env` | no | no | files only |
+| `novak up` | reads `.env` and the registry | never pulls | creates, recreates, starts | yes |
+| `novak update` | as `adopt` | pulls what the checkout pins | as `up` | yes, everything |
+
+- **Routine upgrade after a PR merges:** `novak update`. Nothing else is needed.
+- **You edited `.env` or set a secret:** `novak up`. It applies what is already on disk.
+- **You want the repo's files but no restart:** `novak adopt` (or `novak adopt --no-pull` for only the new settings).
+- **You wonder what is out of step:** `novak drift`.
+
 ## Unraid (decision #35)
 
 Every command in this reference works the same way on Unraid, including
@@ -71,7 +88,8 @@ works identically on both platforms.
 | `novak secret verify` | do they read back unattended, or would a prompt hang boot? |
 | `novak secret show KEY` | print one, for pasting into a client |
 | `novak up` | apply config and start |
-| `novak update [SERVICE...]` | adopt (pull the checkout and add new settings), pull the images it pins, recreate what changed; `--no-adopt` skips the git step |
+| `novak adopt [--no-pull]` | `git pull --ff-only`, then add the settings the repo has added to `.env` (never changing one you set). `--no-pull` does only the settings. Touches files, not containers |
+| `novak update [SERVICE...]` | `adopt`, then pull the images the checkout pins, then `up`; `--no-adopt` skips the first step |
 | `novak down` | stop, keep data |
 | `novak restart [SERVICE]` | restart everything, or one service |
 | `novak logs [SERVICE]` | follow logs |
@@ -572,12 +590,14 @@ Compares settings against `.env.example` and the deployed registry against the
 repo's, and prints what differs.
 
 ```bash
-novak drift --adopt
+novak adopt --no-pull
 ```
 
 Copies settings the repo has added into your `.env`, with the comments that
 explain them, and **never touches a value already set** (it backs the file up
-first regardless). `novak config set` and `novak secret set` accept a name the checkout has
+first regardless). `novak drift` only reports; this is the command that acts
+on what it reports. (`novak drift --adopt` used to do this and now points here.)
+`novak config set` and `novak secret set` also accept a name the checkout has
 not listed yet, with a warning, and only refuse a name that cannot be an
 environment variable. So a setting the repo added is reachable before the
 file gains the line:
@@ -586,8 +606,6 @@ file gains the line:
 $ novak config set OWUI_OIDC_ISSUER https://...
 'OWUI_OIDC_ISSUER' is not in .env yet; adding it.
 ```
-
-`--adopt` still adds every missing line, with its comments, in one go.
 
 Adopting only adds the lines. Values stay at the repo's defaults until you set
 them, and any secrets among them still need `novak secret set`. `novak status` shows a one-line pointer when

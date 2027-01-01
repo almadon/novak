@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Changed**: `novak drift --adopt` is gone; `novak adopt --no-pull` does the settings-only step, and `novak adopt` also pulls. `drift` now only reports. `docs/cli.md` says which of up, update, adopt and drift to use when.
 - **Changed**: `novak secret set` and `novak config set` no longer refuse a name this checkout has not listed; they warn and store it, and only refuse a name that is not a valid variable name.
 - **Added**: the Overview page shows where the deployment differs from the repo (setting names, tool entries, persona warnings; names only), from the host's overview report (decision #110).
 - **Fixed**: the last console pin bump also overwrote Open WebUI's image digest, so `novak update` could not pull it. Open WebUI is back on its own digest and the console is on the build with Overview and Access.

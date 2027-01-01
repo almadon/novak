@@ -118,7 +118,7 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
             used = gw.audit.by_entry(now - 7 * 86400)
             people = gw.dir.people.values()
             entries = [{
-                "name": e.name, "kind": e.kind, "user": e.user or "", "instance_name": e.instance_name or "", "org": e.org or "",
+                "name": e.name, "kind": e.kind, "user": e.user or "", "instance_name": e.instance_name or "", "org": e.org or "", "service": e.service or "", "instance": e.instance or "",
                 "has_credential": bool(e.token_env),
                 "people": sorted(p.name for p in people if e.name in p.entries),
                 "household": e.name in gw.dir.household_entries,

@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -82,6 +83,36 @@ def persona_drift(project: str, run=subprocess.run) -> int | None:
     return ((r.stdout or "") + (getattr(r, "stderr", "") or "")).count("PERSONA_DRIFT")
 
 
+STORAGE_PLACES = (("novak", "NOVAK_HOME"), ("hermes", "HERMES_DATA_DIR"), ("keyhole", "KEYHOLE_DATA_DIR"),
+                  ("models", "KEYHOLE_MODELS_DIR"), ("hindsight", "HINDSIGHT_DATA_DIR"), ("open-webui", "OWUI_DATA_DIR"))
+
+
+def _mount_name(path: Path) -> str:
+    """The folder name of the mount a path sits on (snapcache for /mnt/snapcache/...), never the path itself."""
+    p = path.resolve()
+    while not os.path.ismount(p) and p != p.parent:
+        p = p.parent
+    return p.name or "root"
+
+
+def storage(env, home: Path) -> list[dict]:
+    """How full each disk is that holds Novak's folders, and which of them. Sizes and the mount's name only."""
+    disks: dict[int, dict] = {}
+    for label, var in STORAGE_PLACES:
+        raw = str(home) if var == "NOVAK_HOME" else env.get(var)
+        if not raw or not Path(raw).exists():
+            continue
+        try:
+            path = Path(raw)
+            dev = path.stat().st_dev
+            use = shutil.disk_usage(path)
+        except OSError:
+            continue
+        d = disks.setdefault(dev, {"disk": _mount_name(path), "used": use.used, "total": use.total, "holds": []})
+        d["holds"].append(label)
+    return sorted(disks.values(), key=lambda d: d["disk"])
+
+
 def collect(env, run=subprocess.run, clock=time.time) -> dict:
     project = env.get("COMPOSE_PROJECT_NAME") or "novak"
     problems = []
@@ -97,7 +128,7 @@ def collect(env, run=subprocess.run, clock=time.time) -> dict:
     home = Path(env.get("NOVAK_HOME") or Path.home() / ".novak")
     repo = Path(__file__).resolve().parent.parent
     return {"at": int(clock()), "project": project, "services": rows, "not_ok": bad, "problems": problems,
-            "drift": {**drift(repo, home), "persona_warnings": persona_drift(project, run)}}
+            "storage": storage(env, home), "drift": {**drift(repo, home), "persona_warnings": persona_drift(project, run)}}
 
 
 def write(report: dict, home: Path) -> Path:

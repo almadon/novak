@@ -4,7 +4,7 @@
  * credentials ever arrive. No imports from "@/…" so the node test runner can load this file directly.
  */
 export interface ToolEntry {
-  name: string; kind: string; user: string; instanceName: string; org: string; hasCredential: boolean; people: string[]; household: boolean;
+  name: string; kind: string; user: string; instanceName: string; org: string; service: string; instance: string; hasCredential: boolean; people: string[]; household: boolean;
   roles: string[]; calls: number; errors: number; last: number | null;
 }
 export type ToolsResult = { state: "ok"; now: number; days: number; entries: ToolEntry[] } | { state: "unconfigured" } | { state: "down"; reason: string };
@@ -22,7 +22,7 @@ export function parseTools(raw: unknown): { now: number; days: number; entries: 
     entries: list.map((v) => {
       const e = obj(v);
       return {
-        name: str(e.name), kind: str(e.kind, 20), user: str(e.user), instanceName: str(e.instance_name, 60), org: str(e.org, 60), hasCredential: e.has_credential === true,
+        name: str(e.name), kind: str(e.kind, 20), user: str(e.user), instanceName: str(e.instance_name, 60), org: str(e.org, 60), service: str(e.service, 30), instance: str(e.instance, 30), hasCredential: e.has_credential === true,
         people: strs(e.people), household: e.household === true, roles: strs(e.roles),
         calls: num(e.calls), errors: num(e.errors), last: typeof e.last === "number" ? e.last : null,
       };
@@ -52,4 +52,26 @@ export function needsAttention(e: ToolEntry): string {
   if (e.calls === 0) return "unused this week";
   if (e.errors > 0 && e.errors * 2 >= e.calls) return "mostly failing";
   return "";
+}
+
+export interface ToolGroup { key: string; title: string; org: string; entries: ToolEntry[] }
+
+/**
+ * Entries grouped by the server they are an account on ("tududi", "Family tasks", org acme), so two servers of one service
+ * are told apart and each shows its accounts together. Entries with no service/instance go last in one group.
+ */
+export function groupTools(entries: ToolEntry[]): ToolGroup[] {
+  const groups = new Map<string, ToolGroup>();
+  for (const e of entries) {
+    const key = e.service && e.instance ? `${e.service}\u0000${e.instance}` : "";
+    let g = groups.get(key);
+    if (!g) {
+      const title = key ? `${e.service} ${e.instanceName || `instance ${e.instance}`}` : "Everything else";
+      g = { key, title, org: "", entries: [] };
+      groups.set(key, g);
+    }
+    if (!g.org && e.org) g.org = e.org;
+    g.entries.push(e);
+  }
+  return [...groups.values()].sort((a, b) => (a.key === "" ? 1 : b.key === "" ? -1 : a.title.localeCompare(b.title)));
 }

@@ -3,7 +3,7 @@
  * the helper runs), the rest from the gateway itself (decision #108). Read-only. Admins only.
  */
 import { requireAdmin, AuthzError } from "@/lib/authz";
-import { driftLines, fetchOverview, headline, serviceStatus } from "@/lib/overview";
+import { diskLine, driftLines, fetchOverview, headline, serviceStatus } from "@/lib/overview";
 import { ago } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +38,22 @@ export default async function OverviewPage() {
                       <li key={s.name} className="row">
                         <span><strong>{s.name}</strong> <span className="meta">{s.image}, {s.up}</span></span>
                         <span className={`pill ${st.ok ? "approved" : "denied"}`}>{st.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+            <section className="stack" aria-labelledby="storage">
+              <h2 id="storage">Storage</h2>
+              {o.storage.length === 0 ? <p className="meta">Not reported yet.</p> : (
+                <ul className="list">
+                  {o.storage.map((d) => {
+                    const l = diskLine(d);
+                    return (
+                      <li key={d.disk} className="row">
+                        <span><strong>{d.disk}</strong> <span className="meta">holds {d.holds.join(", ")}</span></span>
+                        <span className={`pill ${l.warn ? "denied" : ""}`}>{l.text}</span>
                       </li>
                     );
                   })}

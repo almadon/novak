@@ -43,6 +43,8 @@ class Entry:
     user: str | None = None        # whose account the credential is, when the entry says
     instance_name: str | None = None   # a friendly name for the server the entry is an account on
     org: str | None = None             # the organisation that server belongs to
+    service: str | None = None         # which kind of server (tududi, outline), when the entry says
+    instance: str | None = None        # which server of that kind (1, 2 or a short name)
 
     @property
     def alias(self) -> str:        # tool-name prefix: hindsight-alice -> hindsight_alice
@@ -136,9 +138,9 @@ def build_entries(registry: dict) -> dict[str, Entry]:
             url, url_env = e.get("url") or "", e.get("url_env")
             if not (url or url_env) or "EDIT-ME" in url:
                 continue
-            out[e["name"]] = Entry(e["name"], url, e.get("auth"), "external", url_env, e.get("user"), e.get("instance_name"), e.get("org"))
+            out[e["name"]] = Entry(e["name"], url, e.get("auth"), "external", url_env, e.get("user"), e.get("instance_name"), e.get("org"), e.get("service"), str(e["instance"]) if e.get("instance") is not None else None)
         else:  # a container the reconciler runs, reachable by service name
-            out[e["name"]] = Entry(e["name"], f"http://{e['name']}-mcp:8000/mcp", None, "container", None, e.get("user"), e.get("instance_name"), e.get("org"))
+            out[e["name"]] = Entry(e["name"], f"http://{e['name']}-mcp:8000/mcp", None, "container", None, e.get("user"), e.get("instance_name"), e.get("org"), e.get("service"), str(e["instance"]) if e.get("instance") is not None else None)
     return out
 
 

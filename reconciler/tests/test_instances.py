@@ -171,6 +171,47 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class InstanceNameTests(unittest.TestCase):
+    def test_the_name_is_asked_once_and_reused_by_the_next_account(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "instance=1", "--set", "instance_name=Family tasks",
+              "--set", "url=https://t.example/api/mcp", "--yes")
+        h.run("add", "--kind", "tududi", "--name", "bob", "--set", "instance=1", "--yes")
+        e = h.entries()
+        self.assertEqual((e["tududi-1-alice"]["instance_name"], e["tududi-1-bob"]["instance_name"]), ("Family tasks",) * 2)
+        self.assertIn('alice\'s tududi account on Family tasks (instance 1) (t.example)', h.run("describe", "TUDUDI_1_ALICE_API_TOKEN").stdout)
+        self.assertIn('instance 1  "Family tasks"  https://t.example/api/mcp', h.run("list").stderr)
+
+    def test_no_name_is_fine(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        self.assertNotIn("instance_name", h.entries()["tududi-1-alice"])
+
+    def test_name_sets_every_entry_of_the_instance_and_clears_it_and_keeps_comments(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        h.run("add", "--kind", "tududi", "--name", "bob", "--yes")
+        h.run("add", "--kind", "tududi", "--name", "sam", "--set", "instance=2", "--set", "url=https://u.example/api/mcp", "--yes")
+        comments = h.reg.read_text().count("#")
+        r = h.run("name", "tududi", "1", "Family", "tasks")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        e = h.entries()
+        self.assertEqual((e["tududi-1-alice"]["instance_name"], e["tududi-1-bob"]["instance_name"]), ("Family tasks",) * 2)
+        self.assertNotIn("instance_name", e["tududi-2-sam"])
+        self.assertEqual(h.reg.read_text().count("#"), comments)
+        h.run("name", "tududi", "1", "Renamed")
+        self.assertEqual(h.entries()["tududi-1-bob"]["instance_name"], "Renamed")
+        self.assertEqual(h.reg.read_text().count("instance_name"), 2)
+        h.run("name", "tududi", "1")
+        self.assertNotIn("instance_name", h.reg.read_text())
+
+    def test_name_refuses_an_unknown_instance_and_a_long_name(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        self.assertNotEqual(h.run("name", "tududi", "9", "x").returncode, 0)
+        self.assertNotEqual(h.run("name", "tududi", "1", "x" * 61).returncode, 0)
+
+
 class DescribeTests(unittest.TestCase):
     def test_describes_registry_credentials(self):
         h = Home(self)

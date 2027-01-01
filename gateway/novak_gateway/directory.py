@@ -41,6 +41,7 @@ class Entry:
     kind: str                      # external | container
     url_env: str | None = None     # the address is a secret, held in this variable
     user: str | None = None        # whose account the credential is, when the entry says
+    instance_name: str | None = None   # a friendly name for the server the entry is an account on
 
     @property
     def alias(self) -> str:        # tool-name prefix: hindsight-alice -> hindsight_alice
@@ -134,9 +135,9 @@ def build_entries(registry: dict) -> dict[str, Entry]:
             url, url_env = e.get("url") or "", e.get("url_env")
             if not (url or url_env) or "EDIT-ME" in url:
                 continue
-            out[e["name"]] = Entry(e["name"], url, e.get("auth"), "external", url_env, e.get("user"))
+            out[e["name"]] = Entry(e["name"], url, e.get("auth"), "external", url_env, e.get("user"), e.get("instance_name"))
         else:  # a container the reconciler runs, reachable by service name
-            out[e["name"]] = Entry(e["name"], f"http://{e['name']}-mcp:8000/mcp", None, "container", None, e.get("user"))
+            out[e["name"]] = Entry(e["name"], f"http://{e['name']}-mcp:8000/mcp", None, "container", None, e.get("user"), e.get("instance_name"))
     return out
 
 

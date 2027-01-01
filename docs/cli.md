@@ -106,6 +106,7 @@ works identically on both platforms.
 | `novak registry` | what the reconciler thinks it should start |
 | `novak add [KIND] [NAME]` | add another account or instance of an integration (see "More than one of anything" below) |
 | `novak instances` | which instance of each service is which, and whose accounts are on it |
+| `novak instance name SERVICE INSTANCE [NAME...]` | give an instance a friendly name (`novak instance name tududi 1 Family tasks`); no name clears it. Set on every entry of that instance; `novak up` makes the gateway and console show it |
 | `novak rename OLD NEW` | rename a registry entry everywhere it is named and move its credential |
 | `novak actions [run\|watch\|start\|stop\|status]` | the host helper that does the console's approved requests ([gateway.md](gateway.md#asking-the-host-to-act-the-consoles-write-path)) |
 | `novak clients [report\|show]` | what Hermes and Open WebUI have installed and enabled, flagging what `registry/clients.yaml` does not list; the console's Clients page shows it |
@@ -193,6 +194,12 @@ account on instance 1 (tui.example.com)"). The entry also records `service`,
 `instance` and `user` as fields, and the gateway refuses to list an account entry for
 anyone but its user. A Hindsight bank is the one exception: its credential is the
 shared tenant key, so it is just `hindsight-<person>`.
+
+An instance can also have a **friendly name**, because "instance 1" does not say which server it is. It is stored as
+`instance_name` on each of the instance's entries (the address is stored the same way), asked for once by `novak add`
+and changed for the whole instance with `novak instance name`. `novak instances`, `novak secret list`, the console's
+Tools page and the gateway's `/admin/tools` show it. It never appears in an entry or credential name, so setting or
+changing it breaks nothing.
 
 Entries made before this scheme (`tududi-tui`, `outline-everything`) keep working.
 `novak rename OLD NEW --auth NEWVAR --service tududi --instance 1 --user alice`

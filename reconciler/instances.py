@@ -11,12 +11,14 @@ file back if the registry no longer loads. It never reads or prints a secret:
 it reports which variable names still need a value, and `novak` asks for them.
 
   instances.py add [--kind K] [--name N] [--set field=value ...] [--yes]
+  instances.py name SERVICE INSTANCE [NAME...]   a friendly name for an instance (none clears it)
   instances.py kinds
   instances.py secret-vars       names that hold credentials, from the registry
 """
 import argparse
 import datetime
 import getpass
+import json
 import os
 import re
 import shutil
@@ -142,6 +144,71 @@ def next_instance(known):
     return str(n)
 
 
+def instance_name_of(entries, service, instance):
+    """The friendly name an instance has been given, or ''. It is stored on each entry of the instance
+    (like its address), so any one of them will do."""
+    for e in entries:
+        svc, inst, _ = service_of(e)
+        if (svc, inst) == (service, instance) and e.get("instance_name"):
+            return str(e["instance_name"])
+    return ""
+
+
+def instance_name_field(a, entries, service, inst, yes):
+    """{'instance_name': ...} for a new entry: the name the instance already has, else ask once. Optional."""
+    have = instance_name_of(entries, service, inst)
+    if have:
+        return {"instance_name": have}
+    given = ask(a, "instance_name", f"A friendly name for this {service} instance, e.g. Family tasks (optional)", "", yes)
+    return {"instance_name": given} if given else {}
+
+
+def clean_name(text: str) -> str:
+    text = " ".join(text.split())
+    if len(text) > 60 or any(c in text for c in "\n\r\t") or not all(c.isprintable() for c in text):
+        raise Abort("a friendly name is plain text of at most 60 characters")
+    return text
+
+
+def cmd_name(args) -> int:
+    """Set (or clear) the friendly name on every entry of one instance, editing the text so comments survive."""
+    name = clean_name(" ".join(args.name))
+    entries = load_entries()
+    names = [e["name"] for e in entries if service_of(e)[:2] == (args.service, args.instance)]
+    if not names:
+        raise Abort(f"no entries for {args.service} instance {args.instance}; 'novak instances' lists them")
+    lines = REGISTRY.read_text().splitlines(True)
+    for entry_name in names:
+        pat = re.compile(rf"^(\s*)- name: {re.escape(entry_name)}\s*$")
+        start = next((i for i, l in enumerate(lines) if pat.match(l)), None)
+        if start is None:
+            raise Abort(f"could not find the block for {entry_name} in {REGISTRY.name}")
+        ind = len(pat.match(lines[start]).group(1))
+        f = " " * (ind + 2)
+        end = len(lines)
+        for j in range(start + 1, len(lines)):
+            l = lines[j]
+            if re.match(rf"^\s{{{ind}}}- ", l) or (l.strip() and not l.lstrip().startswith("#") and len(l) - len(l.lstrip()) <= ind):
+                end = j
+                break
+        block = [l for l in lines[start:end] if not re.match(rf"^{f}instance_name: ", l)]
+        if name:
+            at = next((i for i, l in enumerate(block) if re.match(rf"^{f}instance: ", l)), 0) + 1
+            block.insert(at, f"{f}instance_name: {json.dumps(name, ensure_ascii=False)}\n")
+        lines[start:end] = block
+    backup = REGISTRY.with_name(f"{REGISTRY.name}.bak-{datetime.datetime.now():%Y%m%d-%H%M%S}")
+    shutil.copy2(REGISTRY, backup)
+    REGISTRY.write_text("".join(lines))
+    problem = validate(REGISTRY)
+    if problem:
+        shutil.copy2(backup, REGISTRY)
+        print(f"The registry did not validate, so it was put back:\n{problem}", file=sys.stderr)
+        return 1
+    what = f"named {name!r}" if name else "left without a name"
+    print(f"{args.service} instance {args.instance} is now {what} on {len(names)} entr{'y' if len(names) == 1 else 'ies'} (backup: {backup.name}).", file=sys.stderr)
+    return 0
+
+
 def credential_var(service, instance, user, suffix):
     return "_".join(re.sub(r"[^A-Za-z0-9]", "_", p).upper() for p in (service, instance, user)) + "_" + suffix
 
@@ -171,7 +238,7 @@ def t_outline(a, entries, who, today, yes):
                                                 "MCP URL (e.g. https://wiki.example.com/mcp)", None)
     return dict(
         name=name, secrets=[token], config={},
-        entry={"name": name, "service": "outline", "instance": inst, "user": user, "kind": "external",
+        entry={"name": name, "service": "outline", "instance": inst, **instance_name_field(a, entries, "outline", inst, yes), "user": user, "kind": "external",
                "url": url, "auth": token, "enabled": True, "clients": ["open-webui"],
                "source": {"url": "https://github.com/outline/outline",
                           "license": "BSL 1.1 (check before any commercial use)"},
@@ -188,7 +255,7 @@ def t_tududi(a, entries, who, today, yes):
            "has a trash before trusting deletes to be recoverable."]
     return dict(
         name=name, secrets=[token], config={},
-        entry={"name": name, "service": "tududi", "instance": inst, "user": user, "kind": "external",
+        entry={"name": name, "service": "tududi", "instance": inst, **instance_name_field(a, entries, "tududi", inst, yes), "user": user, "kind": "external",
                "url": url, "auth": token, "enabled": True, "clients": ["open-webui"],
                "source": {"url": "https://github.com/chrisvel/tududi", "license": "VERIFY"},
                "risk": risk_block("elevated", why, who, today)},
@@ -216,7 +283,7 @@ def t_vikunja(a, entries, who, today, yes):
     why = ["Vikunja has no trash or undo: a delete is permanent."]
     return dict(
         name=name, secrets=[token_var], config={url_var: url},
-        entry={"name": name, "service": "vikunja", "instance": inst, "user": user,
+        entry={"name": name, "service": "vikunja", "instance": inst, **instance_name_field(a, entries, "vikunja", inst, yes), "user": user,
                "image": image, "command": " ".join(str(command).split()), "port": port,
                "env": [f"VIKUNJA_URL={url_var}", f"VIKUNJA_API_TOKEN={token_var}"],
                "enabled": True, "clients": ["open-webui"],
@@ -406,7 +473,9 @@ def describe(var_name: str, path=None) -> str:
             svc, inst, user = service_of(e)
             if e.get("service") and user:
                 host = re.sub(r"^https?://([^/]+).*$", r"\1", e.get("url") or "")
-                users.append(f"{user}'s {svc} account on instance {inst}" + (f" ({host})" if host else ""))
+                nick = e.get("instance_name")
+                where = f"{nick} (instance {inst})" if nick else f"instance {inst}"
+                users.append(f"{user}'s {svc} account on {where}" + (f" ({host})" if host else ""))
             else:
                 users.append(f"{e['name']} (MCP endpoint)")
         elif e.get("url_env") == var_name:
@@ -418,7 +487,7 @@ def describe(var_name: str, path=None) -> str:
         return f"{m.group(2).lower()}'s read-only MailFlow token (instance {m.group(1)})"
     if not users:
         return ""
-    return users[0] if " account on instance " in users[0] else "used by " + ", ".join(users)
+    return users[0] if " account on " in users[0] else "used by " + ", ".join(users)
 
 
 def cmd_list(args) -> int:
@@ -436,7 +505,8 @@ def cmd_list(args) -> int:
         for inst, accounts in sorted(insts.items()):
             where = next((e.get("url") or f"env:{e.get('url_env')}" for e in entries
                           if service_of(e)[:2] == (svc, inst)), "")
-            print(f"  instance {inst}  {where}", file=sys.stderr)
+            nick = instance_name_of(entries, svc, inst)
+            print(f"  instance {inst}" + (f'  "{nick}"' if nick else "") + f"  {where}", file=sys.stderr)
             for user, name, enabled in accounts:
                 print(f"    {user:12} {name}{'' if enabled else '  (disabled)'}", file=sys.stderr)
     if other:
@@ -456,6 +526,10 @@ def main():
     add.add_argument("--accepted-by")
     add.add_argument("--yes", action="store_true", help="take defaults, accept risk prompts")
     add.add_argument("--dry-run", action="store_true")
+    nm = sub.add_parser("name", help="give an instance a friendly name (leave the name off to clear it)")
+    nm.add_argument("service")
+    nm.add_argument("instance")
+    nm.add_argument("name", nargs="*")
     sub.add_parser("kinds")
     sub.add_parser("list")
     sub.add_parser("secret-vars")
@@ -469,6 +543,8 @@ def main():
             return 0
         if args.cmd == "list":
             return cmd_list(args)
+        if args.cmd == "name":
+            return cmd_name(args)
         if args.cmd == "describe":
             print(describe(args.var))
             return 0

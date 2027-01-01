@@ -72,6 +72,18 @@ Then:
 Writing the entry by hand is the same as `novak add` without the checks: the schema is documented at the top of
 `registry/mcp-servers.yaml`. A risk level above `standard` has to be accepted with a reason; that record is the point.
 
+**Name an instance.** `tududi-1-alice` tells a program which server, but not a person. Give the server a friendly
+name once and it is shown wherever the instance is:
+
+```bash
+novak instance name tududi 1 Family tasks     # sets it on every entry of that instance; no name clears it
+novak instances                                # instance 1  "Family tasks"  https://tasks.example.com/api/mcp
+```
+
+`novak add` asks for it the first time an instance is created (optional) and reuses it for the next account. It is
+the `instance_name` field on each entry, beside `instance` (decision #111). The id never changes, so credentials
+and entries keep their names.
+
 **An unauthenticated or client-side tool.** If a client (Hermes, Open WebUI) should have a tool the gateway does not
 front, add it in the client and let [the Clients page](#declare-what-a-client-may-have) report it. Prefer the gateway
 route where there is one: it gives per-person credentials, the audit and the approval hold.

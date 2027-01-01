@@ -232,6 +232,16 @@ class AdminToolsTests(unittest.TestCase):
         row = next(e for e in self.get(w, ADMIN)["entries"] if e["name"] == "hindsight-alice")
         self.assertEqual(row["calls"], 1)
 
+    def test_carries_the_instance_name_when_the_registry_has_one(self):
+        w = world(self)
+        servers = yaml.safe_load((w.dir / "mcp-servers.yaml").read_text())["servers"]
+        next(x for x in servers if x["name"] == "hindsight-alice")["instance_name"] = "Family memory"
+        (w.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": servers}))
+        time.sleep(0.05)
+        rows = {e["name"]: e for e in self.get(w, ADMIN)["entries"]}
+        self.assertEqual(rows["hindsight-alice"]["instance_name"], "Family memory")
+        self.assertEqual(rows["hs-alice"]["instance_name"], "")
+
     def test_needs_the_admin_key(self):
         w = world(self)
         with self.assertRaises(urllib.error.HTTPError) as cm:

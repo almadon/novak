@@ -55,6 +55,8 @@
 #                             status | check | audit [person]
 #   novak instances           which instance of each service is which, and whose
 #                             account is on each (so an instance number means something)
+#   novak instance name SERVICE INSTANCE [NAME...]
+#                             a friendly name for an instance, shown by instances, secret list and the console
 #   novak rename OLD NEW [--auth VAR] [--service S --instance I --user U]
 #                             rename a registry entry everywhere it is named, and move
 #                             its credential to the new variable name
@@ -1071,6 +1073,19 @@ cmd_rename() {
   dim "Run 'novak up' so the gateway gets the new variable name."
 }
 
+# novak instance name SERVICE INSTANCE [NAME...]: a friendly name for an instance; no name clears it.
+cmd_instance() {
+  need_env
+  case "${1:-}" in
+    name) shift
+      [ $# -ge 2 ] || { red "usage: novak instance name SERVICE INSTANCE [NAME...]"; exit 1; }
+      local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
+      NOVAK_HOME="$NOVAK_HOME" "$py" "$REPO_DIR/reconciler/instances.py" name "$@" || exit $?
+      echo; dim "Run 'novak up' so the gateway and the console show it." ;;
+    *) red "usage: novak instance name SERVICE INSTANCE [NAME...]"; exit 1 ;;
+  esac
+}
+
 cmd_instances() {
   need_env
   local py="$NOVAK_HOME/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
@@ -1742,6 +1757,7 @@ case "${1:-menu}" in
   add)      shift; cmd_add "$@" ;;
   rename)   shift; cmd_rename "$@" ;;
   instances) cmd_instances ;;
+  instance)  shift; cmd_instance "$@" ;;
   person)   shift; cmd_person "$@" ;;
   gateway)  shift; cmd_gateway "$@" ;;
   key)      shift; cmd_key "$@" ;;

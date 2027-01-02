@@ -127,7 +127,7 @@ def make_server(gw, oidc, host="0.0.0.0", port=8000):
                 "errors": used.get(e.name, {}).get("errors", 0),
                 "last": used.get(e.name, {}).get("last"),
             } for e in sorted(gw.dir.entries.values(), key=lambda x: x.name)]
-            self._send(200, {"now": now, "days": 7, "entries": entries}, headers={"Cache-Control": "no-store"})
+            self._send(200, {"now": now, "days": 7, "entries": entries, "disabled": list(gw.dir.disabled)}, headers={"Cache-Control": "no-store"})
 
         def _admin_access(self):
             """Who exists, which keys have been issued for apps and what each role lets a key do (decision #107).

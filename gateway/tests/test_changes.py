@@ -1,4 +1,5 @@
 import json
+import os
 import time
 import unittest
 import urllib.error
@@ -215,6 +216,26 @@ class HostActionTests(unittest.TestCase):
         until(lambda: w.approvals.listing()["pending"])
         self.assertEqual(post(w, {"person": "alice", "action": "add_entry", "kind": "hindsight", "bank": "carol"})[0], 202)
 
+    def test_a_switch_names_a_real_entry_and_is_refused_while_someone_has_it(self):
+        w = self.world()
+        servers = yaml.safe_load((w.dir / "mcp-servers.yaml").read_text())["servers"]
+        servers.append({"name": "spare", "kind": "external", "url": "http://x.invalid/mcp", "enabled": False})
+        (w.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": servers}))
+        time.sleep(0.05)
+        os.utime(w.dir / "mcp-servers.yaml", (time.time() + 5, time.time() + 5))
+        ask = {"person": "alice", "action": "entry_enabled", "entry": "spare", "enabled": True}
+        self.assertEqual(post(w, ask)[0], 202)                       # a disabled entry can be switched on
+        pending = until(lambda: w.approvals.listing()["pending"])
+        self.assertEqual(pending[0]["tool"], "entry_enabled")
+        w.approvals.decide(pending[0]["id"], False)
+        for bad in ({**ask, "enabled": False},                       # already off
+                    {**ask, "entry": "nope"}, {**ask, "entry": "spare; id"}, {**ask, "enabled": "true"}, {**ask, "x": 1},
+                    {**ask, "entry": "hs-alice", "enabled": True}):  # already on
+            self.assertEqual(post(w, bad)[0], 400, bad)
+        code, body = post(w, {**ask, "entry": "hs-alice", "enabled": False})
+        self.assertEqual(code, 409)                                   # alice still has it
+        self.assertIn("take it away first", body["error"])
+
     def test_a_refresh_only_reads_so_it_asks_nobody(self):
         w = self.world()
         self.assertEqual(post(w, {"person": "alice", "action": "clients_report"})[0], 202)
@@ -267,6 +288,21 @@ class AdminToolsTests(unittest.TestCase):
         self.assertEqual(rows["hs-alice"]["instance_name"], "")
         self.assertEqual((rows["hindsight-alice"]["org"], rows["hs-alice"]["org"]), ("acme", ""))
         self.assertEqual((rows["hindsight-alice"]["service"], rows["hindsight-alice"]["instance"], rows["hs-alice"]["instance"]), ("hindsight", "1", ""))
+
+    def test_lists_entries_that_are_switched_off_by_name_only(self):
+        w = world(self)
+        servers = yaml.safe_load((w.dir / "mcp-servers.yaml").read_text())["servers"]
+        servers.append({"name": "spare", "kind": "external", "url": "http://private.invalid/x", "auth": "SPARE_TOKEN", "enabled": False,
+                        "service": "tududi", "instance": 3, "instance_name": "Spare", "org": "acme", "user": "alice"})
+        (w.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": servers}))
+        import os
+        os.utime(w.dir / "mcp-servers.yaml", (time.time() + 5, time.time() + 5))
+        data = self.get(w, ADMIN)
+        self.assertEqual(data["disabled"], [{"name": "spare", "kind": "external", "service": "tududi", "instance": "3",
+                                             "instance_name": "Spare", "org": "acme", "user": "alice"}])
+        self.assertNotIn("private.invalid", json.dumps(data))
+        self.assertNotIn("SPARE_TOKEN", json.dumps(data))
+        self.assertNotIn("spare", [e["name"] for e in data["entries"]])
 
     def test_needs_the_admin_key(self):
         w = world(self)

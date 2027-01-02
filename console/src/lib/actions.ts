@@ -12,6 +12,7 @@ export type HostAsk =
   | { action: "entry_access"; who: string; entry: string; grant: boolean }
   | { action: "add_entry"; kind: "hindsight"; bank: string; voice_safe: boolean }
   | { action: "add_entry"; kind: "outline" | "tududi"; user: string; instance: string; url?: string; instance_name?: string; org?: string }
+  | { action: "entry_enabled"; entry: string; enabled: boolean }
   | { action: "apply_registry" }
   | { action: "clients_report" };
 
@@ -49,6 +50,10 @@ export async function askHost(
       signal: AbortSignal.timeout(5000),
     });
     if (res.status === 202) return { ok: true, waitsForYes: ask.action !== "clients_report" };
+    if (res.status === 409) {                   // a refusal the gateway explains in a sentence (for example, someone still has the entry)
+      const body = (await res.json().catch(() => ({}))) as { error?: unknown };
+      if (typeof body.error === "string") return { ok: false, message: body.error.slice(0, 200) };
+    }
     return { ok: false, message: messages[res.status] ?? `The gateway answered ${res.status}.` };
   } catch {
     return { ok: false, message: "The gateway did not answer." };
@@ -102,6 +107,7 @@ export function describeRequest(r: HostRequest): string {
   if (r.action === "revoke_key") return `Revoke key ${r.params.id}`;
   if (r.action === "entry_access") return `${r.params.grant ? "Give" : "Take"} ${r.params.entry} ${r.params.grant ? "to" : "from"} ${r.params.who}`;
   if (r.action === "add_entry") return r.params.kind === "hindsight" ? `Add the memory bank ${r.params.bank}` : `Add ${r.params.user}'s ${r.params.kind} account (instance ${r.params.instance})`;
+  if (r.action === "entry_enabled") return `${r.params.enabled ? "Turn on" : "Turn off"} ${r.params.entry}`;
   if (r.action === "apply_registry") return "Apply the registry";
   if (r.action === "clients_report") return "Refresh the clients report";
   return r.action;

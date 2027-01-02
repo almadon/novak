@@ -12,6 +12,7 @@ it reports which variable names still need a value, and `novak` asks for them.
 
   instances.py add [--kind K] [--name N] [--set field=value ...] [--yes]
   instances.py name SERVICE INSTANCE [NAME...]   a friendly name for an instance (none clears it)
+  instances.py enable NAME | disable NAME        switch one registry entry on or off (the text is edited, comments survive)
   instances.py kinds
   instances.py secret-vars       names that hold credentials, from the registry
 """
@@ -234,6 +235,44 @@ def set_instance_field(args, field, what, done, cleared) -> int:
         return 1
     what = done.format(v=name) if name else cleared
     print(f"{args.service} instance {args.instance} is now {what} on {len(names)} entr{'y' if len(names) == 1 else 'ies'} (backup: {backup.name}).", file=sys.stderr)
+    return 0
+
+
+def cmd_enabled(args, value: bool) -> int:
+    """Switch one entry on or off by editing its `enabled:` line. The old file is kept and put back if the registry no longer loads."""
+    name = args.entry
+    if not NAME_RE.match(name) or not entry_for(load_entries(), name):
+        raise Abort(f"no entry called {name!r} in the registry")
+    lines = REGISTRY.read_text().splitlines(True)
+    pat = re.compile(rf"^(\s*)- name: {re.escape(name)}\s*$")
+    start = next((i for i, l in enumerate(lines) if pat.match(l)), None)
+    if start is None:
+        raise Abort(f"could not find the block for {name} in {REGISTRY.name}")
+    ind = len(pat.match(lines[start]).group(1))
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        l = lines[j]
+        if re.match(rf"^\s{{{ind}}}- ", l) or (l.strip() and not l.lstrip().startswith("#") and len(l) - len(l.lstrip()) <= ind):
+            end = j
+            break
+    field = re.compile(rf"^(\s{{{ind + 2}}}enabled:\s*)(true|false)(\s.*)?$")
+    at = next((i for i in range(start + 1, end) if field.match(lines[i].rstrip("\n"))), None)
+    if at is None:
+        raise Abort(f"{name} has no 'enabled: true/false' line to change")
+    m = field.match(lines[at].rstrip("\n"))
+    if (m.group(2) == "true") == value:
+        print(f"{name} is already {'on' if value else 'off'}.", file=sys.stderr)
+        return 0
+    lines[at] = f"{m.group(1)}{'true' if value else 'false'}{m.group(3) or ''}\n"
+    backup = REGISTRY.with_name(f"{REGISTRY.name}.bak-{datetime.datetime.now():%Y%m%d-%H%M%S}")
+    shutil.copy2(REGISTRY, backup)
+    REGISTRY.write_text("".join(lines))
+    problem = validate(REGISTRY)
+    if problem:
+        shutil.copy2(backup, REGISTRY)
+        print(f"The registry did not validate with {name} {'on' if value else 'off'}, so it was put back:\n{problem}", file=sys.stderr)
+        return 1
+    print(f"{name} is now {'on' if value else 'off'} (backup: {backup.name}). Apply it with: novak up", file=sys.stderr)
     return 0
 
 
@@ -565,6 +604,9 @@ def main():
     og.add_argument("service")
     og.add_argument("instance")
     og.add_argument("name", nargs="*")
+    for verb in ("enable", "disable"):
+        sw = sub.add_parser(verb, help=f"switch one registry entry {'on' if verb == 'enable' else 'off'}")
+        sw.add_argument("entry")
     sub.add_parser("kinds")
     sub.add_parser("list")
     sub.add_parser("secret-vars")
@@ -580,6 +622,8 @@ def main():
             return cmd_list(args)
         if args.cmd == "name":
             return cmd_name(args)
+        if args.cmd in ("enable", "disable"):
+            return cmd_enabled(args, args.cmd == "enable")
         if args.cmd == "org":
             return cmd_org(args)
         if args.cmd == "describe":

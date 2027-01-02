@@ -170,6 +170,43 @@ class HostActionTests(unittest.TestCase):
         for r in bad:
             self.assertEqual(self.result(r["id"])["status"], "failed", r)
 
+    def test_a_switch_edits_the_registry_then_applies_it(self):
+        host = FakeHost(self.tmp)
+        (self.tmp / "registry").mkdir()
+        (self.tmp / "registry" / "mcp-servers.yaml").write_text("servers: []")
+        self.drop(request("1000-abcdef40", "entry_enabled", {"entry": "brave-search", "enabled": False}))
+        ha.run_once(host, self.outbox)
+        self.assertEqual(host.added, [("disable", "brave-search")])
+        self.assertEqual(host.up, 1)
+        self.assertIn("off", self.result("1000-abcdef40")["message"])
+
+    def test_a_switch_that_cannot_be_applied_puts_the_registry_back(self):
+        host = FakeHost(self.tmp)
+        reg = self.tmp / "registry"
+        reg.mkdir()
+        (reg / "mcp-servers.yaml").write_text("original")
+        def edit(*args):
+            (reg / "mcp-servers.yaml").write_text("edited")
+            return "", ""
+        def boom():
+            raise ha.ActionError("novak up failed: x")
+        host.instances, host.novak_up = edit, boom
+        self.drop(request("1000-abcdef41", "entry_enabled", {"entry": "brave-search", "enabled": True}))
+        ha.run_once(host, self.outbox)
+        self.assertEqual((reg / "mcp-servers.yaml").read_text(), "original")
+        self.assertEqual(self.result("1000-abcdef41")["status"], "failed")
+
+    def test_a_malformed_switch_does_nothing(self):
+        host = FakeHost(self.tmp)
+        bad = [request("1000-abcdef42", "entry_enabled", {"entry": "x; id", "enabled": True}),
+               request("1000-abcdef43", "entry_enabled", {"entry": "x", "enabled": "true"}),
+               request("1000-abcdef44", "entry_enabled", {"entry": "x"})]
+        for r in bad:
+            self.drop(r)
+        ha.run_once(host, self.outbox)
+        self.assertFalse(hasattr(host, "added"))
+        self.assertEqual(host.up, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

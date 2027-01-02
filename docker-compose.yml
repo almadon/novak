@@ -647,7 +647,7 @@ services:
   # directories; the server refuses to start without the key file, so it is never open by accident.
   llamacpp:
     profiles: ["llamacpp"]
-    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:e8f0879397e12dc1e8d8c7d96cdff76fcbbe2b6ceb440572ed6d7450cfadba1d
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:fddcdb1b4979a21209dd87e4175900b2ebc636d84b8c1794603d6f751cdd4ca6
     container_name: "${LLAMACPP_CONTAINER_NAME:-novak-llamacpp}"
     restart: unless-stopped
     command: "--host 0.0.0.0 --port 8000 ${LLAMACPP_ARGS:---models-preset /models/models.ini --models-max 1}"
@@ -712,7 +712,7 @@ services:
   # Its key is made here on first start and shared with the proxy only, through the data folder.
   keyhole-engine:
     profiles: ["keyhole"]
-    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:e8f0879397e12dc1e8d8c7d96cdff76fcbbe2b6ceb440572ed6d7450cfadba1d
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:fddcdb1b4979a21209dd87e4175900b2ebc636d84b8c1794603d6f751cdd4ca6
     container_name: "${KEYHOLE_ENGINE_CONTAINER_NAME:-novak-keyhole-engine}"
     restart: unless-stopped
     init: true

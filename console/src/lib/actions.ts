@@ -10,6 +10,8 @@ export type HostAsk =
   | { action: "client_toolset"; client: "hermes"; platform: string; toolset: string; enabled: boolean }
   | { action: "revoke_key"; id: string }
   | { action: "entry_access"; who: string; entry: string; grant: boolean }
+  | { action: "add_entry"; kind: "hindsight"; bank: string; voice_safe: boolean }
+  | { action: "add_entry"; kind: "outline" | "tududi"; user: string; instance: string; url?: string; instance_name?: string; org?: string }
   | { action: "apply_registry" }
   | { action: "clients_report" };
 
@@ -99,6 +101,7 @@ export function describeRequest(r: HostRequest): string {
   if (r.action === "client_toolset") return `${r.params.enabled ? "Turn on" : "Turn off"} ${r.params.toolset} in ${r.params.client}`;
   if (r.action === "revoke_key") return `Revoke key ${r.params.id}`;
   if (r.action === "entry_access") return `${r.params.grant ? "Give" : "Take"} ${r.params.entry} ${r.params.grant ? "to" : "from"} ${r.params.who}`;
+  if (r.action === "add_entry") return r.params.kind === "hindsight" ? `Add the memory bank ${r.params.bank}` : `Add ${r.params.user}'s ${r.params.kind} account (instance ${r.params.instance})`;
   if (r.action === "apply_registry") return "Apply the registry";
   if (r.action === "clients_report") return "Refresh the clients report";
   return r.action;

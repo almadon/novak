@@ -4384,3 +4384,41 @@ equal; editing one by hand can make them differ (the first one found is used). I
 Instances gaining more than a name (a web address different from the MCP one, a description): then a small table of
 instances, separate from the entries, is worth having.
 
+---
+
+## 112. Adding entries from the console: a Catalog page and one more host action
+
+**Date:** 2027-01-01. Builds on #105 and #111.
+
+### What was decided
+
+The console's Catalog page (admins only) can ask for three kinds of entry: a person's Tududi account, a person's Outline
+account, and a Hindsight memory bank. It is one more fixed host action, `add_entry`. The gateway checks the parameters
+(a known person, a name of a-z, 0-9 and hyphens, an address of the form `https://host/path` only for a server the registry
+has not seen, plain text of at most 60 characters for a friendly name and organisation) and holds the request for the
+admin's yes on the phone. The host helper then runs `instances.py add` with those answers and `--yes`, with no input
+attached, so it cannot stop at a question. An account on a server the registry already has reuses that server's address,
+name and organisation; a new server needs an address.
+
+The credential is never handled: the entry is made, and the result under Requests says which variable to set with
+`novak secret set`, and the `novak person attach` to run. The entry does nothing until that is done and the registry is
+applied. Vikunja (which starts a container), Super Productivity and a generic MCP URL (a URL that may itself be a secret)
+stay `novak add` on the host; the page lists them with the command.
+
+### Why
+
+`novak add` already knows how to write a valid entry, roll back a registry that does not load and record who accepted the
+risk. The console should ask for the same thing, not grow a second writer. Tududi and a memory bank are `elevated` risk:
+the phone yes is the acceptance, and the host records the asking person as `accepted_by`.
+
+### What it costs
+
+The admin still has to set the credential on the host, so adding is two steps, not one. An address entered in the console
+travels through the gateway's outbox file and is shown under Requests (not in the phone text). A request for a name that
+exists only as a disabled registry entry passes the gateway and fails on the host, with the reason in the result.
+
+### What would make it worth revisiting
+
+Wanting to add a container kind from the console (then the port and image choices need their own checks), or a way to set
+a credential that never passes through the console or the gateway.
+

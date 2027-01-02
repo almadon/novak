@@ -16,6 +16,8 @@ Actions:
                    is read back, and the copy is put back if the read-back disagrees.
   apply_registry   `novak up`, so the running stack matches the registry files.
   clients_report   refresh the report the console's Clients page shows.
+  add_entry        `instances.py add` with answers the gateway already checked (a memory bank, or a person's
+                   Outline/Tududi account). Only the registry entry is made: the credential is set by hand on the host.
 """
 import argparse
 import json
@@ -63,13 +65,46 @@ def _check_access(p: dict) -> dict:
     return p
 
 
+NAME = r"[a-z0-9][a-z0-9-]{0,40}"
+URL = r"https?://[A-Za-z0-9.-]{1,120}(:[0-9]{1,5})?(/[A-Za-z0-9._~%/-]{0,100})?"
+
+
+def _plain(p: dict, field: str) -> str:
+    v = p.get(field, "")
+    if not isinstance(v, str) or len(v) > 60 or not all(c.isprintable() for c in v):
+        raise ActionError(f"{field} is plain text of at most 60 characters")
+    return " ".join(v.split())
+
+
+def _check_add(p: dict) -> dict:
+    kind = p.get("kind")
+    if kind == "hindsight":
+        if set(p) - {"kind", "bank", "voice_safe"} or not re.fullmatch(NAME, str(p.get("bank", ""))) or not isinstance(p.get("voice_safe", False), bool):
+            raise ActionError("not a memory bank")
+        return {"kind": kind, "bank": p["bank"], "voice_safe": p.get("voice_safe", False)}
+    if kind in ("outline", "tududi"):
+        if set(p) - {"kind", "user", "instance", "url", "instance_name", "org"} \
+                or not re.fullmatch(NAME, str(p.get("user", ""))) or not re.fullmatch(NAME, str(p.get("instance", ""))):
+            raise ActionError("not an account")
+        out = {"kind": kind, "user": p["user"], "instance": p["instance"]}
+        if "url" in p:
+            if not re.fullmatch(URL, str(p["url"])):
+                raise ActionError("not an address")
+            out["url"] = p["url"]
+        for f in ("instance_name", "org"):
+            if f in p and _plain(p, f):
+                out[f] = _plain(p, f)
+        return out
+    raise ActionError("not something this host adds")
+
+
 def _takes_none(p: dict) -> dict:
     if p:
         raise ActionError("takes no parameters")
     return {}
 
 
-ALLOWED = {"client_toolset": _check_toolset, "revoke_key": _check_revoke, "entry_access": _check_access, "apply_registry": _takes_none, "clients_report": _takes_none}
+ALLOWED = {"client_toolset": _check_toolset, "revoke_key": _check_revoke, "entry_access": _check_access, "apply_registry": _takes_none, "clients_report": _takes_none, "add_entry": _check_add}
 
 
 class Host:
@@ -114,6 +149,15 @@ class Host:
             raise ActionError(f"{name} {args[0]} failed: {text[-200:]}")
         return text[-200:]
 
+    def instances(self, *args) -> tuple:
+        """reconciler/instances.py with a fixed argument list (no shell, no prompts). (stdout, stderr), or ActionError."""
+        r = self._run([sys.executable, str(Path(__file__).resolve().parent / "instances.py"), *args], capture_output=True, text=True,
+                      timeout=120, stdin=subprocess.DEVNULL,
+                      env={**os.environ, **{k: v for k, v in self.env.items() if isinstance(v, str)}, "NOVAK_HOME": str(self.home)})
+        if r.returncode != 0:
+            raise ActionError(f"instances.py {args[0]} failed: {((r.stderr or '') + (r.stdout or '')).strip()[-250:]}")
+        return r.stdout or "", r.stderr or ""
+
     def report(self) -> str:
         env = dict(self.env)
         rc = clients_report.main([], env, self._run)
@@ -142,6 +186,23 @@ def do_toolset(host: Host, p: dict) -> str:
     return f"{p['toolset']} is now {'on' if p['enabled'] else 'off'} for {p['platform']} (new sessions; config copied to {backup.name})"
 
 
+def do_add(host: Host, p: dict, person: str) -> str:
+    """Add the registry entry. The credential is never handled here: the result says which variable to set by hand."""
+    if p["kind"] == "hindsight":
+        name, user = f"hindsight-{p['bank']}", ""
+        sets = {"bank": p["bank"], "voice_safe": "y" if p["voice_safe"] else "n"}
+    else:
+        name, user = f"{p['kind']}-{p['instance']}-{p['user']}", p["user"]
+        sets = {k: p[k] for k in ("user", "instance", "url", "instance_name", "org") if k in p}
+    args = ["add", "--kind", p["kind"], "--yes", "--accepted-by", person]
+    for k, v in sets.items():
+        args += ["--set", f"{k}={v}"]
+    out, _ = host.instances(*args)
+    secrets = next((l[len("SECRETS:"):].split() for l in out.splitlines() if l.startswith("SECRETS:")), [])
+    steps = [f"novak secret set {v}" for v in secrets] + ([f"novak person attach {user} {name}"] if user else [])
+    return f"Added {name} to the registry. Next, on the host: " + ("; ".join(steps) + "; " if steps else "") + "then apply the registry."
+
+
 def handle(host: Host, req: dict) -> str:
     action = req.get("action")
     check = ALLOWED.get(action)
@@ -156,6 +217,11 @@ def handle(host: Host, req: dict) -> str:
         return host.script("keys.py", "revoke", params["id"])
     if action == "entry_access":
         return host.script("people.py", "attach" if params["grant"] else "detach", params["who"], params["entry"])
+    if action == "add_entry":
+        person = str(req.get("person", ""))
+        if not re.fullmatch(NAME, person):
+            raise ActionError("no person named")
+        return do_add(host, params, person)
     if action == "apply_registry":
         return host.novak_up()
     return host.report()

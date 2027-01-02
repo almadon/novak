@@ -310,6 +310,13 @@ Then document it in [gateway.md](gateway.md) and add the new fact to the decisio
 helper restarts with the new code (`novak actions stop` then `start`). Check by asking for it from the console, saying yes on
 the phone, and reading the result under Requests.
 
+### Let the console add a new kind of entry
+
+The Catalog page offers the kinds in `ADDABLE` in `console/src/lib/catalog.ts`. A kind the console adds needs its template
+in `reconciler/instances.py` (`TEMPLATES`), its checks in `_add_entry` (gateway) and `_check_add` (host helper), and its
+fields in `buildAdd` and the form. Keep to kinds that need no credential in the request and no container: the rest belong
+in `HOST_ONLY` with their `novak add` command.
+
 ## Checks before any PR
 
 - The repo's tests: gateway, reconciler (`uv run -q --with pyyaml python -m unittest discover -s reconciler/tests`) and

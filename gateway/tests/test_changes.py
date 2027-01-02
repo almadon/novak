@@ -191,6 +191,30 @@ class HostActionTests(unittest.TestCase):
                     {"person": "alice", "action": "revoke_key", "id": "k-1; id"}):
             self.assertEqual(post(w, bad)[0], 400, bad)
 
+    def test_a_new_entry_is_checked_against_the_people_and_entries_it_touches(self):
+        w = self.world()
+        servers = yaml.safe_load((w.dir / "mcp-servers.yaml").read_text())["servers"]
+        next(x for x in servers if x["name"] == "hs-alice").update(service="tududi", instance=1)
+        (w.dir / "mcp-servers.yaml").write_text(yaml.safe_dump({"servers": servers}))
+        time.sleep(0.05)
+        acct = {"person": "alice", "action": "add_entry", "kind": "tududi", "user": "bob", "instance": "1"}
+        self.assertEqual(post(w, acct)[0], 202)                      # a server the registry knows: no address needed
+        pending = until(lambda: w.approvals.listing()["pending"])
+        self.assertEqual(pending[0]["tool"], "add_entry")
+        w.approvals.decide(pending[0]["id"], False)
+        new = {**acct, "instance": "2"}
+        for bad in ({**new},                                               # a new server needs its address
+                    {**new, "url": "file:///etc/passwd"}, {**new, "url": "https://a b"},
+                    {**acct, "user": "nobody"}, {**acct, "kind": "vikunja"}, {**acct, "instance": "1; id"},
+                    {**acct, "user": "alice", "instance": "1", "kind": "tududi", "x": 1},
+                    {**new, "url": "https://tasks.example.com/mcp", "org": "a\x07b"},
+                    {"person": "alice", "action": "add_entry", "kind": "hindsight", "bank": "Bob"},
+                    {"person": "alice", "action": "add_entry", "kind": "hindsight", "bank": "bob", "voice_safe": "no"}):
+            self.assertEqual(post(w, bad)[0], 400, bad)
+        self.assertEqual(post(w, {**new, "url": "https://tasks.example.com/api/mcp", "org": "acme"})[0], 202)
+        until(lambda: w.approvals.listing()["pending"])
+        self.assertEqual(post(w, {"person": "alice", "action": "add_entry", "kind": "hindsight", "bank": "carol"})[0], 202)
+
     def test_a_refresh_only_reads_so_it_asks_nobody(self):
         w = self.world()
         self.assertEqual(post(w, {"person": "alice", "action": "clients_report"})[0], 202)

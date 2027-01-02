@@ -9,6 +9,7 @@ to be date versions (`YEAR.MONTH.NUMBER`).
 
 ## Unreleased
 
+- **Added**: a Catalog page in the console: ask to add a person's Tududi or Outline account or a Hindsight memory bank, held for a yes on the phone and made by the host helper (`add_entry`, decision #112). The credential is never typed there; the result says which variable to set. The old `/admin` placeholder now goes to it.
 - **Added**: the console's Tools page groups entries by server (service, friendly name, org), and Overview has a Storage section: used and total per disk that holds Novak's folders, flagged at 90%. The host report gains `storage` (disk name and sizes only); `/admin/tools` gains `service` and `instance`.
 - **Added**: an optional organisation for an instance (`org`): `novak instance org tududi 1 acme`, asked once by `novak add`, shown by `novak instances`, `novak secret list`, `/admin/tools` and the console's Tools page (decision #111).
 - **Added**: `novak config prune` keeps the newest five timestamped backups of `.env` and `secrets.env` and removes the rest; `novak adopt` runs it after changing `.env`. Backups with a chosen name are left alone.

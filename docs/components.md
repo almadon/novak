@@ -83,11 +83,13 @@ Full behaviour: [gateway.md](gateway.md).
 `console/`, a Next.js app (App Router, server components and server actions) signed in through Pocket ID with Auth.js.
 Port 13401. See also [console/README.md](../console/README.md).
 
-- **Pages:** Today, Approvals, Memory, Profiles, Appearance for everyone; Overview, Tools, Access and Clients for admins
+- **Pages:** Today, Approvals, Memory, Profiles, Appearance for everyone; Overview, Tools, Catalog, Access and Clients for admins
   (members of the admin group, checked again with Pocket ID on every change).
 - **Tools** groups entries by the server they are an account on (service, friendly name, organisation), so two servers of
   one service read as two. **Overview** also shows how full each disk is that holds Novak's folders (sizes and the
   mount's name only, written by the host helper every minute), flagged from 90%.
+- **Catalog** adds a person's Tududi or Outline account or a Hindsight memory bank (the host action `add_entry`, held for
+  a yes on the phone). It never takes a credential: the result says which one to set on the host.
 - **Reads** go to the gateway's `/admin/*` paths with the read key, or to Hindsight for memories. Each answer is
   **parsed field by field into known shapes** in `src/lib/*.ts`, so a surprise from the other side cannot reach a page.
 - **Writes** are only requests. `src/lib/actions.ts` posts to the gateway's `/admin/changes` with the change key; the
@@ -135,7 +137,8 @@ registry file that must still pass validation. **Tests:** `uv run -q --with pyya
 3. The gateway lists requests and results at `/admin/actions`; the Clients page shows them under Requests.
 
 Actions: `client_toolset` (a Hermes toolset on or off on one platform; config copied first, read back, restored if it does
-not match), `revoke_key` and `entry_access` (the reconciler's `keys.py` and `people.py`, fixed arguments), `apply_registry`
+not match), `revoke_key` and `entry_access` (the reconciler's `keys.py` and `people.py`, fixed arguments), `add_entry` (`instances.py add`
+with checked answers; the credential is left to the person), `apply_registry`
 (`novak up`), `clients_report` (refresh). It also refreshes the overview report every minute.
 **Fails safe:** unknown action, bad parameter, old request or malformed file is `failed`, and nothing runs. After a reboot
 it has to be started again, which `novak up` does (VERIFY that `novak up` runs at boot on your host).

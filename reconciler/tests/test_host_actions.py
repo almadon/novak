@@ -40,6 +40,10 @@ class FakeHost(ha.Host):
     def report(self):
         return "report refreshed"
 
+    def instances(self, *args):
+        self.added = getattr(self, "added", []) + [args]
+        return "SECRETS: TUDUDI_3_BOB_API_TOKEN\n", "Added."
+
 
 def request(rid="1000-abcdef01", action="client_toolset", params=None, at=1000):
     params = {"client": "hermes", "platform": "cli", "toolset": "web", "enabled": False} if params is None else params
@@ -136,6 +140,35 @@ class HostActionTests(unittest.TestCase):
         self.drop(request(action="clients_report", params={}))
         ha.run_once(host, self.outbox)
         self.assertEqual(self.result()["message"], "report refreshed")
+
+    def test_an_account_is_added_with_checked_answers_and_the_credential_is_left_to_the_person(self):
+        host = FakeHost(self.tmp)
+        self.drop(request("1000-abcdef30", "add_entry", {"kind": "tududi", "user": "bob", "instance": "3", "url": "https://tasks.example.com/api/mcp", "org": "acme"}))
+        ha.run_once(host, self.outbox)
+        args = host.added[0]
+        self.assertEqual(args[:7], ("add", "--kind", "tududi", "--yes", "--accepted-by", "alice", "--set"))
+        self.assertIn("url=https://tasks.example.com/api/mcp", args)
+        self.assertIn("org=acme", args)
+        msg = self.result("1000-abcdef30")["message"]
+        self.assertIn("novak secret set TUDUDI_3_BOB_API_TOKEN", msg)
+        self.assertIn("novak person attach bob tududi-3-bob", msg)
+        self.assertNotIn("token=", msg.lower())
+
+    def test_a_memory_bank_needs_no_secret_and_bad_answers_never_reach_the_script(self):
+        host = FakeHost(self.tmp)
+        self.drop(request("1000-abcdef31", "add_entry", {"kind": "hindsight", "bank": "bob", "voice_safe": True}))
+        bad = [request("1000-abcdef32", "add_entry", {"kind": "vikunja", "user": "bob", "instance": "1"}),
+               request("1000-abcdef33", "add_entry", {"kind": "outline", "user": "bob; id", "instance": "1"}),
+               request("1000-abcdef34", "add_entry", {"kind": "outline", "user": "bob", "instance": "1", "url": "file:///etc/passwd"}),
+               request("1000-abcdef35", "add_entry", {"kind": "outline", "user": "bob", "instance": "1", "extra": "x"}),
+               request("1000-abcdef36", "add_entry", {"kind": "hindsight", "bank": "bob", "voice_safe": "yes"})]
+        for r in bad:
+            self.drop(r)
+        ha.run_once(host, self.outbox)
+        self.assertEqual([a[:3] for a in host.added], [("add", "--kind", "hindsight")])
+        self.assertIn("voice_safe=y", host.added[0])
+        for r in bad:
+            self.assertEqual(self.result(r["id"])["status"], "failed", r)
 
 
 if __name__ == "__main__":

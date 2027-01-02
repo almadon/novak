@@ -4,10 +4,12 @@
  * No imports from "@/…" so the node test runner can load this file directly.
  */
 export interface Disk { disk: string; used: number; total: number; holds: string[] }
+/** The inference engine and the model it was started with (a setting, not a query of the engine). */
+export interface Engine { name: string; state: string; health: string; up: string; model: string; ctx: number | null }
 export interface Service { name: string; state: string; health: string; up: string; image: string }
 export interface Drift { checked: boolean; settingsAdded: string[]; settingsGone: string[]; serversAdded: string[]; serversGone: string[]; personaWarnings: number | null }
 export interface Overview {
-  now: number; drift: Drift | null; storage: Disk[]; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
+  now: number; drift: Drift | null; storage: Disk[]; engine: Engine | null; hostAt: number | null; services: Service[]; notOk: string[]; hostProblems: string[];
   gateway: { problems: string[]; pendingApprovals: number; entries: number; people: number };
 }
 export type OverviewResult = { state: "ok"; data: Overview } | { state: "unconfigured" } | { state: "down"; reason: string };
@@ -30,6 +32,10 @@ export function parseOverview(raw: unknown): Overview {
       const s = obj(v);
       return { disk: str(s.disk, 40), used: num(s.used), total: num(s.total), holds: strs(s.holds, 12).map((h) => h.slice(0, 30)) };
     }).filter((d) => d.total > 0),
+    engine: (() => {
+      const e = obj(host.engine);
+      return str(e.name, 30) ? { name: str(e.name, 30), state: str(e.state, 20), health: str(e.health, 20), up: str(e.up, 40), model: str(e.model, 60), ctx: typeof e.ctx === "number" && e.ctx > 0 ? e.ctx : null } : null;
+    })(),
     hostAt: typeof host.at === "number" ? host.at : null,
     services: (Array.isArray(host.services) ? host.services.slice(0, 80) : []).map((v) => {
       const s = obj(v);
@@ -61,6 +67,13 @@ export function serviceStatus(s: Service): { label: string; ok: boolean } {
   if (s.state !== "running") return { label: s.state || "unknown", ok: false };
   if (s.health === "unhealthy") return { label: "unhealthy", ok: false };
   return { label: s.health === "starting" ? "starting" : "running", ok: s.health !== "starting" };
+}
+
+/** The engine in a sentence: which one, whether it is up, and the model and context it serves. */
+export function engineLine(e: Engine): { text: string; ok: boolean } {
+  const st = serviceStatus({ name: e.name, state: e.state, health: e.health, up: e.up, image: "" });
+  const what = e.model ? `serves ${e.model}${e.ctx ? ` with a ${e.ctx.toLocaleString("en-US")}-token context` : ""}` : "is up";
+  return st.ok ? { text: `${e.name} ${what}.`, ok: true } : { text: `${e.name} is ${st.label}.`, ok: false };
 }
 
 /** Drift in a sentence each, only for what differs. */

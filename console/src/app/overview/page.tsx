@@ -3,7 +3,7 @@
  * the helper runs), the rest from the gateway itself (decision #108). Read-only. Admins only.
  */
 import { requireAdmin, AuthzError } from "@/lib/authz";
-import { diskLine, driftLines, fetchOverview, headline, serviceStatus } from "@/lib/overview";
+import { diskLine, driftLines, engineLine, fetchOverview, headline, serviceStatus } from "@/lib/overview";
 import { ago } from "@/lib/today";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,16 @@ export default async function OverviewPage() {
                 </ul>
               )}
             </section>
+            {o.engine && (() => {
+              const l = engineLine(o.engine);
+              return (
+                <section className="stack" aria-labelledby="engine">
+                  <h2 id="engine">Engine</h2>
+                  <p className={`notice ${l.ok ? "ok" : "warn"}`}>{l.text}</p>
+                  <p className="meta">The model is the setting the engine was started with; the engine itself is not asked.</p>
+                </section>
+              );
+            })()}
             <section className="stack" aria-labelledby="storage">
               <h2 id="storage">Storage</h2>
               {o.storage.length === 0 ? <p className="meta">Not reported yet.</p> : (

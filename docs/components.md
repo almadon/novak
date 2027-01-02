@@ -87,7 +87,8 @@ Port 13401. See also [console/README.md](../console/README.md).
   (members of the admin group, checked again with Pocket ID on every change).
 - **Tools** groups entries by the server they are an account on (service, friendly name, organisation), so two servers of
   one service read as two. **Overview** also shows how full each disk is that holds Novak's folders (sizes and the
-  mount's name only, written by the host helper every minute), flagged from 90%.
+  mount's name only, written by the host helper every minute), flagged from 90%. It also names the inference engine and the model it was started with (the setting, not an answer from
+  the engine).
 - **Tools** can also turn an entry off (only one nobody has) or back on, as a host action held for a yes on the phone.
 - **Catalog** adds a person's Tududi or Outline account or a Hindsight memory bank (the host action `add_entry`, held for
   a yes on the phone). It never takes a credential: the result says which one to set on the host.

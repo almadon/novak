@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diskLine, driftLines, fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
+import { diskLine, driftLines, engineLine, fetchOverview, headline, parseOverview, serviceStatus } from "./overview.ts";
 
 const raw = { now: 10, host: { at: 9, services: [
   { name: "gateway", state: "running", health: "healthy", up: "Up 2h", image: "g", Labels: "leak" },
@@ -46,4 +46,13 @@ test("storage is parsed per disk and a nearly full disk is flagged", () => {
   assert.deepEqual(diskLine(o.storage[0]), { text: "47 of 1,863 GB used (3%)", warn: false });
   assert.equal(diskLine({ disk: "x", used: 95, total: 100, holds: [] }).warn, true);
   assert.deepEqual(parseOverview(null).storage, []);
+});
+
+test("the engine is read into a sentence, and one that is down says so", () => {
+  const up = parseOverview({ host: { engine: { name: "Keyhole", state: "running", health: "healthy", up: "Up 2 hours", model: "qwen4-35b-q4km", ctx: 65536, secret: "x" } } });
+  assert.deepEqual(engineLine(up.engine!), { text: "Keyhole serves qwen4-35b-q4km with a 65,536-token context.", ok: true });
+  const down = parseOverview({ host: { engine: { name: "Keyhole", state: "exited", health: "", model: "m", ctx: 1 } } });
+  assert.deepEqual(engineLine(down.engine!), { text: "Keyhole is exited.", ok: false });
+  assert.equal(parseOverview({ host: {} }).engine, null);
+  assert.equal(parseOverview({ host: { engine: { name: "Ollama", state: "running", health: "" } } }).engine?.ctx, null);
 });

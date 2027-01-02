@@ -37,6 +37,18 @@ class OverviewTests(unittest.TestCase):
         self.assertNotIn("/", rows[0]["disk"])
         self.assertNotIn(d, json.dumps(rows))
 
+    def test_engine_names_the_model_it_was_started_with_and_nothing_else(self):
+        up = [{"name": "keyhole-engine", "state": "running", "health": "healthy", "up": "Up 2 hours", "image": "keyhole"}]
+        self.assertEqual(o.engine({"KEYHOLE_MODEL": "qwen4-35b-q4km", "KEYHOLE_CTX": "32768", "KEYHOLE_LAN_KEY": "x"}, up),
+                         {"name": "Keyhole", "state": "running", "health": "healthy", "up": "Up 2 hours", "model": "qwen4-35b-q4km", "ctx": 32768})
+        d = o.engine({"KEYHOLE_MODEL": "", "KEYHOLE_CTX": ""}, up)          # unset in .env: the compose defaults
+        self.assertEqual((d["model"], d["ctx"]), ("qwen4-35b-q4km", 65536))
+        odd = o.engine({"KEYHOLE_MODEL": "a b; id", "KEYHOLE_CTX": "lots"}, up)
+        self.assertEqual((odd["model"], odd["ctx"]), ("", None))
+        self.assertEqual(o.engine({}, [{"name": "ollama", "state": "exited", "health": "", "up": "", "image": "ollama"}]),
+                         {"name": "Ollama", "state": "exited", "health": "", "up": ""})
+        self.assertIsNone(o.engine({}, [{"name": "gateway", "state": "running", "health": "", "up": "", "image": "g"}]))
+
     def test_not_ok_lists_stopped_and_unhealthy(self):
         run = lambda *a, **k: SimpleNamespace(returncode=0, stdout=PS)
         r = o.collect({}, run, clock=lambda: 5)

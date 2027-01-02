@@ -514,7 +514,10 @@ cmd_actions() {
   local pidfile="$NOVAK_HOME/actions.pid" log="$NOVAK_HOME/actions.log"
   local envs=(HERMES_DATA_DIR="$(envval HERMES_DATA_DIR)" HERMES_CONTAINER_NAME="$(envval HERMES_CONTAINER_NAME)"
     HERMES_ENABLED="$(envval HERMES_ENABLED)" OWUI_ADMIN_API_KEY="$(secret_get OWUI_ADMIN_API_KEY 2>/dev/null)"
-    OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME")
+    OPENWEBUI_BIND="$(bindval OPENWEBUI_BIND)" OPENWEBUI_PORT="$(envval OPENWEBUI_PORT)" NOVAK_HOME="$NOVAK_HOME"
+    # What the Overview report reads: where the folders are (Storage) and the engine's model (Engine). Names and sizes go out, never the settings.
+    COMPOSE_PROJECT_NAME="$(envval COMPOSE_PROJECT_NAME)" KEYHOLE_DATA_DIR="$(envval KEYHOLE_DATA_DIR)" KEYHOLE_MODELS_DIR="$(envval KEYHOLE_MODELS_DIR)"
+    HINDSIGHT_DATA_DIR="$(envval HINDSIGHT_DATA_DIR)" OWUI_DATA_DIR="$(envval OWUI_DATA_DIR)" KEYHOLE_MODEL="$(envval KEYHOLE_MODEL)" KEYHOLE_CTX="$(envval KEYHOLE_CTX)")
   local running=0
   [ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null && running=1
   case "${1:-run}" in

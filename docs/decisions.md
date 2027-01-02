@@ -4298,7 +4298,13 @@ sees itself: what it left out when loading its files, approvals waiting, and cou
 ### What it costs
 
 The container part is only as fresh as the helper. Without `KONZOL_ACTIONS=true` it is as old as the last `novak up`, and
-the page says when it was checked. Drift and the engine's loaded model are not shown yet.
+the page says when it was checked. Drift (added later, #110) and the engine's model (below) are shown, and storage.
+
+**Added 2027-01-01: the engine.** The host report carries `engine`: which engine runs (Keyhole, llama.cpp or Ollama), its
+state, and for Keyhole the model and context it was started with (`KEYHOLE_MODEL`, `KEYHOLE_CTX`, or the compose
+defaults). It is the setting, not an answer from the engine: Keyhole accepts a client key and answers to any model name,
+so asking it would mean giving the helper a key. The page says so. If the setting is changed in `.env` and the engine is
+not restarted, the page is ahead of the engine until `novak up`.
 
 ### What would make it worth revisiting
 

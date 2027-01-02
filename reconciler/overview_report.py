@@ -4,7 +4,7 @@ Whether the stack is up, for the console's Overview page (decision #108).
 
 Reads `docker ps` for the project's containers, compares setting and server names with the repo (drift, names only) and writes one JSON file ($NOVAK_HOME/status/overview.json) the
 gateway passes on. It only reads: names, state, health, how long it has been running and the image's short
-name. No environment, address, mount or label is copied. `novak actions watch` refreshes it every minute.
+name. No environment, address, mount or label is copied, except the engine's model name and context size (settings it was started with). `novak actions watch` refreshes it every minute.
 """
 import argparse
 import json
@@ -113,6 +113,26 @@ def storage(env, home: Path) -> list[dict]:
     return sorted(disks.values(), key=lambda d: d["disk"])
 
 
+def engine(env, services: list[dict]) -> dict | None:
+    """Which inference engine runs and what it was started to serve. Keyhole serves one model at a time and answers to
+    whatever name a client gives, so this is the setting it was started with, not something asked of the engine
+    (that would need a client key). Names and a number only."""
+    up = {s["name"]: s for s in services}
+    for service, label in (("keyhole-engine", "Keyhole"), ("llamacpp", "llama.cpp"), ("ollama", "Ollama")):
+        row = up.get(service)
+        if row:
+            break
+    else:
+        return None
+    out = {"name": label, "state": row["state"], "health": row["health"], "up": row["up"]}
+    if service == "keyhole-engine":
+        model = (env.get("KEYHOLE_MODEL") or "qwen4-35b-q4km").strip()
+        ctx = str(env.get("KEYHOLE_CTX") or "65536").strip()
+        out["model"] = model[:60] if NAME_RE.match(model[:60]) else ""
+        out["ctx"] = int(ctx) if ctx.isdigit() else None
+    return out
+
+
 def collect(env, run=subprocess.run, clock=time.time) -> dict:
     project = env.get("COMPOSE_PROJECT_NAME") or "novak"
     problems = []
@@ -128,7 +148,7 @@ def collect(env, run=subprocess.run, clock=time.time) -> dict:
     home = Path(env.get("NOVAK_HOME") or Path.home() / ".novak")
     repo = Path(__file__).resolve().parent.parent
     return {"at": int(clock()), "project": project, "services": rows, "not_ok": bad, "problems": problems,
-            "storage": storage(env, home), "drift": {**drift(repo, home), "persona_warnings": persona_drift(project, run)}}
+            "storage": storage(env, home), "engine": engine(env, rows), "drift": {**drift(repo, home), "persona_warnings": persona_drift(project, run)}}
 
 
 def write(report: dict, home: Path) -> Path:

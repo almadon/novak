@@ -4422,3 +4422,35 @@ exists only as a disabled registry entry passes the gateway and fails on the hos
 Wanting to add a container kind from the console (then the port and image choices need their own checks), or a way to set
 a credential that never passes through the console or the gateway.
 
+---
+
+## 113. Switching a registry entry on or off from the console
+
+**Date:** 2027-01-01. Builds on #105 and #106.
+
+### What was decided
+
+The Tools page has a Turn off button on each entry nobody has, and a Switched off list with Turn on. It is one more fixed
+host action, `entry_enabled`. The gateway checks that the entry exists (on, or among the switched-off ones it now
+reports by name in `/admin/tools`), that the state would change, and, for turning off, that no person and not the
+household still has it; then it holds the request for the admin's yes on the phone. The host helper changes the entry's
+`enabled:` line with `instances.py enable|disable` (the text is edited, comments survive, the old file is kept and a
+registry that no longer loads is put back) and then runs `novak up`. If `novak up` fails, the registry file is put back
+as it was, so it keeps matching the running stack.
+
+### Why
+
+Turning a tool off was a text edit and a `novak up` on the host. Someone who has the entry would otherwise be left holding
+a name the gateway no longer knows (it reports that as a problem and reaches nothing), so the refusal says who has it and
+to take it away first on the Access page.
+
+### What it costs
+
+One yes covers the edit and the apply, and the apply restarts the gateway for a moment. VERIFY that a request in flight
+during that restart fails cleanly (the same open question as `apply_registry`). The risk record of an elevated entry is
+not asked again when it is switched back on; the reconciler still refuses one whose record is incomplete.
+
+### What would make it worth revisiting
+
+A need to switch several entries at once (then one apply for the batch), or to switch without restarting the gateway.
+

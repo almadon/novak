@@ -37,3 +37,9 @@ test("entries are grouped by the server they are an account on, named and with t
   assert.deepEqual(g.map((x) => [x.title, x.org, x.entries.length]), [["tududi Family tasks", "acme", 1], ["tududi Work tasks", "globex", 2], ["Everything else", "", 1]]);
   assert.equal(groupTools([e("o-1", "outline", "1")])[0].title, "outline instance 1");
 });
+
+test("entries that are switched off are read by name, and junk rows are dropped", () => {
+  const p = parseTools({ entries: [], disabled: [{ name: "spare", kind: "external", service: "tududi", instance: "3", instance_name: "Spare", org: "acme", user: "alice", url: "https://x" }, { name: 5 }, "junk"] });
+  assert.deepEqual(p.disabled, [{ name: "spare", kind: "external", user: "alice", instanceName: "Spare", org: "acme", service: "tududi", instance: "3" }]);
+  assert.deepEqual(parseTools({}).disabled, []);
+});

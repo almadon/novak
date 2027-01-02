@@ -125,10 +125,30 @@ def _add_entry(params, gw):
             "and the registry is applied. It can be turned off again.")
 
 
-ACTIONS = {"revoke_key": _revoke_key, "entry_access": _entry_access, "client_toolset": _client_toolset, "apply_registry": _apply_registry,
-           "clients_report": _clients_report, "add_entry": _add_entry}
+def _entry_enabled(params, gw):
+    """Switch a registry entry on or off. Off is refused while anyone still has it, so no person is left holding an entry the gateway
+    no longer knows (it would be reported as a problem and reach nothing)."""
+    entry, enable = str(params.get("entry", "")), params.get("enabled")
+    if set(params) - {"entry", "enabled"} or not NAME_RE.match(entry) or not isinstance(enable, bool):
+        raise HostActionError(400, "not a switch")
+    on = entry in gw.dir.entries
+    if not on and not any(d["name"] == entry for d in gw.dir.disabled):
+        raise HostActionError(400, "no such entry")
+    if enable == on:
+        raise HostActionError(400, f"{entry} is already {'on' if on else 'off'}")
+    if not enable:
+        holders = sorted([p.name for p in gw.dir.people.values() if entry in p.entries] + (["the household"] if entry in gw.dir.household_entries else []))
+        if holders:
+            raise HostActionError(409, f"{', '.join(holders)} still {'has' if len(holders) == 1 else 'have'} {entry}: take it away first")
+    verb = "Turn on" if enable else "Turn off"
+    return ({"entry": entry, "enabled": enable}, True, f"{verb} {entry}",
+            f"{verb} {entry}? The stack is applied (novak up) afterwards, so the gateway restarts for a moment. It can be switched back.")
 
-NEEDS_GATEWAY = (_revoke_key, _entry_access, _add_entry)
+
+ACTIONS = {"revoke_key": _revoke_key, "entry_access": _entry_access, "client_toolset": _client_toolset, "apply_registry": _apply_registry,
+           "clients_report": _clients_report, "add_entry": _add_entry, "entry_enabled": _entry_enabled}
+
+NEEDS_GATEWAY = (_revoke_key, _entry_access, _add_entry, _entry_enabled)
 
 
 class HostActions:

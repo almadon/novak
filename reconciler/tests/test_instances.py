@@ -242,6 +242,39 @@ class InstanceOrgTests(unittest.TestCase):
         self.assertNotEqual(h.run("org", "tududi", "9", "x").returncode, 0)
 
 
+class SwitchTests(unittest.TestCase):
+    def test_an_entry_is_switched_off_and_on_by_changing_one_line(self):
+        h = Home(self)
+        before = h.reg.read_text()
+        r = h.run("disable", "brave-search")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        off = h.reg.read_text()
+        self.assertFalse(h.entries()["brave-search"]["enabled"])
+        self.assertEqual(len([1 for a, b in zip(before.splitlines(), off.splitlines()) if a != b]), 1)
+        self.assertEqual(len(before.splitlines()), len(off.splitlines()))     # comments and every other entry untouched
+        self.assertIn("already off", h.run("disable", "brave-search").stderr)
+        self.assertEqual(h.run("enable", "brave-search").returncode, 0)
+        self.assertEqual(h.reg.read_text(), before)
+
+    def test_an_entry_that_does_not_exist_is_refused_and_nothing_changes(self):
+        h = Home(self)
+        before = h.reg.read_text()
+        for bad in ("no-such-entry", "Brave Search", "../x"):
+            self.assertNotEqual(h.run("disable", bad).returncode, 0)
+        self.assertEqual(h.reg.read_text(), before)
+
+    def test_a_switch_that_leaves_the_registry_invalid_is_put_back(self):
+        h = Home(self)
+        h.run("add", "--kind", "tududi", "--name", "alice", "--set", "url=https://t.example/api/mcp", "--yes")
+        h.run("disable", "tududi-1-alice")
+        text = h.reg.read_text().replace("    risk:\n      level: elevated\n      why:", "    risk:\n      level: elevated\n      why: []\n      was:", 1)
+        h.reg.write_text(text)                        # an elevated entry that no longer says why: it may not be switched on
+        before = h.reg.read_text()
+        r = h.run("enable", "tududi-1-alice")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(h.reg.read_text(), before)
+
+
 class DescribeTests(unittest.TestCase):
     def test_describes_registry_credentials(self):
         h = Home(self)

@@ -16,6 +16,8 @@ Actions:
                    is read back, and the copy is put back if the read-back disagrees.
   apply_registry   `novak up`, so the running stack matches the registry files.
   clients_report   refresh the report the console's Clients page shows.
+  entry_enabled    switch a registry entry on or off (`instances.py enable|disable`), then `novak up`. If `novak up`
+                   fails the registry is put back as it was.
   add_entry        `instances.py add` with answers the gateway already checked (a memory bank, or a person's
                    Outline/Tududi account). Only the registry entry is made: the credential is set by hand on the host.
 """
@@ -98,13 +100,19 @@ def _check_add(p: dict) -> dict:
     raise ActionError("not something this host adds")
 
 
+def _check_switch(p: dict) -> dict:
+    if set(p) != {"entry", "enabled"} or not re.fullmatch(NAME, str(p["entry"])) or not isinstance(p["enabled"], bool):
+        raise ActionError("not a switch")
+    return p
+
+
 def _takes_none(p: dict) -> dict:
     if p:
         raise ActionError("takes no parameters")
     return {}
 
 
-ALLOWED = {"client_toolset": _check_toolset, "revoke_key": _check_revoke, "entry_access": _check_access, "apply_registry": _takes_none, "clients_report": _takes_none, "add_entry": _check_add}
+ALLOWED = {"client_toolset": _check_toolset, "revoke_key": _check_revoke, "entry_access": _check_access, "apply_registry": _takes_none, "clients_report": _takes_none, "add_entry": _check_add, "entry_enabled": _check_switch}
 
 
 class Host:
@@ -158,6 +166,9 @@ class Host:
             raise ActionError(f"instances.py {args[0]} failed: {((r.stderr or '') + (r.stdout or '')).strip()[-250:]}")
         return r.stdout or "", r.stderr or ""
 
+    def registry_file(self) -> Path:
+        return self.home / "registry" / "mcp-servers.yaml"
+
     def report(self) -> str:
         env = dict(self.env)
         rc = clients_report.main([], env, self._run)
@@ -203,6 +214,25 @@ def do_add(host: Host, p: dict, person: str) -> str:
     return f"Added {name} to the registry. Next, on the host: " + ("; ".join(steps) + "; " if steps else "") + "then apply the registry."
 
 
+def do_switch(host: Host, p: dict) -> str:
+    """Edit the entry's `enabled:` line, then apply. The registry file is copied first and put back if applying fails, so the
+    file keeps matching the running stack."""
+    word = "on" if p["enabled"] else "off"
+    path = host.registry_file()
+    before = path.read_bytes()
+    host.instances("enable" if p["enabled"] else "disable", p["entry"])
+    try:
+        host.novak_up()
+    except ActionError as exc:
+        path.write_bytes(before)
+        raise ActionError(f"{p['entry']} was not switched {word}: {exc}")
+    try:
+        host.report()
+    except ActionError:
+        pass
+    return f"{p['entry']} is now {word} and the registry is applied"
+
+
 def handle(host: Host, req: dict) -> str:
     action = req.get("action")
     check = ALLOWED.get(action)
@@ -222,6 +252,8 @@ def handle(host: Host, req: dict) -> str:
         if not re.fullmatch(NAME, person):
             raise ActionError("no person named")
         return do_add(host, params, person)
+    if action == "entry_enabled":
+        return do_switch(host, params)
     if action == "apply_registry":
         return host.novak_up()
     return host.report()

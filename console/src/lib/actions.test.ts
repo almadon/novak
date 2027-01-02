@@ -45,3 +45,15 @@ test("access requests are described in words", () => {
 test("listing needs the admin key", async () => {
   assert.deepEqual(await fetchRequests({}, (() => { throw new Error("called"); }) as unknown as typeof fetch), { state: "unconfigured" });
 });
+
+test("a refusal the gateway explains is shown as it said it, and a switch and an add are described in words", async () => {
+  const f = (async () => new Response(JSON.stringify({ error: "alice still has hs-alice: take it away first" }), { status: 409 })) as unknown as typeof fetch;
+  const r = await askHost("alice", { action: "entry_enabled", entry: "hs-alice", enabled: false }, env, f);
+  assert.deepEqual(r, { ok: false, message: "alice still has hs-alice: take it away first" });
+  const odd = (async () => new Response("<html>", { status: 409 })) as unknown as typeof fetch;
+  assert.match((await askHost("alice", { action: "entry_enabled", entry: "x", enabled: true }, env, odd) as { message: string }).message, /409/);
+  const mk = (action: string, params: Record<string, string | boolean>) => ({ id: "1-a", action, person: "alice", at: 1, status: "done", message: "", doneAt: 2, params });
+  assert.equal(describeRequest(mk("entry_enabled", { entry: "brave-search", enabled: true })), "Turn on brave-search");
+  assert.equal(describeRequest(mk("add_entry", { kind: "hindsight", bank: "bob" })), "Add the memory bank bob");
+  assert.equal(describeRequest(mk("add_entry", { kind: "tududi", user: "bob", instance: "2" })), "Add bob's tududi account (instance 2)");
+});

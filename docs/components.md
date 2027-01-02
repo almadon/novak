@@ -88,6 +88,7 @@ Port 13401. See also [console/README.md](../console/README.md).
 - **Tools** groups entries by the server they are an account on (service, friendly name, organisation), so two servers of
   one service read as two. **Overview** also shows how full each disk is that holds Novak's folders (sizes and the
   mount's name only, written by the host helper every minute), flagged from 90%.
+- **Tools** can also turn an entry off (only one nobody has) or back on, as a host action held for a yes on the phone.
 - **Catalog** adds a person's Tududi or Outline account or a Hindsight memory bank (the host action `add_entry`, held for
   a yes on the phone). It never takes a credential: the result says which one to set on the host.
 - **Reads** go to the gateway's `/admin/*` paths with the read key, or to Hindsight for memories. Each answer is
@@ -138,7 +139,8 @@ registry file that must still pass validation. **Tests:** `uv run -q --with pyya
 
 Actions: `client_toolset` (a Hermes toolset on or off on one platform; config copied first, read back, restored if it does
 not match), `revoke_key` and `entry_access` (the reconciler's `keys.py` and `people.py`, fixed arguments), `add_entry` (`instances.py add`
-with checked answers; the credential is left to the person), `apply_registry`
+with checked answers; the credential is left to the person), `entry_enabled` (`instances.py enable|disable`, then
+`novak up`; the registry is put back if that fails), `apply_registry`
 (`novak up`), `clients_report` (refresh). It also refreshes the overview report every minute.
 **Fails safe:** unknown action, bad parameter, old request or malformed file is `failed`, and nothing runs. After a reboot
 it has to be started again, which `novak up` does (VERIFY that `novak up` runs at boot on your host).

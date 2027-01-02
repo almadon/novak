@@ -7,18 +7,25 @@ export interface ToolEntry {
   name: string; kind: string; user: string; instanceName: string; org: string; service: string; instance: string; hasCredential: boolean; people: string[]; household: boolean;
   roles: string[]; calls: number; errors: number; last: number | null;
 }
-export type ToolsResult = { state: "ok"; now: number; days: number; entries: ToolEntry[] } | { state: "unconfigured" } | { state: "down"; reason: string };
+/** An entry the registry keeps but has switched off: only what is needed to say which one it is. */
+export interface DisabledEntry { name: string; kind: string; user: string; instanceName: string; org: string; service: string; instance: string }
+export type ToolsResult = { state: "ok"; now: number; days: number; entries: ToolEntry[]; disabled: DisabledEntry[] } | { state: "unconfigured" } | { state: "down"; reason: string };
 
 const str = (v: unknown, max = 80): string => (typeof v === "string" ? v.slice(0, max) : "");
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 60).map((x) => x.slice(0, 60)) : []);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
-export function parseTools(raw: unknown): { now: number; days: number; entries: ToolEntry[] } {
+export function parseTools(raw: unknown): { now: number; days: number; entries: ToolEntry[]; disabled: DisabledEntry[] } {
   const o = obj(raw);
+  const off = Array.isArray(o.disabled) ? o.disabled.slice(0, 100) : [];
   const list = Array.isArray(o.entries) ? o.entries.slice(0, 300) : [];
   return {
     now: num(o.now), days: num(o.days) || 7,
+    disabled: off.map((v) => {
+      const e = obj(v);
+      return { name: str(e.name), kind: str(e.kind, 20), user: str(e.user), instanceName: str(e.instance_name, 60), org: str(e.org, 60), service: str(e.service, 30), instance: str(e.instance, 30) };
+    }).filter((e) => e.name),
     entries: list.map((v) => {
       const e = obj(v);
       return {

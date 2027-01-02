@@ -87,6 +87,7 @@ class Directory:
     keys: list = field(default_factory=list)
     roles: dict = field(default_factory=lambda: dict(roles_mod.BUILT_IN))
     problems: list = field(default_factory=list)      # what was left out while loading
+    disabled: list = field(default_factory=list)      # registry entries switched off: name, kind, service, instance, instance_name, org, user
 
     def find_person(self, who: str) -> Person | None:
         who = who.strip().lower()
@@ -141,6 +142,18 @@ def build_entries(registry: dict) -> dict[str, Entry]:
             out[e["name"]] = Entry(e["name"], url, e.get("auth"), "external", url_env, e.get("user"), e.get("instance_name"), e.get("org"), e.get("service"), str(e["instance"]) if e.get("instance") is not None else None)
         else:  # a container the reconciler runs, reachable by service name
             out[e["name"]] = Entry(e["name"], f"http://{e['name']}-mcp:8000/mcp", None, "container", None, e.get("user"), e.get("instance_name"), e.get("org"), e.get("service"), str(e["instance"]) if e.get("instance") is not None else None)
+    return out
+
+
+def disabled_entries(registry: dict) -> list[dict]:
+    """Entries the registry keeps but has switched off, so the console can offer to switch them on. Names only."""
+    out = []
+    for e in registry.get("servers") or []:
+        if e.get("enabled", False) or not e.get("name"):
+            continue
+        out.append({"name": str(e["name"]), "kind": "container" if e.get("kind") != "external" else "external",
+                    "service": str(e.get("service") or ""), "instance": str(e["instance"]) if e.get("instance") is not None else "",
+                    "instance_name": str(e.get("instance_name") or ""), "org": str(e.get("org") or ""), "user": str(e.get("user") or "")})
     return out
 
 
@@ -224,7 +237,7 @@ def load(registry_dir: Path) -> Directory:
     return Directory(people=people, household_entries=list(hh.get("entries") or []),
                      household_key_sha256=hh.get("key_sha256"), entries=entries,
                      settings=settings, loaded_mtimes=mtimes(p), keys=keys, roles=roles,
-                     problems=role_problems + key_problems)
+                     problems=role_problems + key_problems, disabled=disabled_entries(reg_raw))
 
 
 def mtimes(registry_dir: Path) -> tuple:
